@@ -1,0 +1,11 @@
+{
+  "name": "fasting-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal fasting timer, weight and water tracker. Installable iPhone web app.",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve -l 8080 .",
+    "test": "node --test"
+  }
+}

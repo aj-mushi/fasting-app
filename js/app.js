@@ -1,0 +1,62 @@
+import * as db from './db.js';
+import { h } from './ui.js';
+import * as fast from './views/fast.js';
+import * as weight from './views/weight.js';
+import * as water from './views/water.js';
+import * as settings from './views/settings.js';
+
+// To add a screen (calories in step 2, dashboard in step 3): write a view module
+// exporting `title` and `render(root)`, then add it here and give it an icon.
+const ROUTES = { fast, weight, water, settings };
+const ICONS = {
+  fast: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2h5"/>',
+  weight: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8.5 10a5 5 0 0 1 7 0L12 13"/>',
+  water: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+};
+
+const view = document.getElementById('view');
+const heading = document.getElementById('title');
+const nav = document.getElementById('tabs');
+let cleanup;
+let renderId = 0;
+
+const currentRoute = () => {
+  const name = location.hash.replace(/^#\/?/, '');
+  return ROUTES[name] ? name : 'fast';
+};
+
+async function show() {
+  const name = currentRoute();
+  const mod = ROUTES[name];
+  const id = ++renderId;
+  const scroll = view.scrollTop;
+  const sameScreen = view.dataset.route === name;
+  const next = h('div', { class: 'screen' });
+  const nextCleanup = await mod.render(next);
+  if (id !== renderId) { nextCleanup?.(); return; } // a newer render won
+  cleanup?.();
+  cleanup = nextCleanup;
+  view.replaceChildren(next);
+  view.dataset.route = name;
+  view.scrollTop = sameScreen ? scroll : 0;
+  heading.textContent = mod.title;
+  for (const a of nav.querySelectorAll('a')) a.classList.toggle('on', a.dataset.route === name);
+}
+
+nav.append(...Object.entries(ROUTES).map(([name, mod]) =>
+  h('a', { href: `#/${name}`, 'data-route': name },
+    h('span', { class: 'tab-icon', html: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>` }),
+    h('span', {}, mod.title))));
+
+addEventListener('hashchange', show);
+db.changes.addEventListener('change', show);
+// Re-render when the app comes back to the foreground so timers and "today" stay correct.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) show(); });
+
+show();
+
+// Ask iOS to keep our data (installed home-screen apps are usually granted this).
+navigator.storage?.persist?.();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
