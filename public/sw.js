@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the app opens without a connection.
 // Bump VERSION whenever you change any file below so phones pick up the update.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `fasting-${VERSION}`;
 const SHELL = [
   './',
@@ -9,13 +9,17 @@ const SHELL = [
   './css/app.css',
   './js/app.js',
   './js/db.js',
+  './js/server.js',
   './js/ui.js',
   './js/lib/time.js',
   './js/lib/units.js',
   './js/lib/stats.js',
+  './js/lib/food.js',
+  './js/lib/reminders.js',
   './js/views/fast.js',
   './js/views/weight.js',
   './js/views/water.js',
+  './js/views/food.js',
   './js/views/settings.js',
   './icons/icon-192.png',
   './icons/apple-touch-icon.png',
@@ -34,10 +38,10 @@ self.addEventListener('activate', (e) => {
 });
 
 // Same-origin GETs: network first (so updates show up), cache as fallback when offline.
-// Anything else, such as future calls to a calorie-estimate API, goes straight to the network.
+// The app's API (/api/...) and anything cross-origin always go straight to the network.
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
@@ -46,4 +50,30 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r ?? caches.match('./index.html'))),
   );
+});
+
+// Reminder notifications sent by the server (worker/index.js). iOS requires that every push
+// shows a notification, so fall back to a generic one if the payload is unreadable.
+self.addEventListener('push', (e) => {
+  let msg = {};
+  try { msg = e.data?.json() ?? {}; } catch { /* keep defaults */ }
+  e.waitUntil(self.registration.showNotification(msg.title || 'Fasting', {
+    body: msg.body || '',
+    tag: msg.tag || 'fast',
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    data: { url: msg.url || './#/fast' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = new URL(e.notification.data?.url || './#/fast', self.registration.scope).href;
+  e.waitUntil((async () => {
+    const wins = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) {
+      if ('focus' in w) { await w.focus(); if ('navigate' in w) await w.navigate(target).catch(() => {}); return; }
+    }
+    await clients.openWindow(target);
+  })());
 });

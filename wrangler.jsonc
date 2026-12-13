@@ -1,0 +1,21 @@
+// Cloudflare Worker config: serves the app and runs the reminder/photo API.
+// See docs/SERVER.md for the one-time setup.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fasting-app",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Stores push subscriptions and each phone's upcoming reminders.
+  // Wrangler 4.45+ creates the namespace on first deploy if no id is given.
+  "kv_namespaces": [{ "binding": "REMINDERS" }],
+  // Every minute: send reminders that are due.
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true }
+}
