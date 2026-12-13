@@ -1,0 +1,4 @@
+# Netlify serves only the app files. (Reminders and photo estimates need the Cloudflare Worker, see docs/SERVER.md.)
+[build]
+  publish = "public"
+  command = ""

@@ -13,7 +13,7 @@ without reminders or photo estimates.
 
 1. Sign in to [Cloudflare Pages](https://pages.cloudflare.com/) or [Netlify](https://app.netlify.com/) with GitHub.
 2. Create a new site from the `fasting-app` repository.
-3. Leave the build command **empty** and set the output (publish) directory to `public`.
+3. Leave the build command **empty** and set the output (publish) directory to `public` (Netlify picks this up from `netlify.toml`).
 4. Deploy. You get a link like `https://fasting-app.pages.dev`. Every merge to `main` redeploys it.
 
 
