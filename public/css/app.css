@@ -1,12 +1,22 @@
+/* Open Sans (variable, weights 400-800), bundled so it works offline. */
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(../fonts/open-sans-latin.woff2) format('woff2');
+}
+
 :root {
-  --bg: #0d1117;
-  --card: #161b22;
-  --card-2: #1f2630;
-  --line: #2a323d;
-  --text: #e9edf2;
-  --muted: #8b96a5;
-  --accent: #ff7a45;      /* fasting */
-  --accent-2: #ffb347;
+  --bg: #0a1416;
+  --card: #11201f;
+  --card-2: #182d2c;
+  --line: #22403d;
+  --text: #e6f2f0;
+  --muted: #88a3a0;
+  --accent: #14b8a6;      /* teal */
+  --accent-2: #5eead4;
+  --on-accent: #022c27;   /* text on teal */
   --ok: #3ccf91;
   --water: #3aa8ff;
   --danger: #ff5d5d;
@@ -21,7 +31,7 @@ html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  font: 16px/1.4 "Open Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -40,7 +50,7 @@ button { cursor: pointer; }
 .tabs {
   display: flex;
   border-top: 1px solid var(--line);
-  background: rgba(13, 17, 23, 0.92);
+  background: rgba(10, 20, 22, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   padding-bottom: var(--safe-bottom);
@@ -80,7 +90,7 @@ button { cursor: pointer; }
   font-weight: 600; font-size: 16px; width: 100%;
 }
 .btn:active { transform: scale(0.98); }
-.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1a0d05; }
+.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent); }
 .btn.big { padding: 18px; font-size: 18px; border-radius: 18px; }
 .btn.ghost { background: transparent; color: var(--accent); padding: 8px; }
 .btn.danger { background: transparent; color: var(--danger); }
@@ -91,7 +101,7 @@ button { cursor: pointer; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 16px; font-weight: 600; }
-.chip.on { background: var(--accent); border-color: var(--accent); color: #1a0d05; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -115,7 +125,7 @@ button { cursor: pointer; }
 .tiny { font-size: 11px; }
 .center { text-align: center; }
 .down { color: var(--ok); }
-.up { color: var(--accent); }
+.up { color: #ffb347; }
 .empty { color: var(--muted); text-align: center; padding: 18px; margin: 0; }
 
 /* Weight */
@@ -147,7 +157,7 @@ button { cursor: pointer; }
 .setting-row input { width: 100px; text-align: right; background: var(--card-2); border: 0; border-radius: 10px; padding: 8px 10px; }
 .seg { display: inline-flex; background: var(--card-2); border-radius: 10px; padding: 2px; }
 .seg button { border: 0; background: none; padding: 6px 14px; border-radius: 8px; font-weight: 600; color: var(--muted); }
-.seg button.on { background: var(--accent); color: #1a0d05; }
+.seg button.on { background: var(--accent); color: var(--on-accent); }
 .soon { margin: 0; padding: 14px 14px 14px 32px; color: var(--muted); display: grid; gap: 6px; }
 
 /* Bottom sheet */
@@ -169,7 +179,7 @@ button { cursor: pointer; }
 
 .toast {
   position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 76px);
-  background: #2b3440; color: var(--text); border-radius: 14px; padding: 12px 16px;
+  background: #1f3a38; color: var(--text); border-radius: 14px; padding: 12px 16px;
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); z-index: 10; animation: pop 0.2s ease;
 }
@@ -200,7 +210,7 @@ button { cursor: pointer; }
 
 /* Settings: reminders and server */
 .pad { padding: 14px; }
-.warn { color: var(--accent-2); margin: 0; }
+.warn { color: #ffb347; margin: 0; }
 .inline { display: flex; gap: 8px; align-items: center; }
 .inline input[type="password"] { flex: 1; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 16px; min-width: 0; }
 .inline .btn { width: auto; }
