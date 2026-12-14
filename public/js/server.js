@@ -3,6 +3,7 @@
 // Requests carry the account's session token when signed in, otherwise the server access code.
 import * as db from './db.js';
 import { planReminders } from './lib/reminders.js';
+import * as native from './native.js';
 
 const TOKEN_KEY = 'serverToken';
 const DEVICE_KEY = 'deviceId';
@@ -74,6 +75,8 @@ export function estimateMeal({ image, note }) {
 // ---------- Reminders (Web Push) ----------
 
 export function pushSupport() {
+  // The iPhone app uses its own local notifications instead of web push.
+  if (native.isNative()) return { supported: true, standalone: true, native: true, permission: 'granted' };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   return { supported, standalone, permission: supported ? Notification.permission : 'unsupported' };
@@ -93,6 +96,13 @@ async function subscription(vapidPublicKey) {
 
 /** Call from a button tap: iPhone only shows the permission prompt in response to a tap. */
 export async function enableReminders() {
+  if (native.isNative()) {
+    const settings = await db.getSettings();
+    const res = await native.scheduleReminders(planReminders(await db.all('fasts'), { ...settings, remindersOn: true }), { ask: true });
+    if (!res?.granted) throw new Error('Notifications are blocked. Allow them in iPhone Settings → Notifications → Fasting.');
+    await db.setSetting('remindersOn', true);
+    return res.scheduled;
+  }
   const { supported, standalone } = pushSupport();
   if (!supported) {
     throw new Error(standalone
@@ -111,10 +121,15 @@ export async function enableReminders() {
 
 export async function disableReminders() {
   await db.setSetting('remindersOn', false);
+  if (native.isNative()) { await native.scheduleReminders([]); return; }
   await api('reminders', { method: 'DELETE', body: { deviceId: deviceId() } }).catch(() => {});
 }
 
 export function sendTestReminder() {
+  if (native.isNative()) {
+    return native.scheduleReminders([{ at: Date.now() + 5000, title: 'Test reminder', body: 'Notifications are working. 🎉', tag: 'test' }]
+      .concat(lastJobs));
+  }
   return api('reminders/test', { method: 'POST', body: { deviceId: deviceId() } });
 }
 
@@ -122,8 +137,15 @@ export function sendTestReminder() {
  * Re-send this phone's subscription and upcoming reminders to the server. Runs on launch and
  * whenever fasts or settings change. Returns the number of reminders scheduled, or null.
  */
+let lastJobs = [];
 export async function syncReminders() {
   const settings = await db.getSettings();
+  if (native.isNative()) {
+    lastJobs = settings.remindersOn ? planReminders(await db.all('fasts'), settings) : [];
+    const res = await native.scheduleReminders(lastJobs);
+    lastSync = { at: Date.now(), count: res?.scheduled ?? 0, error: null };
+    return res?.scheduled ?? null;
+  }
   if (!settings.remindersOn || !authToken() || pushSupport().permission !== 'granted') return null;
   const status = await serverStatus();
   if (!status.push) return null;

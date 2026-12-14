@@ -5,7 +5,7 @@ when they are served over **https**, so the files need a free host. Pick one:
 
 ## Recommended: Cloudflare Worker (needed for reminders and photo estimates)
 
-Follow [SERVER.md](SERVER.md). It hosts the app and the small server for reminders and food-photo
+Follow [SERVER.md](SERVER.md). For the native app with a Lock Screen timer, see [IOS.md](IOS.md). It hosts the app and the small server for reminders and food-photo
 estimates in one free Cloudflare Worker. The options below still work for the app on its own, but
 without reminders or photo estimates.
 
