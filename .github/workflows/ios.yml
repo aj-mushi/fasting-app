@@ -24,7 +24,8 @@ concurrency:
 jobs:
   build:
     name: Build (simulator)
-    runs-on: macos-15
+    # Intel Macs: GitHub has had too few Apple-silicon Macs to pick up jobs (Dec 2026).
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +45,8 @@ jobs:
     name: Upload to TestFlight
     needs: build
     if: github.event_name == 'workflow_dispatch' && inputs.testflight
-    runs-on: macos-15
+    # Intel Macs: GitHub has had too few Apple-silicon Macs to pick up jobs (Dec 2026).
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
