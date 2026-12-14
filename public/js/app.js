@@ -7,6 +7,7 @@ import * as food from './views/food.js';
 import * as analytics from './views/analytics.js';
 import * as settings from './views/settings.js';
 import { scheduleSync } from './server.js';
+import { scheduleCloudSync } from './sync.js';
 
 // To add a screen: write a view module exporting `title` and `render(root)`,
 // then add it here and give it an icon. TABS are the bottom bar, in order;
@@ -56,20 +57,23 @@ nav.append(...TABS.map((name) =>
     h('span', { class: 'tab-icon', html: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>` }),
     h('span', {}, ROUTES[name].title))));
 
-// Settings (and later the account/profile page) live behind this top-right button.
+// The You page (account, backup and settings) lives behind this top-right button.
 document.querySelector('.topbar').append(
-  h('a', { href: '#/settings', 'data-route': 'settings', class: 'top-btn', 'aria-label': 'Settings',
+  h('a', { href: '#/settings', 'data-route': 'settings', class: 'top-btn', 'aria-label': 'You and settings',
     html: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.settings}</svg>` }));
 
 addEventListener('hashchange', show);
 db.changes.addEventListener('change', (e) => {
   show();
   // Keep the server's reminder schedule in step with fasts and reminder settings.
-  if (['fasts', 'settings', '*'].includes(e.detail.store)) scheduleSync();
+  if (['fasts', 'settings', '*', 'remote'].includes(e.detail.store)) scheduleSync();
+  // Back up local changes (not ones that just came from the backup).
+  if (e.detail.store !== 'remote') scheduleCloudSync();
 });
 // Re-render when the app comes back to the foreground so timers and "today" stay correct.
 // Also re-send the push subscription then, since iOS can drop it after a while.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { show(); scheduleSync(); } });
+// Also fetch changes made on other phones.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { show(); scheduleSync(); scheduleCloudSync(300); } });
 
 show();
 
@@ -78,3 +82,4 @@ navigator.storage?.persist?.();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 scheduleSync(2000);
+scheduleCloudSync(1000);

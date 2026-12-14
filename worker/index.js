@@ -5,6 +5,11 @@
 //   PUT    /api/reminders         { deviceId, subscription, jobs: [{ at, title, body, tag, url }] }
 //   DELETE /api/reminders         { deviceId }
 //   POST   /api/reminders/test    { deviceId } -> sends a test notification now
+//   /api/account/* and /api/sync  accounts and cloud backup, see accounts.js
+//
+// Every route takes either the access code (APP_TOKEN) or a signed-in session token as
+// "Authorization: Bearer ...", except sign-in, which needs neither, and sign-up, which needs the
+// access code so strangers can't make accounts on your server.
 //
 // A cron trigger runs every minute and sends each job whose time fell in the last minute.
 // Secrets (set in the Cloudflare dashboard): APP_TOKEN, ANTHROPIC_API_KEY.
@@ -13,20 +18,15 @@
 import { estimateMeal } from './estimate.js';
 import { sendPush, generateVapidKeys } from './webpush.js';
 import { dueJobs, cleanJobs } from './jobs.js';
+import * as accounts from './accounts.js';
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 const MAX_IMAGE_B64 = 6_000_000;
 
-function authorized(request, env) {
-  const given = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-  const want = env.APP_TOKEN ?? '';
-  if (!want || given.length !== want.length) return false;
-  let diff = 0;
-  for (let i = 0; i < want.length; i++) diff |= given.charCodeAt(i) ^ want.charCodeAt(i);
-  return diff === 0;
-}
+const bearer = (request) => (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+const isAccessCode = (token, env) => Boolean(env.APP_TOKEN) && accounts.sameString(token, env.APP_TOKEN);
 
 const pushReady = (env) => Boolean(env.REMINDERS);
 
@@ -61,12 +61,45 @@ async function writeIndex(env, ids) {
 
 async function handleApi(request, env, url) {
   if (!env.APP_TOKEN) return json({ error: 'The server is missing its APP_TOKEN secret.' }, 503);
-  if (!authorized(request, env)) return json({ error: 'Wrong access code.' }, 401);
   const route = `${request.method} ${url.pathname}`;
+  const token = bearer(request);
+  const accountsReady = Boolean(env.DB);
+
+  if (route.startsWith('POST /api/account/') && ['signup', 'login'].includes(url.pathname.slice(13))) {
+    if (!accountsReady) return json({ error: 'Accounts are not set up on the server yet.' }, 503);
+    const body = await request.json().catch(() => null);
+    if (!body) return json({ error: 'Expected a JSON body.' }, 400);
+    await accounts.ensureSchema(env.DB);
+    if (url.pathname === '/api/account/signup') {
+      if (!isAccessCode(token, env)) return json({ error: 'Enter your server access code to create an account.' }, 401);
+      return json(...(await accounts.signup(env, body)).reverse());
+    }
+    return json(...(await accounts.login(env, body)).reverse());
+  }
+
+  const user = isAccessCode(token, env) ? null : await accounts.userForToken(env, token);
+  if (!user && !isAccessCode(token, env)) {
+    return json({ error: token.length === 64 ? 'You were signed out. Sign in again.' : 'Wrong access code.', signedOut: token.length === 64 }, 401);
+  }
+
+  if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/') || url.pathname === '/api/sync') {
+    if (!user) return json({ error: 'Sign in first.' }, 401);
+    if (route === 'GET /api/account') return json({ user: { id: user.id, email: user.email, name: user.name } });
+    const body = await request.json().catch(() => null);
+    if (!body) return json({ error: 'Expected a JSON body.' }, 400);
+    const result =
+      route === 'PATCH /api/account' ? await accounts.updateAccount(env, user, { ...body, token })
+      : route === 'DELETE /api/account' ? await accounts.deleteAccount(env, user, body)
+      : route === 'POST /api/account/logout' ? await accounts.logout(env, token)
+      : route === 'POST /api/sync' ? await accounts.sync(env, user, body)
+      : [404, { error: 'Not found.' }];
+    return json(...result.reverse());
+  }
 
   if (route === 'GET /api/status') {
     return json({
       ok: true,
+      accounts: accountsReady,
       ai: Boolean(env.ANTHROPIC_API_KEY),
       push: pushReady(env),
       vapidPublicKey: pushReady(env) ? (await vapidKeyPair(env)).publicKey : null,

@@ -1,5 +1,5 @@
-// Local storage on the phone, using IndexedDB. Logged data stays on the device; only food photos
-// (for estimates) and upcoming reminder times go to the app's own server (see js/server.js).
+// Local storage on the phone, using IndexedDB. Data lives on the device; when signed in to an
+// account it is also backed up to the app's own server (see js/sync.js).
 //
 // Stores (all values metric, timestamps in ms):
 //   fasts    { id, start, end|null, goalHours, note }
@@ -7,20 +7,29 @@
 //   water    { id, at, ml }
 //   meals    { id, at, kcal, name, items[{ name, kcal, portion?, protein?, carbs?, fat? }],
 //              protein, carbs, fat, photo? (small JPEG data URL), source: photo|manual|repeat, confidence? }
-//   settings { key, value }
+//   settings { key, value, updatedAt }
+//   deletions { key: 'store:id', store, id, updatedAt }  (so deletes reach the cloud backup)
+//
+// Every record gets updatedAt (ms) when written; the cloud backup keeps the newest version.
 //
 // To add a store later, bump VERSION and add it to STORES; existing data is kept.
 
 const DB_NAME = 'fasting-app';
-const VERSION = 1;
+const VERSION = 2;
 const STORES = {
   fasts: { keyPath: 'id', indexes: ['start'] },
   weights: { keyPath: 'id', indexes: ['at'] },
   water: { keyPath: 'id', indexes: ['at'] },
   meals: { keyPath: 'id', indexes: ['at'] },
   settings: { keyPath: 'key', indexes: [] },
+  deletions: { keyPath: 'key', indexes: [] },
 };
-const DATA_STORES = Object.keys(STORES).filter((s) => s !== 'settings');
+export const DATA_STORES = ['fasts', 'weights', 'water', 'meals'];
+/** Settings that follow you to other phones. The rest (like reminders on/off) stay per phone. */
+export const SYNCED_SETTINGS = [
+  'weightUnit', 'waterUnit', 'waterGoalMl', 'fastGoalHours', 'goalWeightKg', 'calorieGoalKcal',
+  'remindGoal', 'remindBeforeMin', 'dailyStartTime',
+];
 
 export const DEFAULT_SETTINGS = {
   weightUnit: 'kg',
@@ -83,14 +92,17 @@ export function all(store) {
 }
 
 export async function put(store, value) {
-  const record = { id: newId(), ...value };
+  const record = { id: newId(), ...value, updatedAt: Date.now() };
   await tx(store, 'readwrite', (t) => wrap(t.objectStore(store).put(record)));
   notify(store);
   return record;
 }
 
 export async function remove(store, id) {
-  await tx(store, 'readwrite', (t) => wrap(t.objectStore(store).delete(id)));
+  await tx([store, 'deletions'], 'readwrite', (t) => {
+    t.objectStore(store).delete(id);
+    t.objectStore('deletions').put({ key: `${store}:${id}`, store, id, updatedAt: Date.now() });
+  });
   notify(store);
 }
 
@@ -102,8 +114,55 @@ export async function getSettings() {
 }
 
 export async function setSetting(key, value) {
-  await tx('settings', 'readwrite', (t) => wrap(t.objectStore('settings').put({ key, value })));
+  await tx('settings', 'readwrite', (t) => wrap(t.objectStore('settings').put({ key, value, updatedAt: Date.now() })));
   notify('settings');
+}
+
+/** Everything changed at or after `since` (ms), as cloud-backup changes. */
+export async function changesSince(since) {
+  const out = [];
+  for (const store of DATA_STORES) {
+    for (const r of await all(store)) if ((r.updatedAt ?? 0) >= since) out.push({ store, id: r.id, data: r, updatedAt: r.updatedAt ?? 0 });
+  }
+  for (const r of await all('settings')) {
+    if (SYNCED_SETTINGS.includes(r.key) && (r.updatedAt ?? 0) >= since) {
+      out.push({ store: 'settings', id: r.key, data: { key: r.key, value: r.value }, updatedAt: r.updatedAt ?? 0 });
+    }
+  }
+  for (const d of await all('deletions')) if (d.updatedAt >= since) out.push({ store: d.store, id: d.id, deleted: true, updatedAt: d.updatedAt });
+  return out;
+}
+
+/**
+ * Apply changes from the cloud backup. A change wins only if it is at least as new as what is
+ * on this phone. Returns the number of records that changed here.
+ */
+export async function applyRemote(changes) {
+  if (!changes.length) return 0;
+  const stores = [...new Set(changes.map((c) => c.store))].filter((s) => STORES[s]);
+  let applied = 0;
+  await tx([...stores, 'deletions'], 'readwrite', async (t) => {
+    for (const c of changes) {
+      if (!STORES[c.store]) continue;
+      const store = t.objectStore(c.store);
+      const [local, tomb] = await Promise.all([
+        wrap(store.get(c.id)),
+        wrap(t.objectStore('deletions').get(`${c.store}:${c.id}`)),
+      ]);
+      const localAt = Math.max(local?.updatedAt ?? -1, tomb?.updatedAt ?? -1);
+      if (c.updatedAt <= localAt) continue;
+      if (c.store === 'settings' && !SYNCED_SETTINGS.includes(c.id)) continue;
+      if (c.deleted) {
+        if (local) { store.delete(c.id); applied++; }
+        t.objectStore('deletions').put({ key: `${c.store}:${c.id}`, store: c.store, id: c.id, updatedAt: c.updatedAt });
+      } else {
+        store.put({ ...c.data, updatedAt: c.updatedAt });
+        applied++;
+      }
+    }
+  });
+  if (applied) notify('remote');
+  return applied;
 }
 
 /** Whole database as plain JSON, for the backup file. */
@@ -121,7 +180,8 @@ export async function importAll(data) {
     for (const name of names) {
       const store = t.objectStore(name);
       store.clear();
-      for (const row of data[name] ?? []) store.put(row);
+      // Stamp restored rows as new so they reach the cloud backup.
+      for (const row of data[name] ?? []) store.put({ ...row, updatedAt: Date.now() });
     }
   });
   notify('*');

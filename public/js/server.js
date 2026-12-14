@@ -1,12 +1,23 @@
 // Talks to the app's own small server (the Cloudflare Worker in worker/) for
-// food-photo estimates and reminder notifications. Everything else stays on the phone.
+// food-photo estimates, reminder notifications and (when signed in) cloud backup.
+// Requests carry the account's session token when signed in, otherwise the server access code.
 import * as db from './db.js';
 import { planReminders } from './lib/reminders.js';
 
 const TOKEN_KEY = 'serverToken';
 const DEVICE_KEY = 'deviceId';
+const SESSION_KEY = 'account';
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY) ?? '';
+
+/** { token, user: { id, email, name } } while signed in to an account, else null. */
+export const getSession = () => JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null');
+export function setSession(session) {
+  if (session?.token) localStorage.setItem(SESSION_KEY, JSON.stringify({ token: session.token, user: session.user }));
+  else localStorage.removeItem(SESSION_KEY);
+  statusPromise = null;
+}
+const authToken = () => getSession()?.token || getToken();
 export function setToken(token) {
   if (token) localStorage.setItem(TOKEN_KEY, token.trim());
   else localStorage.removeItem(TOKEN_KEY);
@@ -19,18 +30,22 @@ function deviceId() {
   return id;
 }
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, token = authToken() } = {}) {
   let res;
   try {
     res = await fetch(`./api/${path}`, {
       method,
-      headers: { Authorization: `Bearer ${getToken()}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new Error('No connection to the server. Check your internet and try again.');
   }
   const data = await res.json().catch(() => null);
+  if (data?.signedOut && getSession()) {
+    setSession(null);
+    db.setSetting('signedOutAt', Date.now()); // re-render
+  }
   if (!res.ok || !data) {
     const err = new Error(data?.error ?? (res.status === 404 ? 'The server part of the app is not deployed yet.' : `Server error (${res.status}).`));
     err.status = res.status;
@@ -43,7 +58,7 @@ let statusPromise = null;
 /** { connected, ai, push, vapidPublicKey, error } — cached until the access code changes. */
 export function serverStatus({ refresh = false } = {}) {
   if (refresh) statusPromise = null;
-  statusPromise ??= (getToken()
+  statusPromise ??= (authToken()
     ? api('status').then((s) => ({ connected: true, ...s }))
     : Promise.resolve({ connected: false, error: 'No access code yet.' })
   ).catch((err) => ({ connected: false, error: err.message }));
@@ -109,7 +124,7 @@ export function sendTestReminder() {
  */
 export async function syncReminders() {
   const settings = await db.getSettings();
-  if (!settings.remindersOn || !getToken() || pushSupport().permission !== 'granted') return null;
+  if (!settings.remindersOn || !authToken() || pushSupport().permission !== 'granted') return null;
   const status = await serverStatus();
   if (!status.push) return null;
   const sub = await subscription(status.vapidPublicKey);

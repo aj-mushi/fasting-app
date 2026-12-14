@@ -284,3 +284,17 @@ button { cursor: pointer; }
 .key.kcal { background: var(--food); opacity: 0.6; }
 .key.kcal-goal { background: none; border-top: 2px dashed var(--food); height: 0; }
 .key.fast { background: var(--accent-2); height: 3px; }
+
+/* You page: account */
+.account-form p { margin: 0; }
+.field[hidden] { display: none; }
+.seg.wide { display: flex; }
+.seg.wide button { flex: 1; padding: 8px; }
+.profile { display: flex; align-items: center; gap: 12px; }
+.profile strong { font-size: 18px; }
+.avatar {
+  width: 52px; height: 52px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent);
+  font-size: 22px; font-weight: 700;
+}
+.card.stack > p { margin: 0; }

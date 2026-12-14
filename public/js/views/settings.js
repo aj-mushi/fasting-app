@@ -1,9 +1,12 @@
 import * as db from '../db.js';
-import { h, toast, confirmSheet } from '../ui.js';
+import { h, toast, confirmSheet, sheet, field } from '../ui.js';
 import * as server from '../server.js';
+import * as cloud from '../sync.js';
 import { weightOut, weightIn, waterOut, waterIn } from '../lib/units.js';
+import { formatWhen } from '../lib/time.js';
 
-export const title = 'Settings';
+// The "You" page: account and cloud backup, then preferences, reminders, server and data.
+export const title = 'You';
 
 export async function render(root) {
   const s = await db.getSettings();
@@ -37,7 +40,10 @@ export async function render(root) {
 
   const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: importBackup });
 
+  const user = cloud.account();
   root.append(
+    await accountCard(user),
+    h('h3', { class: 'section-title' }, 'Preferences'),
     h('div', { class: 'card settings' },
       row('Weight unit', seg('weightUnit', ['kg', 'lb'])),
       row(`Goal weight (${s.weightUnit})`, goalWeight),
@@ -51,16 +57,18 @@ export async function render(root) {
     h('h3', { class: 'section-title' }, 'Your data'),
     h('div', { class: 'card stack' },
       h('p', { class: 'muted small' },
-        `Everything is stored on this phone only: ${plural(n.fasts, 'fast')}, ${plural(n.weights, 'weigh-in')}, ${plural(n.water, 'water log')}, ${plural(n.meals, 'meal')}. ` +
-        'Save a backup now and then, because deleting the app from your home screen deletes its data.'),
+        `On this phone: ${plural(n.fasts, 'fast')}, ${plural(n.weights, 'weigh-in')}, ${plural(n.water, 'water log')}, ${plural(n.meals, 'meal')}. ` +
+        (user
+          ? 'It is also backed up to your account, so you can sign in on another phone to get it back.'
+          : 'It is stored on this phone only. Sign in above for automatic backup, or save a backup file now and then, because deleting the app from your home screen deletes its data.')),
       h('button', { class: 'btn', onclick: exportBackup }, 'Save backup file'),
       h('button', { class: 'btn ghost', onclick: () => fileInput.click() }, 'Restore from backup…'),
       fileInput),
     h('h3', { class: 'section-title' }, 'Coming next'),
     h('ul', { class: 'card soon' },
-      h('li', {}, 'Weekly, monthly, quarterly and yearly dashboard'),
-      h('li', {}, 'TickTick, automatic backup and a native iPhone app with a Lock Screen timer')),
-    h('p', { class: 'muted tiny center' }, 'Fasting App · v0.2'),
+      h('li', {}, 'A native iPhone app with a Lock Screen timer and widget'),
+      h('li', {}, 'TickTick')),
+    h('p', { class: 'muted tiny center' }, 'Fasting App · v0.3'),
   );
 }
 
@@ -148,6 +156,11 @@ async function remindersCard(s) {
 
 async function serverCard() {
   const status = await server.serverStatus();
+  const tick = (ok, label) => h('li', { class: ok ? 'ok' : 'off' }, `${ok ? '✓' : '–'} ${label}`);
+  if (cloud.account() && status.connected) {
+    return h('div', { class: 'card stack' },
+      h('ul', { class: 'checks' }, tick(true, 'Connected with your account'), tick(status.ai, 'Food photo estimates'), tick(status.push, 'Reminder notifications')));
+  }
   const code = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Access code', value: server.getToken() });
   const save = h('button', { class: 'btn' }, 'Connect');
   save.addEventListener('click', async () => {
@@ -156,7 +169,6 @@ async function serverCard() {
     toast(st.connected ? 'Connected.' : st.error);
     db.setSetting('serverCheckedAt', Date.now()); // re-render
   });
-  const tick = (ok, label) => h('li', { class: ok ? 'ok' : 'off' }, `${ok ? '✓' : '–'} ${label}`);
   return h('div', { class: 'card stack' },
     h('p', { class: 'muted small' },
       'Photo estimates and reminders use the app’s own small server. Enter the access code you set when deploying it (docs/SERVER.md).'),
@@ -164,4 +176,146 @@ async function serverCard() {
     status.connected
       ? h('ul', { class: 'checks' }, tick(true, 'Connected'), tick(status.ai, 'Food photo estimates'), tick(status.push, 'Reminder notifications'))
       : h('p', { class: 'muted small' }, status.error));
+}
+
+// ---------- Account and cloud backup ----------
+
+const rerender = () => db.setSetting('accountCheckedAt', Date.now());
+
+const input = (attrs) => h('input', { class: 'text-input', ...attrs });
+
+/** Runs fn with the button showing a busy label; shows the error as a toast. */
+async function withBusy(btn, label, fn) {
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = label;
+  try { return await fn(); } catch (err) { toast(err.message); return false; } finally { btn.disabled = false; btn.textContent = old; }
+}
+
+async function accountCard(user) {
+  return user ? signedInCard(user) : signedOutCard();
+}
+
+function signedOutCard() {
+  let mode = 'signin';
+  const name = input({ autocomplete: 'name', placeholder: 'Your name' });
+  const email = input({ type: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'off', placeholder: 'you@example.com' });
+  const password = input({ type: 'password', autocomplete: 'current-password', placeholder: 'At least 8 characters' });
+  const code = input({ type: 'password', autocomplete: 'off', placeholder: 'From docs/SERVER.md', value: server.getToken() });
+  const nameField = field('Name', name);
+  const codeField = field('Server access code', code);
+  const go = h('button', { class: 'btn primary', type: 'submit' });
+  const tabs = h('div', { class: 'seg wide' });
+
+  const setMode = (m) => {
+    mode = m;
+    tabs.replaceChildren(
+      h('button', { type: 'button', class: m === 'signin' ? 'on' : '', onclick: () => setMode('signin') }, 'Sign in'),
+      h('button', { type: 'button', class: m === 'signup' ? 'on' : '', onclick: () => setMode('signup') }, 'Create account'));
+    nameField.hidden = m !== 'signup';
+    // The access code is only asked for once; it is remembered after connecting.
+    codeField.hidden = m !== 'signup' || Boolean(server.getToken());
+    password.autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+    go.textContent = m === 'signup' ? 'Create account' : 'Sign in';
+  };
+  setMode('signin');
+
+  const form = h('form', { class: 'card stack account-form' },
+    h('p', { class: 'muted small' }, 'Sign in to back up your fasts, food, water and weight to your own server and keep them in step across phones.'),
+    tabs, nameField, field('Email', email), field('Password', password), codeField, go);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ok = await withBusy(go, mode === 'signup' ? 'Creating…' : 'Signing in…', async () => {
+      if (mode === 'signup') {
+        const accessCode = code.value.trim() || server.getToken();
+        const user = await cloud.signUp({ name: name.value, email: email.value, password: password.value, accessCode });
+        server.setToken(accessCode);
+        return user;
+      }
+      return cloud.signIn({ email: email.value, password: password.value });
+    });
+    if (ok) {
+      const last = cloud.lastSync();
+      toast(last?.received ? `Signed in. ${plural(last.received, 'item')} restored from your backup.` : 'Signed in. Your data is backed up.');
+      rerender();
+    }
+  });
+  return form;
+}
+
+function signedInCard(user) {
+  const last = cloud.lastSync();
+  const status = last?.error
+    ? h('p', { class: 'warn small' }, `Last backup failed: ${last.error}`)
+    : h('p', { class: 'muted small' }, last?.at ? `Last backup: ${formatWhen(last.at)}` : 'Not backed up yet');
+  const now = h('button', { class: 'btn' }, 'Back up now');
+  now.addEventListener('click', () => withBusy(now, 'Backing up…', async () => {
+    const r = await cloud.syncNow();
+    toast(r?.received ? `Backed up. ${plural(r.received, 'change')} from your other phones.` : 'Backed up.');
+    rerender();
+  }));
+  const initial = (user.name || user.email).trim().charAt(0).toUpperCase();
+  return h('div', { class: 'card stack' },
+    h('div', { class: 'profile' },
+      h('div', { class: 'avatar', 'aria-hidden': 'true' }, initial),
+      h('div', { class: 'grow' },
+        h('strong', {}, user.name || 'No name yet'),
+        h('div', { class: 'muted small' }, user.email))),
+    status,
+    now,
+    h('div', { class: 'grid-2' },
+      h('button', { class: 'btn', onclick: () => editProfile(user) }, 'Edit profile'),
+      h('button', { class: 'btn', onclick: changePassword }, 'Password')),
+    h('button', { class: 'btn ghost', onclick: signOut }, 'Sign out'),
+    h('button', { class: 'btn danger', onclick: deleteAccount }, 'Delete account'));
+}
+
+function editProfile(user) {
+  const name = input({ value: user.name, autocomplete: 'name' });
+  const email = input({ type: 'email', value: user.email, autocomplete: 'email', autocapitalize: 'off' });
+  const password = input({ type: 'password', autocomplete: 'current-password', placeholder: 'Only needed to change email' });
+  sheet('Edit profile', h('div', { class: 'stack' }, field('Name', name), field('Email', email), field('Current password', password)), [
+    { label: 'Cancel' },
+    { label: 'Save', kind: 'primary', onClick: async () => {
+      const changes = { name: name.value };
+      if (email.value.trim().toLowerCase() !== user.email) Object.assign(changes, { email: email.value, password: password.value });
+      try { await cloud.updateProfile(changes); } catch (err) { toast(err.message); return false; }
+      toast('Profile saved.');
+      rerender();
+    } },
+  ]);
+}
+
+function changePassword() {
+  const current = input({ type: 'password', autocomplete: 'current-password' });
+  const next = input({ type: 'password', autocomplete: 'new-password', placeholder: 'At least 8 characters' });
+  sheet('Change password', h('div', { class: 'stack' },
+    field('Current password', current), field('New password', next),
+    h('p', { class: 'muted small' }, 'Other phones signed in to this account will be signed out.')), [
+    { label: 'Cancel' },
+    { label: 'Change', kind: 'primary', onClick: async () => {
+      try { await cloud.updateProfile({ password: current.value, newPassword: next.value }); } catch (err) { toast(err.message); return false; }
+      toast('Password changed.');
+    } },
+  ]);
+}
+
+async function signOut() {
+  if (!(await confirmSheet('Sign out?', 'Your data stays on this phone but stops backing up until you sign in again.', 'Sign out'))) return;
+  await cloud.signOut();
+  toast('Signed out.');
+  rerender();
+}
+
+function deleteAccount() {
+  const password = input({ type: 'password', autocomplete: 'current-password' });
+  sheet('Delete account?', h('div', { class: 'stack' },
+    h('p', { class: 'muted' }, 'This deletes your account and its cloud backup for good. Data on this phone stays.'),
+    field('Password', password)), [
+    { label: 'Cancel' },
+    { label: 'Delete', kind: 'danger', onClick: async () => {
+      try { await cloud.deleteAccount(password.value); } catch (err) { toast(err.message); return false; }
+      toast('Account deleted.');
+      rerender();
+    } },
+  ]);
 }
