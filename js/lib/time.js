@@ -1,0 +1,68 @@
+// Pure time helpers. No DOM, no storage, so they can be unit tested in Node.
+
+export const MINUTE = 60 * 1000;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
+
+const pad = (n) => String(n).padStart(2, '0');
+
+/** 3723000 -> "01:02:03" (hours can exceed 24). */
+export function formatClock(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+/** 58_200_000 -> "16h 10m"; under an hour -> "42m". */
+export function formatHM(ms) {
+  const totalMin = Math.max(0, Math.floor(ms / MINUTE));
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h ? `${h}h ${pad(m)}m` : `${m}m`;
+}
+
+/** Local calendar day key, e.g. "2026-12-12". Used for grouping logs by day. */
+export function dayKey(ts) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function startOfDay(ts) {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+/** Value for <input type="datetime-local">, in local time. */
+export function toLocalInput(ts) {
+  const d = new Date(ts);
+  return `${dayKey(ts)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Parse a datetime-local value back into a timestamp (local time). */
+export function fromLocalInput(value) {
+  if (!value) return NaN;
+  const [date, time = '00:00'] = value.split('T');
+  const [y, mo, d] = date.split('-').map(Number);
+  const [h, mi] = time.split(':').map(Number);
+  return new Date(y, mo - 1, d, h, mi).getTime();
+}
+
+export function formatTime(ts) {
+  return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+export function formatDate(ts) {
+  return new Date(ts).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+/** "Today 8:00 PM", "Yesterday 7:30 AM", or "Tue, Dec 8, 9:00 PM". */
+export function formatWhen(ts, now = Date.now()) {
+  const diffDays = Math.round((startOfDay(now) - startOfDay(ts)) / DAY);
+  if (diffDays === 0) return `Today ${formatTime(ts)}`;
+  if (diffDays === 1) return `Yesterday ${formatTime(ts)}`;
+  if (diffDays === -1) return `Tomorrow ${formatTime(ts)}`;
+  return `${formatDate(ts)}, ${formatTime(ts)}`;
+}
