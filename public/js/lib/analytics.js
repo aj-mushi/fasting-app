@@ -92,12 +92,16 @@ export function summary(fasts, r, now = Date.now()) {
 /** Percent change from `before` to `after`, or null when there is nothing to compare. */
 export const change = (after, before) => (before > 0 ? (after - before) / before : null);
 
-/** Average fasting hours per (elapsed) day in each bucket. Future buckets get null. */
+/**
+ * Average fasting hours per (elapsed) day in each bucket. Future buckets, and buckets from
+ * before the first fast was ever logged, get null so they aren't drawn as zero.
+ */
 export function bucketHours(fasts, r, now = Date.now()) {
   const done = completedFasts(fasts);
+  const firstUse = fasts.length ? Math.min(...fasts.map((f) => f.start)) : Infinity;
   return r.buckets.map((b) => {
     const days = elapsedDays(b, now);
-    if (!days) return { ...b, value: null };
+    if (!days || b.end <= firstUse) return { ...b, value: null };
     const total = done.filter((f) => inRange(f.end, b)).reduce((s, f) => s + hours(f), 0);
     return { ...b, value: total / days };
   });
@@ -162,4 +166,88 @@ export function weightChange(weights, r) {
   if (!inside.length) return null;
   const before = sorted.filter((w) => w.at < r.start).pop() ?? inside[0];
   return inside[inside.length - 1].kg - before.kg;
+}
+
+// ---------- Timing, goal trend, lengths, calories and water ----------
+
+/**
+ * For each day of the range, the parts of fasts that fall on it, as hours since midnight:
+ * [{ day, parts: [{ from, to, reached, running }] }]. Fasts that cross midnight are split.
+ * The running fast is drawn up to now.
+ */
+export function daySegments(fasts, r, now = Date.now()) {
+  const out = [];
+  for (let t = r.start; t < r.end; t = addDays(t, 1)) {
+    const dayEnd = addDays(t, 1);
+    const parts = [];
+    for (const f of fasts) {
+      const end = f.end ?? now;
+      if (end <= t || f.start >= dayEnd) continue;
+      const from = Math.max(f.start, t), to = Math.min(end, dayEnd);
+      parts.push({
+        from: (from - t) / HOUR, to: (to - t) / HOUR,
+        reached: fastProgress(f, now).reached, running: f.end == null,
+      });
+    }
+    out.push({ day: t, parts, future: t > now });
+  }
+  return out;
+}
+
+/** Average clock time (minutes after midnight) and typical spread, handling times around midnight. */
+export function clockAverage(timestamps) {
+  if (!timestamps.length) return null;
+  let sx = 0, sy = 0;
+  for (const ts of timestamps) {
+    const d = new Date(ts);
+    const a = ((d.getHours() * 60 + d.getMinutes()) / 1440) * 2 * Math.PI;
+    sx += Math.cos(a); sy += Math.sin(a);
+  }
+  const n = timestamps.length;
+  const mean = ((Math.atan2(sy, sx) / (2 * Math.PI)) * 1440 + 1440) % 1440;
+  const R = Math.min(1, Math.hypot(sx, sy) / n);
+  const spread = R >= 1 ? 0 : (Math.sqrt(-2 * Math.log(R)) / (2 * Math.PI)) * 1440;
+  return { minutes: Math.round(mean), spread: Math.round(spread) };
+}
+
+/** Typical start and end times of the fasts that ended in the range. */
+export function typicalTimes(fasts, r) {
+  const list = completedFasts(fasts).filter((f) => inRange(f.end, r));
+  return { start: clockAverage(list.map((f) => f.start)), end: clockAverage(list.map((f) => f.end)), count: list.length };
+}
+
+/** Share of fasts that reached their goal, per bucket (null where no fast ended). */
+export function goalTrend(fasts, r) {
+  const done = completedFasts(fasts);
+  return r.buckets.map((b) => {
+    const list = done.filter((f) => inRange(f.end, b));
+    return { ...b, value: list.length ? list.filter((f) => fastProgress(f).reached).length / list.length : null, count: list.length };
+  });
+}
+
+export const LENGTH_BINS = [
+  { label: '<13h', min: 0, max: 13 }, { label: '13–16h', min: 13, max: 16 }, { label: '16–18h', min: 16, max: 18 },
+  { label: '18–20h', min: 18, max: 20 }, { label: '20–24h', min: 20, max: 24 }, { label: '24h+', min: 24, max: Infinity },
+];
+
+/** How many fasts in the range fell into each length band. */
+export function lengthDistribution(fasts, r) {
+  const list = completedFasts(fasts).filter((f) => inRange(f.end, r)).map(hours);
+  return LENGTH_BINS.map((b) => ({ ...b, count: list.filter((x) => x >= b.min && x < b.max).length }));
+}
+
+/** Average calories per day in each bucket, over days that have any meal logged (null if none). */
+export function bucketCalories(meals, r) {
+  return r.buckets.map((b) => {
+    const inB = meals.filter((m) => inRange(m.at, b));
+    const days = new Set(inB.map((m) => dayKey(m.at))).size;
+    return { ...b, value: days ? inB.reduce((s, m) => s + m.kcal, 0) / days : null };
+  });
+}
+
+/** Days in the range (so far) on which the water goal was met. */
+export function waterDays(water, r, goalMl, now = Date.now()) {
+  const totals = new Map();
+  for (const w of water) if (inRange(w.at, r)) totals.set(dayKey(w.at), (totals.get(dayKey(w.at)) ?? 0) + w.ml);
+  return { met: [...totals.values()].filter((ml) => ml >= goalMl).length, logged: totals.size, days: elapsedDays(r, now) };
 }

@@ -79,3 +79,37 @@ test('comparison uses the same part of the previous period', async () => {
   const past = periodRange('month', 1, now);
   assert.equal(comparable(past.prevRange(), past, now).end, at(2026, 11, 1, 0));
 });
+
+test('timing, goal trend, lengths, calories and water', async () => {
+  const a = await import('../public/js/lib/analytics.js');
+  const r = a.periodRange('week', 1, now); // Dec 7-13
+  const segs = a.daySegments(fasts, r, now);
+  // Dec 10 fast ran 20:00 Dec 9 -> 12:00 Dec 10: split across two days.
+  assert.deepEqual(segs[2].parts.map((p) => [p.from, p.to]), [[20, 24]]);
+  assert.deepEqual(segs[3].parts.map((p) => [p.from, p.to]), [[0, 12]]);
+
+  const avg = a.clockAverage([at(2026, 12, 1, 23), at(2026, 12, 2, 1)]);
+  assert.equal(avg.minutes, 0); // average of 23:00 and 01:00 is midnight, not noon
+  assert.ok(avg.spread > 50 && avg.spread < 70);
+  const t = a.typicalTimes(fasts, a.periodRange('month', 0, now));
+  assert.equal(t.end.minutes, 12 * 60);
+
+  const trend = a.goalTrend(fasts, r);
+  assert.deepEqual(trend.map((b) => b.value), [null, null, null, 1, 0, 1, 1]);
+
+  const dist = a.lengthDistribution(fasts, a.periodRange('month', 0, now));
+  assert.deepEqual(dist.map((b) => b.count), [1, 0, 6, 0, 0, 0]);
+
+  const meals = [{ at: at(2026, 12, 8, 13), kcal: 800 }, { at: at(2026, 12, 8, 19), kcal: 700 }, { at: at(2026, 12, 9, 13), kcal: 1000 }];
+  const cal = a.bucketCalories(meals, r);
+  assert.equal(cal[1].value, 1500);
+  assert.equal(cal[0].value, null);
+  const water = [{ at: at(2026, 12, 8), ml: 2600 }, { at: at(2026, 12, 9), ml: 1000 }];
+  assert.deepEqual(a.waterDays(water, r, 2500, now), { met: 1, logged: 2, days: 7 });
+});
+
+test('months before the first fast are left empty, not zero', () => {
+  const y = bucketHours(fasts, periodRange('year', 0, now), now);
+  assert.equal(y[0].value, null); // January: nothing logged yet
+  assert.ok(y[11].value > 0);
+});

@@ -3,6 +3,7 @@ import { h, svg } from '../ui.js';
 import { fastStreak } from '../lib/stats.js';
 import {
   PERIODS, periodRange, comparable, summary, change, bucketHours, dailyHours, records, bucketWeights, weightChange,
+  daySegments, typicalTimes, goalTrend, lengthDistribution, bucketCalories, waterDays,
 } from '../lib/analytics.js';
 import { formatHM, HOUR } from '../lib/time.js';
 import { weightOut, formatWeight } from '../lib/units.js';
@@ -14,14 +15,15 @@ const state = { kind: 'month', offset: 0 };
 const LABELS = { week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' };
 
 export async function render(root) {
-  const [fasts, weights, settings] = await Promise.all([db.all('fasts'), db.all('weights'), db.getSettings()]);
+  const [fasts, weights, meals, water, settings] = await Promise.all(
+    ['fasts', 'weights', 'meals', 'water'].map((s) => db.all(s)).concat(db.getSettings()));
   const draw = () => {
-    root.replaceChildren(...build(fasts, weights, settings, () => draw()));
+    root.replaceChildren(...build({ fasts, weights, meals, water }, settings, () => draw()));
   };
   draw();
 }
 
-function build(fasts, weights, settings, redraw) {
+function build({ fasts, weights, meals, water }, settings, redraw) {
   const now = Date.now();
   const r = periodRange(state.kind, state.offset, now);
   const prev = comparable(r.prevRange(), r, now);
@@ -50,11 +52,17 @@ function build(fasts, weights, settings, redraw) {
     section(state.kind === 'week' ? 'Hours fasted per day' : `Average hours fasted per day, by ${state.kind === 'year' ? 'month' : 'week'}`,
       hoursChart(bucketHours(fasts, r, now), goal),
       `Line: your ${goal}h goal`),
+    state.kind !== 'week' && section(`Goal reached, by ${state.kind === 'year' ? 'month' : 'week'}`,
+      trendChart(goalTrend(fasts, r)), 'Share of fasts that reached their goal'),
     section('Fasting calendar', heatmap(dailyHours(fasts, r, now), goal, r)),
+    section('When you fast', timeline(daySegments(fasts, r, now), typicalTimes(fasts, r))),
+    section('Fast lengths', lengthChart(lengthDistribution(fasts, r), goal), 'Number of fasts in each length band'),
     section('Weight and fasting', weightChart(bucketHours(fasts, r, now), bucketWeights(weights, r), settings.weightUnit),
       weightNote(weightChange(weights, r), settings.weightUnit)),
+    section('Calories, water and fasting', caloriesChart(bucketCalories(meals, r), bucketHours(fasts, r, now), settings.calorieGoalKcal),
+      waterNote(waterDays(water, r, settings.waterGoalMl, now))),
     section('Streaks and records', recordsList(fasts, now)),
-  ];
+  ].filter(Boolean);
 }
 
 const fmtH = (hrs) => (hrs >= 100 ? `${Math.round(hrs)}h` : `${Math.round(hrs * 10) / 10}h`);
@@ -165,4 +173,123 @@ function recordsList(fasts, now) {
     row('Longest fast', rec.longest ? formatHM(rec.longest.hours * HOUR) : '–', rec.longest && d(rec.longest.at, { month: 'short', day: 'numeric', year: 'numeric' })),
     row('Best week', rec.bestWeek ? fmtH(rec.bestWeek.hours) : '–', rec.bestWeek && `Week of ${d(rec.bestWeek.start, { month: 'short', day: 'numeric', year: 'numeric' })}`),
     row('Most fasts in a month', rec.bestMonth ? String(rec.bestMonth.count) : '–', rec.bestMonth && d(rec.bestMonth.start, { month: 'long', year: 'numeric' })));
+}
+
+// ---------- Goal trend, timeline, lengths, calories ----------
+
+const clock = (min) => new Date(2000, 0, 1, Math.floor(min / 60), min % 60).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+/** Line of the goal hit rate (0-100%) per bucket; gaps where no fast ended. */
+function trendChart(buckets) {
+  if (!buckets.some((b) => b.value != null)) return h('p', { class: 'empty small' }, 'No finished fasts in this period yet.');
+  const W = 340, H = 130, top = 14, bottom = 18, left = 26;
+  const bw = (W - left) / buckets.length;
+  const cx = (i) => left + i * bw + bw / 2;
+  const y = (v) => top + (1 - v) * (H - top - bottom);
+  const pts = buckets.map((b, i) => (b.value == null ? null : [cx(i), y(b.value), b.value]));
+  const path = pts.reduce((d, p, i) => (p ? `${d}${d && pts[i - 1] ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}` : d), '');
+  return svg('svg', { class: 'chart bars-svg', viewBox: `0 0 ${W} ${H}` },
+    [0, 0.5, 1].map((v) => [
+      svg('line', { class: 'grid', x1: left, x2: W, y1: y(v), y2: y(v) }),
+      svg('text', { class: 'axis', x: 0, y: y(v) + 3 }, `${v * 100}%`),
+    ]),
+    svg('path', { class: 'tline', d: path }),
+    pts.map((p) => p && [
+      svg('circle', { class: 'tpt', cx: p[0], cy: p[1], r: 3.5 }),
+      buckets.length <= 14 ? svg('text', { class: 'val', x: p[0], y: p[1] - 7, 'text-anchor': 'middle' }, `${Math.round(p[2] * 100)}`) : null,
+    ]),
+    buckets.map((b, i) => svg('text', { class: 'axis', x: cx(i), y: H - 4, 'text-anchor': 'middle' }, b.label)));
+}
+
+/** Each day as a row on a 24-hour clock with its fasting time filled in (week and month); typical window otherwise. */
+function timeline(days, typical) {
+  const W = 340, left = 26, right = 6;
+  const x = (hr) => left + (hr / 24) * (W - left - right);
+  const ticks = [0, 6, 12, 18, 24];
+  const axisLabel = (hr) => (hr === 0 || hr === 24 ? '12a' : hr === 12 ? '12p' : hr < 12 ? `${hr}a` : `${hr - 12}p`);
+  const note = typical.start && typical.end
+    ? h('p', { class: 'muted tiny chart-foot' },
+        `Usually from ${clock(typical.start.minutes)} to ${clock(typical.end.minutes)}. ` +
+        `Start times vary by about ${formatHM(typical.start.spread * 60000)}, end times by ${formatHM(typical.end.spread * 60000)}.`)
+    : h('p', { class: 'muted tiny chart-foot' }, 'Finish a few fasts to see your usual times.');
+
+  if (days.length > 31) {
+    // Too many days for rows: show the typical fasting window on one 24-hour bar.
+    if (!typical.start) return note;
+    const s = typical.start.minutes / 60, e = typical.end.minutes / 60;
+    const spans = s <= e ? [[s, e]] : [[s, 24], [0, e]];
+    return h('div', {},
+      svg('svg', { class: 'chart', viewBox: `0 0 ${W} 46`, style: 'height:auto' },
+        svg('rect', { class: 'track', x: x(0), width: x(24) - x(0), y: 6, height: 18, rx: 6 }),
+        spans.map(([a, b]) => svg('rect', { class: 'seg hit', x: x(a), width: x(b) - x(a), y: 6, height: 18, rx: 6 })),
+        ticks.map((t) => svg('text', { class: 'axis', x: x(t), y: 40, 'text-anchor': 'middle' }, axisLabel(t)))),
+      note);
+  }
+  const row = days.length > 7 ? 9 : 20, gap = days.length > 7 ? 3 : 6;
+  const H = days.length * (row + gap) + 16;
+  return h('div', {},
+    svg('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, style: 'height:auto' },
+      ticks.map((t) => svg('line', { class: 'grid', x1: x(t), x2: x(t), y1: 0, y2: H - 14 })),
+      days.map((d, i) => {
+        const y = i * (row + gap);
+        const date = new Date(d.day);
+        return [
+          (days.length <= 7 || i % 7 === 0 || date.getDate() === 1) &&
+            svg('text', { class: 'axis', x: 0, y: y + row - 1 }, days.length <= 7 ? date.toLocaleDateString([], { weekday: 'short' }) : String(date.getDate())),
+          svg('rect', { class: `track ${d.future ? 'future' : ''}`, x: x(0), width: x(24) - x(0), y, height: row, rx: 3 }),
+          d.parts.map((p) => svg('rect', { class: `seg ${p.running ? 'running' : p.reached ? 'hit' : 'miss'}`, x: x(p.from), width: Math.max(1, x(p.to) - x(p.from)), y, height: row, rx: 3 })),
+        ];
+      }),
+      ticks.map((t) => svg('text', { class: 'axis', x: x(t), y: H - 2, 'text-anchor': 'middle' }, axisLabel(t)))),
+    note);
+}
+
+/** Count of fasts per length band; the band containing the goal is highlighted. */
+function lengthChart(bins, goal) {
+  const max = Math.max(1, ...bins.map((b) => b.count));
+  if (!bins.some((b) => b.count)) return h('p', { class: 'empty small' }, 'No finished fasts in this period yet.');
+  const W = 340, H = 140, top = 14, bottom = 18;
+  const bw = W / bins.length;
+  const y = (v) => top + (1 - v / max) * (H - top - bottom);
+  return svg('svg', { class: 'chart bars-svg', viewBox: `0 0 ${W} ${H}` },
+    bins.map((b, i) => {
+      const x = i * bw + bw * 0.15;
+      const isGoal = goal >= b.min && goal < b.max;
+      return [
+        svg('rect', { class: `hbar ${isGoal ? 'hit' : 'miss'}`, x, width: bw * 0.7, y: y(b.count), height: Math.max(1.5, y(0) - y(b.count)), rx: 3 }),
+        b.count ? svg('text', { class: 'val', x: x + bw * 0.35, y: y(b.count) - 3, 'text-anchor': 'middle' }, String(b.count)) : null,
+        svg('text', { class: 'axis', x: x + bw * 0.35, y: H - 4, 'text-anchor': 'middle' }, b.label),
+      ];
+    }));
+}
+
+/** Average calories per logged day (bars, with the goal line) and fasting hours per day (line). */
+function caloriesChart(cal, fastBuckets, goalKcal) {
+  if (!cal.some((b) => b.value != null)) return h('p', { class: 'empty small' }, 'Log meals on the Food tab to see calories next to your fasting.');
+  const W = 340, H = 150, top = 12, bottom = 18;
+  const maxK = Math.max(goalKcal * 1.15, ...cal.map((b) => b.value ?? 0));
+  const maxH = Math.max(1, ...fastBuckets.map((b) => b.value ?? 0));
+  const bw = (W - 8) / cal.length;
+  const cx = (i) => 4 + i * bw + bw / 2;
+  const yk = (v) => top + (1 - v / maxK) * (H - top - bottom);
+  const yh = (v) => top + (1 - v / maxH) * (H - top - bottom);
+  const pts = fastBuckets.map((b, i) => (b.value == null ? null : [cx(i), yh(b.value)])).filter(Boolean);
+  return h('div', {},
+    svg('svg', { class: 'chart bars-svg', viewBox: `0 0 ${W} ${H}` },
+      cal.map((b, i) => [
+        b.value != null && svg('rect', { class: `kbar ${b.value > goalKcal ? 'over' : ''}`, x: cx(i) - bw * 0.35, width: bw * 0.7, y: yk(b.value), height: yk(0) - yk(b.value), rx: 3 }),
+        svg('text', { class: 'axis', x: cx(i), y: H - 4, 'text-anchor': 'middle' }, b.label),
+      ]),
+      svg('line', { class: 'goal-line kcal', x1: 0, x2: W, y1: yk(goalKcal), y2: yk(goalKcal) }),
+      pts.length > 1 ? svg('path', { class: 'tline', d: pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ') }) : null,
+      pts.map(([x, y]) => svg('circle', { class: 'tpt', cx: x, cy: y, r: 3 }))),
+    h('div', { class: 'legend-row muted tiny' },
+      h('span', {}, h('i', { class: 'key kcal' }), 'Avg calories per logged day'),
+      h('span', {}, h('i', { class: 'key kcal-goal' }), `${goalKcal.toLocaleString()} kcal goal`),
+      h('span', {}, h('i', { class: 'key fast' }), 'Avg hours fasted per day')));
+}
+
+function waterNote({ met, logged }) {
+  if (!logged) return 'No water logged in this period.';
+  return `Water goal met on ${met} of the ${logged} day${logged === 1 ? '' : 's'} you logged water.`;
 }

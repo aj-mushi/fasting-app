@@ -270,3 +270,17 @@ button { cursor: pointer; }
 .heat-legend .cell { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
 .list.flat { background: none; }
 .list.flat .row { padding: 10px 2px; }
+.chart line.grid { stroke: var(--line); stroke-width: 1; }
+.tline { fill: none; stroke: var(--accent-2); stroke-width: 2.5; stroke-linejoin: round; }
+.tpt { fill: var(--accent-2); }
+.chart rect.track { fill: var(--card-2); }
+.chart rect.track.future { fill: transparent; stroke: var(--line); stroke-dasharray: 2 2; }
+.chart rect.seg.hit { fill: var(--accent); }
+.chart rect.seg.miss { fill: var(--accent); opacity: 0.45; }
+.chart rect.seg.running { fill: var(--accent-2); opacity: 0.7; }
+.kbar { fill: var(--food); opacity: 0.55; }
+.kbar.over { fill: var(--danger); opacity: 0.55; }
+.goal-line.kcal { stroke: var(--food); }
+.key.kcal { background: var(--food); opacity: 0.6; }
+.key.kcal-goal { background: none; border-top: 2px dashed var(--food); height: 0; }
+.key.fast { background: var(--accent-2); height: 3px; }
