@@ -15,10 +15,14 @@ opens full screen like a normal app, works offline, and keeps all data on the ph
   a 7-day chart. Logging a meal during a fast offers to end the fast.
 - **Reminders** (push notifications): when your fast reaches its goal, a heads-up before that, and a
   daily "start your fast" nudge at a time you pick.
-- **Backup and restore** to a JSON file from Settings.
+- **Analytics**: pick a week, month, quarter or year (and step back in time) to see fasts, hours,
+  average length, goal hit rate, longest fast and days fasted compared with the same stretch of the
+  previous period; a fasting-hours chart against your goal; a fasting calendar heatmap; weight
+  against fasting; and all-time streaks and records.
+- **Backup and restore** to a JSON file from Settings (the gear at the top right).
 
-Coming next: a Strava-style weekly/monthly/quarterly/yearly dashboard, then TickTick, automatic
-backup and a native iPhone app (with a Lock Screen Live Activity for the fasting timer).
+Coming next: TickTick, accounts and automatic backup, and a native iPhone app (with a Lock Screen
+Live Activity for the fasting timer).
 
 ## Try it
 
@@ -47,12 +51,12 @@ Layout:
 | `public/js/server.js` | Calls to the app's server: photo estimates, push subscription, reminder schedule |
 | `worker/` | Cloudflare Worker: API, Claude photo estimates, Web Push sender, minute cron |
 | `wrangler.jsonc` | Worker config (serves `public/`, KV storage, minute cron) |
-| `public/js/lib/` | Pure helpers (time, units, stats), unit tested |
+| `public/js/lib/` | Pure helpers (time, units, stats, analytics, reminders, food), unit tested |
 | `public/js/views/` | One file per screen |
 | `scripts/make-icons.py` | Regenerates the app icons |
 
 Adding a screen: write `public/js/views/<name>.js` exporting `title` and `render(root)`, register it in
-`ROUTES` in `public/js/app.js`, and add the file to `SHELL` in `public/sw.js`. When you change any file, bump
+`ROUTES` (and `TABS` for the bottom bar) in `public/js/app.js`, and add the file to `SHELL` in `public/sw.js`. When you change any file, bump
 `VERSION` in `public/sw.js` so installed copies update.
 
 All values are stored in metric (kg, ml) and converted only for display.
