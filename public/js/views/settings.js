@@ -2,6 +2,7 @@ import * as db from '../db.js';
 import { h, toast, confirmSheet, sheet, field } from '../ui.js';
 import * as server from '../server.js';
 import * as cloud from '../sync.js';
+import * as ticktick from '../ticktick.js';
 import { weightOut, weightIn, waterOut, waterIn } from '../lib/units.js';
 import { formatWhen } from '../lib/time.js';
 
@@ -50,6 +51,8 @@ export async function render(root) {
       row('Water unit', seg('waterUnit', ['ml', 'oz'])),
       row(`Daily water goal (${s.waterUnit})`, waterGoal),
       row('Daily calorie goal (kcal)', calorieGoal)),
+    h('h3', { class: 'section-title' }, 'TickTick'),
+    await tickTickCard(user),
     h('h3', { class: 'section-title' }, 'Reminders'),
     await remindersCard(s),
     h('h3', { class: 'section-title' }, 'Server'),
@@ -64,11 +67,7 @@ export async function render(root) {
       h('button', { class: 'btn', onclick: exportBackup }, 'Save backup file'),
       h('button', { class: 'btn ghost', onclick: () => fileInput.click() }, 'Restore from backup…'),
       fileInput),
-    h('h3', { class: 'section-title' }, 'Coming next'),
-    h('ul', { class: 'card soon' },
-      h('li', {}, 'A native iPhone app with a Lock Screen timer and widget'),
-      h('li', {}, 'TickTick')),
-    h('p', { class: 'muted tiny center' }, 'Fasting App · v0.3'),
+    h('p', { class: 'muted tiny center' }, 'Fasting App · v0.4'),
   );
 }
 
@@ -318,4 +317,59 @@ function deleteAccount() {
       rerender();
     } },
   ]);
+}
+
+// ---------- TickTick ----------
+
+// Coming back from TickTick's sign-in page: #/settings?ticktick=connected (or an error word).
+function tickTickResult() {
+  const result = new URLSearchParams(location.hash.split('?')[1] ?? '').get('ticktick');
+  if (!result) return;
+  history.replaceState(null, '', '#/settings');
+  toast({
+    connected: 'TickTick connected. Your fasts will show up there.',
+    cancelled: 'TickTick was not connected.',
+    expired: 'That took too long. Try connecting TickTick again.',
+  }[result] ?? 'Could not connect TickTick. Try again.');
+}
+
+async function tickTickCard(user) {
+  tickTickResult();
+  const card = h('div', { class: 'card stack' });
+  if (!user) {
+    card.append(h('p', { class: 'muted small' }, 'Sign in above to connect TickTick. Each fast then shows up as a task that is due when you reach your goal and is ticked off when you end the fast.'));
+    return card;
+  }
+  let s;
+  try { s = await ticktick.status(); } catch (err) { card.append(h('p', { class: 'muted small' }, err.message)); return card; }
+  if (!s.configured) {
+    card.append(h('p', { class: 'muted small' }, 'TickTick needs a one-time setup on your server first. See docs/TICKTICK.md in the repository.'));
+    return card;
+  }
+  if (!s.connected) {
+    const go = h('button', { class: 'btn primary' }, 'Connect TickTick');
+    go.addEventListener('click', () => withBusy(go, 'Opening TickTick…', ticktick.connect));
+    card.append(
+      h('p', { class: 'muted small' }, 'Each fast shows up in TickTick as a task that is due when you reach your goal, with a reminder then, and is ticked off when you end the fast.'),
+      go);
+    return card;
+  }
+  const now = h('button', { class: 'btn' }, 'Update TickTick now');
+  now.addEventListener('click', () => withBusy(now, 'Updating…', async () => {
+    const r = await ticktick.syncNow();
+    toast(r && (r.created || r.updated || r.completed)
+      ? `TickTick updated: ${[r.created && `${r.created} added`, r.updated && `${r.updated} changed`, r.completed && `${r.completed} ticked off`].filter(Boolean).join(', ')}.`
+      : 'TickTick is up to date.');
+  }));
+  card.append(
+    h('ul', { class: 'checks' }, h('li', { class: 'ok' }, '✓ Connected to TickTick')),
+    h('p', { class: 'muted small' }, 'New fasts appear in your TickTick Inbox, due at your goal time. Ending a fast ticks the task off.'),
+    now,
+    h('button', { class: 'btn ghost', onclick: async () => {
+      if (!(await confirmSheet('Disconnect TickTick?', 'Tasks already in TickTick stay there.', 'Disconnect'))) return;
+      await ticktick.disconnect().catch((err) => toast(err.message));
+      toast('TickTick disconnected.');
+      rerender();
+    } }, 'Disconnect'));
+  return card;
 }

@@ -22,6 +22,7 @@ In the Worker go to **Settings → Variables and Secrets → Add**, choose type 
 | --- | --- |
 | `APP_TOKEN` | An access code you make up, e.g. a long passphrase. The app asks for it once. It stops strangers from using your server. |
 | `ANTHROPIC_API_KEY` | An API key from [platform.claude.com](https://platform.claude.com) → API keys. Needed only for photo estimates. |
+| `TICKTICK_CLIENT_ID`, `TICKTICK_CLIENT_SECRET` | Optional, for TickTick. See [TICKTICK.md](TICKTICK.md). |
 
 Optional plain-text variables:
 

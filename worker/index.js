@@ -6,6 +6,7 @@
 //   DELETE /api/reminders         { deviceId }
 //   POST   /api/reminders/test    { deviceId } -> sends a test notification now
 //   /api/account/* and /api/sync  accounts and cloud backup, see accounts.js
+//   /api/ticktick/*               TickTick tasks for fasts, see ticktick.js
 //
 // Every route takes either the access code (APP_TOKEN) or a signed-in session token as
 // "Authorization: Bearer ...", except sign-in, which needs neither, and sign-up, which needs the
@@ -19,6 +20,7 @@ import { estimateMeal } from './estimate.js';
 import { sendPush, generateVapidKeys } from './webpush.js';
 import { dueJobs, cleanJobs } from './jobs.js';
 import * as accounts from './accounts.js';
+import * as ticktick from './ticktick.js';
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -65,6 +67,9 @@ async function handleApi(request, env, url) {
   const token = bearer(request);
   const accountsReady = Boolean(env.DB);
 
+  // TickTick sends the browser back here after sign-in; the state value identifies the account.
+  if (route === 'GET /api/ticktick/callback') return ticktick.callback(env, url);
+
   if (route.startsWith('POST /api/account/') && ['signup', 'login'].includes(url.pathname.slice(13))) {
     if (!accountsReady) return json({ error: 'Accounts are not set up on the server yet.' }, 503);
     const body = await request.json().catch(() => null);
@@ -96,10 +101,23 @@ async function handleApi(request, env, url) {
     return json(...result.reverse());
   }
 
+  if (url.pathname === '/api/ticktick' || url.pathname.startsWith('/api/ticktick/')) {
+    if (!user) return json({ error: 'Sign in to your account to connect TickTick.' }, 401);
+    const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+    const result =
+      route === 'GET /api/ticktick' ? await ticktick.status(env, user)
+      : route === 'POST /api/ticktick/connect' ? await ticktick.connect(env, user, url.origin)
+      : route === 'POST /api/ticktick/fasts' ? await ticktick.syncFasts(env, user, body)
+      : route === 'DELETE /api/ticktick' ? await ticktick.disconnect(env, user)
+      : [404, { error: 'Not found.' }];
+    return json(...result.reverse());
+  }
+
   if (route === 'GET /api/status') {
     return json({
       ok: true,
       accounts: accountsReady,
+      ticktick: ticktick.configured(env),
       ai: Boolean(env.ANTHROPIC_API_KEY),
       push: pushReady(env),
       vapidPublicKey: pushReady(env) ? (await vapidKeyPair(env)).publicKey : null,
