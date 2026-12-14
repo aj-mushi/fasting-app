@@ -42,7 +42,7 @@ export async function render(root) {
       goal
         ? stat('To goal', formatWeight(Math.abs(s.latest.kg - goal), unit))
         : stat('Last 7 days', formatWeight(s.change7, unit, { signed: true }), trendClass(s.change7))),
-    s.sorted.length > 1 && h('div', { class: 'card chart-card' }, chart(s.sorted, unit, goal)),
+    ...(s.sorted.length > 1 ? [h('div', { class: 'card chart-card' }, chart(s.sorted, unit, goal))] : []), // append() would print "false"
     h('h3', { class: 'section-title' }, 'History'),
     h('ul', { class: 'list' }, [...s.sorted].reverse().slice(0, 60).map((w, i, arr) => {
       const prev = arr[i + 1];

@@ -1,10 +1,12 @@
-// Local storage on the phone, using IndexedDB. Nothing leaves the device.
+// Local storage on the phone, using IndexedDB. Logged data stays on the device; only food photos
+// (for estimates) and upcoming reminder times go to the app's own server (see js/server.js).
 //
 // Stores (all values metric, timestamps in ms):
 //   fasts    { id, start, end|null, goalHours, note }
 //   weights  { id, at, kg, note }
 //   water    { id, at, ml }
-//   meals    { id, at, kcal, name, photo?, source }   <- reserved for the calorie log (step 2)
+//   meals    { id, at, kcal, name, items[{ name, kcal, portion?, protein?, carbs?, fat? }],
+//              protein, carbs, fat, photo? (small JPEG data URL), source: photo|manual|repeat, confidence? }
 //   settings { key, value }
 //
 // To add a store later, bump VERSION and add it to STORES; existing data is kept.
@@ -26,6 +28,11 @@ export const DEFAULT_SETTINGS = {
   waterGoalMl: 2500,
   fastGoalHours: 16,
   goalWeightKg: null,
+  calorieGoalKcal: 2000,
+  remindersOn: false,
+  remindGoal: true,
+  remindBeforeMin: 60,
+  dailyStartTime: '',
 };
 
 let dbPromise;

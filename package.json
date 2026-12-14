@@ -1,11 +1,20 @@
 {
   "name": "fasting-app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Personal fasting timer, weight and water tracker. Installable iPhone web app.",
+  "description": "Personal fasting timer, weight, water and calorie tracker. Installable iPhone web app.",
   "type": "module",
   "scripts": {
-    "start": "npx --yes serve -l 8080 .",
+    "start": "npx --yes serve -l 8080 public",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "vapid-keys": "node scripts/vapid-keys.mjs",
     "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
   }
 }
