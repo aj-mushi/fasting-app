@@ -15,6 +15,8 @@
   // Stores push subscriptions and each phone's upcoming reminders.
   // Wrangler 4.45+ creates the namespace on first deploy if no id is given.
   "kv_namespaces": [{ "binding": "REMINDERS" }],
+  // Accounts and cloud backup. Also created on first deploy; tables are made on first use.
+  "d1_databases": [{ "binding": "DB", "database_name": "fasting-app" }],
   // Every minute: send reminders that are due.
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true }

@@ -10,7 +10,8 @@ from step 1. The free Cloudflare plan is enough.
 1. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com) (a free account is fine).
 2. Go to **Workers & Pages → Create → Import a repository**, connect GitHub and pick `fasting-app`.
 3. Keep the suggested settings (deploy command `npx wrangler deploy`, no build command) and deploy.
-   Cloudflare creates the storage for reminders by itself on the first deploy.
+   Cloudflare creates the storage for reminders and the database for accounts by itself on the
+   first deploy (or the next one, if you deployed before accounts were added).
 4. You get a link like `https://fasting-app.<your-name>.workers.dev`. Every merge to `main` redeploys.
 
 ## 2. Add the secrets
@@ -40,6 +41,18 @@ Optional plain-text variables:
    **Send a test notification**.
 
 Notifications need iOS 16.4 or newer and only work from the Home Screen icon, not a Safari tab.
+
+## Accounts and cloud backup
+
+On the **You** page (the gear at the top right), tap **Create account**, enter your name, email,
+a password and your access code. From then on every change is backed up to the Worker's D1
+database, and signing in on another phone or a fresh install brings everything back. Only the
+access code holder can create accounts; signing in needs just the email and password. After 10
+wrong passwords the account is locked for 15 minutes.
+
+What is backed up: fasts, weigh-ins, water, meals (with their small photos) and your goals and
+units. Reminder on/off stays per phone. The newest change to each item wins. To see or export
+the raw data, open the `fasting-app` database under **Storage & Databases → D1** in Cloudflare.
 
 ## How reminders work
 
