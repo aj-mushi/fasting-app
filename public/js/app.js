@@ -9,6 +9,7 @@ import * as settings from './views/settings.js';
 import { scheduleSync } from './server.js';
 import { scheduleCloudSync } from './sync.js';
 import * as native from './native.js';
+import * as ticktick from './ticktick.js';
 
 // To add a screen: write a view module exporting `title` and `render(root)`,
 // then add it here and give it an icon. TABS are the bottom bar, in order;
@@ -31,7 +32,7 @@ let cleanup;
 let renderId = 0;
 
 const currentRoute = () => {
-  const name = location.hash.replace(/^#\/?/, '');
+  const name = location.hash.replace(/^#\/?/, '').split('?')[0];
   return ROUTES[name] ? name : 'fast';
 };
 
@@ -69,7 +70,7 @@ db.changes.addEventListener('change', (e) => {
   // Keep the server's reminder schedule in step with fasts and reminder settings.
   if (['fasts', 'settings', '*', 'remote'].includes(e.detail.store)) scheduleSync();
   // In the iPhone app, keep the Lock Screen timer and widget in step.
-  if (['fasts', '*', 'remote'].includes(e.detail.store)) native.pushState();
+  if (['fasts', '*', 'remote'].includes(e.detail.store)) { native.pushState(); ticktick.scheduleSync(); }
   // Back up local changes (not ones that just came from the backup).
   if (e.detail.store !== 'remote') scheduleCloudSync();
 });
