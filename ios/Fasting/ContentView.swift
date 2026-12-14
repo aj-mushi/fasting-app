@@ -9,12 +9,12 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            Theme.bg.ignoresSafeArea()
+            Color(Theme.appBackground).ignoresSafeArea()
             WebView(controller: web).ignoresSafeArea()
             if let error = web.loadError {
                 VStack(spacing: 14) {
-                    Text("Can't reach the app").font(Theme.font(20, .bold)).foregroundStyle(Theme.text)
-                    Text(error).font(Theme.font(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                    Text("Can't reach the app").font(Theme.font(20, .bold)).foregroundStyle(.primary)
+                    Text(error).font(Theme.font(15)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     Button("Try again") { web.reload() }
                         .font(Theme.font(16, .bold))
                         .buttonStyle(.borderedProminent)
@@ -23,13 +23,14 @@ struct ContentView: View {
                 }
                 .padding(32)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Theme.bg)
+                .background(Color(Theme.appBackground))
             }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { web.deliverPendingActions() }
         }
         .onOpenURL { url in web.open(url) }
+        .onAppear { Appearance.applySaved() }
     }
 }
 
@@ -63,7 +64,7 @@ final class WebController: NSObject, ObservableObject, WKNavigationDelegate, WKU
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.isOpaque = false
-        webView.backgroundColor = UIColor(Theme.bg)
+        webView.backgroundColor = Theme.appBackground
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = false
         webView.allowsBackForwardNavigationGestures = false

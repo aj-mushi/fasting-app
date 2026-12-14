@@ -46,6 +46,7 @@ export async function render(root) {
     await accountCard(user),
     h('h3', { class: 'section-title' }, 'Preferences'),
     h('div', { class: 'card settings' },
+      row('Theme', themePicker()),
       row('Weight unit', seg('weightUnit', ['kg', 'lb'])),
       row(`Goal weight (${s.weightUnit})`, goalWeight),
       row('Water unit', seg('waterUnit', ['ml', 'oz'])),
@@ -69,6 +70,24 @@ export async function render(root) {
       fileInput),
     h('p', { class: 'muted tiny center' }, 'Fasting App · v0.4'),
   );
+}
+
+// Light / Dark / Match system, saved on this phone only (public/js/theme.js).
+function themePicker() {
+  const labels = { system: 'System', light: 'Light', dark: 'Dark' };
+  const theme = window.appTheme;
+  const picker = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Theme' });
+  const paint = () => {
+    for (const b of picker.children) {
+      const on = b.dataset.value === theme.get();
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', String(on));
+    }
+  };
+  picker.append(...theme.choices.map((c) =>
+    h('button', { 'data-value': c, role: 'radio', onclick: () => { theme.set(c); paint(); } }, labels[c])));
+  paint();
+  return picker;
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
