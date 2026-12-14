@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import UIKit
 import UserNotifications
 import WebKit
 import WidgetKit
@@ -22,6 +23,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             return (await Reminders.schedule(body), nil)
         case "pendingActions":
             return (takePendingActions(), nil)
+        case "theme":
+            Appearance.set(body["value"] as? String)
+            return (["ok": true], nil)
         default:
             return (nil, "Unknown message \(type)")
         }
@@ -112,5 +116,29 @@ enum Reminders {
             count += 1
         }
         return ["granted": true, "scheduled": count]
+    }
+}
+
+/// Light / Dark / Match system, chosen on the web app's You page. Saved so the next launch
+/// starts in the right mode before the web app has loaded.
+@MainActor
+enum Appearance {
+    private static let key = "theme"
+
+    static func set(_ value: String?) {
+        UserDefaults.standard.set(value ?? "system", forKey: key)
+        applySaved()
+    }
+
+    static func applySaved() {
+        let style: UIUserInterfaceStyle
+        switch UserDefaults.standard.string(forKey: key) {
+        case "light": style = .light
+        case "dark": style = .dark
+        default: style = .unspecified
+        }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = style }
+        }
     }
 }

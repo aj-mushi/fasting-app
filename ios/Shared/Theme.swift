@@ -1,7 +1,15 @@
 import SwiftUI
+import UIKit
 
-/// Same look as the web app: Open Sans on dark teal.
+/// Same look as the web app: Open Sans on dark teal. Widgets and the Live Activity stay dark;
+/// the app itself follows the Light / Dark / System choice (see Appearance in Bridge.swift).
 enum Theme {
+    /// Behind the web view: the web app's --bg in light and dark.
+    static let appBackground = UIColor { traits in
+        traits.userInterfaceStyle == .light
+            ? UIColor(red: 0xf3 / 255, green: 0xf7 / 255, blue: 0xf6 / 255, alpha: 1)
+            : UIColor(red: 0x0a / 255, green: 0x14 / 255, blue: 0x16 / 255, alpha: 1)
+    }
     static let bg = Color(red: 0x0a / 255, green: 0x14 / 255, blue: 0x16 / 255)
     static let card = Color(red: 0x11 / 255, green: 0x20 / 255, blue: 0x1f / 255)
     static let track = Color(red: 0x18 / 255, green: 0x2d / 255, blue: 0x2c / 255)
