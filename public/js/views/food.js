@@ -28,7 +28,8 @@ export async function render(root) {
   const maxDay = Math.max(goal, ...week.map((d) => d.total));
   const recent = recentMeals(meals);
 
-  root.append(
+  // Optional parts are null; filter them out because append() would print "null".
+  root.append(...[
     h('section', { class: 'hero' },
       h('div', { class: 'ring-wrap' }, r.el,
         h('div', { class: 'ring-center' },
@@ -60,7 +61,7 @@ export async function render(root) {
             h('div', { class: 'grow' }, h('strong', {}, x.name), h('div', { class: 'muted small' }, formatTime(x.at))),
             h('strong', {}, `${fmt(x.kcal)}`), h('span', { class: 'muted small' }, 'kcal'))))
       : h('p', { class: 'empty' }, 'Snap a photo of your meal and get a calorie estimate, or add one by hand.'),
-  );
+  ].filter(Boolean));
 }
 
 const stat = (k, v) => h('div', { class: 'stat' }, h('strong', {}, v), h('span', {}, k));
