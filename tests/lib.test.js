@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatClock, formatHM, dayKey, toLocalInput, fromLocalInput, HOUR, DAY } from '../js/lib/time.js';
-import { weightOut, weightIn, formatWeight, formatWater, waterIn, waterOut } from '../js/lib/units.js';
-import { fastProgress, activeFast, fastStreak, lastNDays, weightSummary } from '../js/lib/stats.js';
+import { formatClock, formatHM, dayKey, toLocalInput, fromLocalInput, HOUR, DAY } from '../public/js/lib/time.js';
+import { weightOut, weightIn, formatWeight, formatWater, waterIn, waterOut } from '../public/js/lib/units.js';
+import { fastProgress, activeFast, fastStreak, lastNDays, weightSummary } from '../public/js/lib/stats.js';
 
 test('time formatting', () => {
   assert.equal(formatClock(3723000), '01:02:03');

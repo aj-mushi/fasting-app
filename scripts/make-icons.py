@@ -25,8 +25,8 @@ def icon(size, pad_frac):
         d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=col)
     return img.resize((size, size), Image.LANCZOS)
 
-os.makedirs("icons", exist_ok=True)
-icon(180, 0.2).save("icons/apple-touch-icon.png")
-icon(192, 0.2).save("icons/icon-192.png")
-icon(512, 0.2).save("icons/icon-512.png")
-icon(512, 0.28).save("icons/icon-maskable-512.png")
+os.makedirs("public/icons", exist_ok=True)
+icon(180, 0.2).save("public/icons/apple-touch-icon.png")
+icon(192, 0.2).save("public/icons/icon-192.png")
+icon(512, 0.2).save("public/icons/icon-512.png")
+icon(512, 0.28).save("public/icons/icon-maskable-512.png")
