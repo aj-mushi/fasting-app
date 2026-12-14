@@ -1,0 +1,8 @@
+Fasting.xcodeproj/
+build/
+DerivedData/
+*.ipa
+# Made by xcodegen from project.yml
+Fasting/Info.plist
+FastingWidgets/Info.plist
+*.entitlements

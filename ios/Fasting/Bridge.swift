@@ -1,0 +1,116 @@
+import ActivityKit
+import Foundation
+import UserNotifications
+import WebKit
+import WidgetKit
+
+/// Messages from the web app (public/js/native.js). Each one gets a reply, which the web app
+/// receives as the result of its postMessage promise.
+@MainActor
+final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
+    weak var webView: WKWebView?
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else {
+            return (nil, "Bad message")
+        }
+        switch type {
+        case "state":
+            await updateFast(body)
+            return (["ok": true], nil)
+        case "reminders":
+            return (await Reminders.schedule(body), nil)
+        case "pendingActions":
+            return (takePendingActions(), nil)
+        default:
+            return (nil, "Unknown message \(type)")
+        }
+    }
+
+    // MARK: Fast state -> Live Activity and widgets
+
+    private func updateFast(_ body: [String: Any]) async {
+        let previous = SharedStore.activeFast
+        var fast: SharedStore.ActiveFast?
+        if let f = body["activeFast"] as? [String: Any],
+           let id = f["id"] as? String,
+           let start = f["start"] as? Double,
+           let goal = f["goalHours"] as? Double {
+            fast = .init(id: id, start: Date(timeIntervalSince1970: start / 1000), goalHours: goal)
+        }
+        SharedStore.activeFast = fast
+        SharedStore.lastEnd = (body["lastEnd"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
+        if previous != fast { WidgetCenter.shared.reloadAllTimelines() }
+        await LiveActivities.sync(with: fast)
+    }
+
+    // MARK: Lock Screen taps -> web app
+
+    private func takePendingActions() -> [[String: Any]] {
+        let actions = SharedStore.pendingActions
+        SharedStore.pendingActions = []
+        return actions.map { ["type": $0.type, "id": $0.id, "at": $0.at.timeIntervalSince1970 * 1000] }
+    }
+
+    func deliverPendingActions() {
+        guard let webView, !SharedStore.pendingActions.isEmpty else { return }
+        for action in takePendingActions() {
+            guard let data = try? JSONSerialization.data(withJSONObject: action),
+                  let json = String(data: data, encoding: .utf8) else { continue }
+            webView.evaluateJavaScript("dispatchEvent(new CustomEvent('native-action', { detail: \(json) }))")
+        }
+    }
+}
+
+enum LiveActivities {
+    /// Start, update or end the Lock Screen Live Activity so it matches the running fast.
+    static func sync(with fast: SharedStore.ActiveFast?) async {
+        let running = Activity<FastActivityAttributes>.activities
+        for activity in running where activity.attributes.fastId != fast?.id {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        guard let fast else { return }
+        let state = FastActivityAttributes.ContentState(start: fast.start, goal: fast.goal, goalHours: fast.goalHours, ended: nil)
+        // Marked stale at the goal so the Lock Screen view re-renders to "Goal reached".
+        let content = ActivityContent(state: state, staleDate: fast.goal)
+        if let existing = running.first(where: { $0.attributes.fastId == fast.id }) {
+            if existing.content.state != state { await existing.update(content) }
+            return
+        }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        _ = try? Activity.request(attributes: FastActivityAttributes(fastId: fast.id), content: content, pushType: nil)
+    }
+}
+
+enum Reminders {
+    /// Replace all scheduled reminders with the web app's list. Returns { granted, scheduled }.
+    static func schedule(_ body: [String: Any]) async -> [String: Any] {
+        let center = UNUserNotificationCenter.current()
+        var settings = await center.notificationSettings()
+        if settings.authorizationStatus == .notDetermined, body["ask"] as? Bool == true {
+            _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+            settings = await center.notificationSettings()
+        }
+        let granted = [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus)
+        center.removeAllPendingNotificationRequests()
+        guard granted else { return ["granted": false, "scheduled": 0] }
+
+        let jobs = (body["jobs"] as? [[String: Any]] ?? []).prefix(60) // iOS keeps at most 64
+        var count = 0
+        for (i, job) in jobs.enumerated() {
+            guard let at = job["at"] as? Double else { continue }
+            let date = Date(timeIntervalSince1970: at / 1000)
+            guard date > .now else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = job["title"] as? String ?? "Fasting"
+            content.body = job["body"] as? String ?? ""
+            content.sound = .default
+            content.threadIdentifier = job["tag"] as? String ?? "fast"
+            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: "job-\(i)-\(Int(at))", content: content, trigger: trigger))
+            count += 1
+        }
+        return ["granted": true, "scheduled": count]
+    }
+}

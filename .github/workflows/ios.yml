@@ -1,0 +1,80 @@
+# Builds the native iPhone app on a Mac in the cloud.
+# - Every pull request or push that touches ios/: checks that it compiles (no Apple account needed).
+# - Run it by hand (Actions → iPhone app → Run workflow), with the Apple secrets set, to send a
+#   build to TestFlight. See docs/IOS.md.
+name: iPhone app
+
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Upload the build to TestFlight
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (simulator)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick the newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+      - name: Generate the Xcode project
+        run: brew install xcodegen && cd ios && xcodegen
+      - name: Build
+        run: |
+          cd ios
+          xcodebuild build -project Fasting.xcodeproj -scheme Fasting \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E '(error|warning: .*Swift|BUILD)' || true
+          grep -q 'BUILD SUCCEEDED' build.log
+
+  testflight:
+    name: Upload to TestFlight
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.testflight
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
+      BUNDLE_ID_PREFIX: ${{ vars.BUNDLE_ID_PREFIX || 'com.ajmushi' }}
+      APP_URL: ${{ vars.APP_URL || 'https://fasting-app.alvin-j-mushi.workers.dev' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Apple secrets are set
+        run: |
+          for v in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Missing secret for $v. See docs/IOS.md."; exit 1; }
+          done
+      - name: Pick the newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+      - name: Generate the Xcode project
+        run: brew install xcodegen && cd ios && xcodegen
+      - name: Archive and upload
+        run: |
+          cd ios
+          KEY_PATH="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s' "$ASC_KEY" > "$KEY_PATH"
+          plutil -insert teamID -string "$TEAM_ID" ExportOptions.plist
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild archive -project Fasting.xcodeproj -scheme Fasting -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Fasting.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" BUNDLE_ID_PREFIX="$BUNDLE_ID_PREFIX" APP_URL="$APP_URL" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" "${AUTH[@]}"
+          xcodebuild -exportArchive -archivePath build/Fasting.xcarchive \
+            -exportOptionsPlist ExportOptions.plist -exportPath build/export "${AUTH[@]}"
+          rm -f "$KEY_PATH"

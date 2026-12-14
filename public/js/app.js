@@ -8,6 +8,7 @@ import * as analytics from './views/analytics.js';
 import * as settings from './views/settings.js';
 import { scheduleSync } from './server.js';
 import { scheduleCloudSync } from './sync.js';
+import * as native from './native.js';
 
 // To add a screen: write a view module exporting `title` and `render(root)`,
 // then add it here and give it an icon. TABS are the bottom bar, in order;
@@ -67,6 +68,8 @@ db.changes.addEventListener('change', (e) => {
   show();
   // Keep the server's reminder schedule in step with fasts and reminder settings.
   if (['fasts', 'settings', '*', 'remote'].includes(e.detail.store)) scheduleSync();
+  // In the iPhone app, keep the Lock Screen timer and widget in step.
+  if (['fasts', '*', 'remote'].includes(e.detail.store)) native.pushState();
   // Back up local changes (not ones that just came from the backup).
   if (e.detail.store !== 'remote') scheduleCloudSync();
 });
@@ -80,6 +83,7 @@ show();
 // Ask iOS to keep our data (installed home-screen apps are usually granted this).
 navigator.storage?.persist?.();
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+if ('serviceWorker' in navigator && !native.isNative()) navigator.serviceWorker.register('./sw.js');
+native.start();
 scheduleSync(2000);
 scheduleCloudSync(1000);
