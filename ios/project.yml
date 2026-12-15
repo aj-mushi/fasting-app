@@ -14,7 +14,7 @@ settings:
     BUNDLE_ID_PREFIX: com.ajmushi
     APP_URL: https://fasting-app.alvin-j-mushi.workers.dev
     APP_GROUP_ID: group.$(BUNDLE_ID_PREFIX).fasting
-    MARKETING_VERSION: "0.4.0"
+    MARKETING_VERSION: "0.5.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
@@ -39,6 +39,8 @@ targets:
       properties:
         com.apple.security.application-groups:
           - $(APP_GROUP_ID)
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
     info:
       path: Fasting/Info.plist
       properties:
@@ -56,6 +58,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: Take a photo of your meal to estimate its calories.
         NSPhotoLibraryUsageDescription: Pick a photo of your meal to estimate its calories.
+        NSHealthShareUsageDescription: Bring in weigh-ins, water and calories from other apps and devices, and show your steps and workouts next to your fasts.
+        NSHealthUpdateUsageDescription: Save the weigh-ins, water and meals you log to Apple Health.
         CFBundleURLTypes:
           - CFBundleURLName: fasting
             CFBundleURLSchemes: [fasting]

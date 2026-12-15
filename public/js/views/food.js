@@ -5,6 +5,7 @@ import { sumKcal, macros, mealsOn, recentMeals, fitSize } from '../lib/food.js';
 import { searchFoods, foodById, itemFromFood } from '../lib/foods.js';
 import { formatTime, formatWhen, toLocalInput, fromLocalInput } from '../lib/time.js';
 import { serverStatus, estimateMeal } from '../server.js';
+import { viaHealth } from '../lib/health.js';
 
 export const title = 'Food';
 
@@ -59,7 +60,7 @@ export async function render(root) {
       ? h('ul', { class: 'list' }, todays.map((x) =>
           h('li', { class: 'row', onclick: () => openEditor({ meal: x }) },
             x.photo ? h('img', { class: 'thumb', src: x.photo, alt: '' }) : h('span', { class: 'thumb none' }, icon('plate')),
-            h('div', { class: 'grow' }, h('strong', {}, x.name), h('div', { class: 'muted small' }, formatTime(x.at))),
+            h('div', { class: 'grow' }, h('strong', {}, x.name), h('div', { class: 'muted small' }, formatTime(x.at) + viaHealth(x))),
             h('strong', {}, `${fmt(x.kcal)}`), h('span', { class: 'muted small' }, 'kcal'))))
       : h('p', { class: 'empty' }, 'Snap a photo of your meal and get a calorie estimate, or add one by hand.'),
   ].filter(Boolean));

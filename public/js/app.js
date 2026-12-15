@@ -11,6 +11,7 @@ import { scheduleSync } from './server.js';
 import { scheduleCloudSync } from './sync.js';
 import * as native from './native.js';
 import * as ticktick from './ticktick.js';
+import { scheduleHealthSync } from './health.js';
 import { iconSvg } from './icons.js';
 
 // To add a screen: write a view module exporting `title` and `render(root)`,
@@ -84,13 +85,16 @@ db.changes.addEventListener('change', (e) => {
   if (['fasts', 'settings', '*', 'remote'].includes(e.detail.store)) scheduleSync();
   // In the iPhone app, keep the Lock Screen timer and widget in step.
   if (['fasts', '*', 'remote'].includes(e.detail.store)) { native.pushState(); ticktick.scheduleSync(); }
+  // In the iPhone app, send weigh-ins, water and meals to Apple Health (not ones that came from it).
+  if (['weights', 'water', 'meals', '*', 'remote'].includes(e.detail.store)) scheduleHealthSync();
   // Back up local changes (not ones that just came from the backup).
   if (e.detail.store !== 'remote') scheduleCloudSync();
 });
 // Re-render when the app comes back to the foreground so timers and "today" stay correct.
 // Also re-send the push subscription then, since iOS can drop it after a while.
 // Also fetch changes made on other phones.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { show(); scheduleSync(); scheduleCloudSync(300); } });
+// And bring in what other apps saved to Apple Health meanwhile.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { show(); scheduleSync(); scheduleCloudSync(300); scheduleHealthSync(800); } });
 
 show();
 
@@ -101,3 +105,4 @@ if ('serviceWorker' in navigator && !native.isNative()) navigator.serviceWorker.
 native.start();
 scheduleSync(2000);
 scheduleCloudSync(1000);
+scheduleHealthSync(1500);
