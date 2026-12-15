@@ -610,3 +610,13 @@ button { cursor: pointer; }
 .workout-ico { color: var(--accent); }
 .workout-ico svg { width: 22px; height: 22px; }
 .act-links a { text-decoration: none; font-size: 15px; }
+
+/* Analytics activity chart: press and slide across the bars to read each one */
+.scrub-area { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.scrub-readout { min-height: 46px; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 2px 4px; }
+.scrub-readout strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.scrub-readout .good { color: var(--ok); font-weight: 600; }
+.scrub-area.has-sel .abar:not(.sel) { opacity: 0.3; }
+.scrub-area .abar { transition: opacity 0.12s, transform 0.12s; transform-box: fill-box; transform-origin: bottom; }
+.scrub-area .abar.sel { opacity: 1; }
+.scrub-area.scrubbing .abar.sel { transform: scaleX(1.12); }

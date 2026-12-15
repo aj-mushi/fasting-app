@@ -380,39 +380,107 @@ function activityPart(settings, r, prev, now) {
   ];
 }
 
-/** Bars for one target (picked with a glide switcher above the chart), with the target as a dashed line. */
+/**
+ * Bars for one target (picked with a glide switcher above the chart), with the target as a dashed line.
+ * Press and slide across the bars, like the dock: the bar under your finger lights up and its
+ * numbers show above the chart. The last one you touched stays picked when you let go.
+ */
 function metricChart(act, r, goals, now) {
   const wrap = h('div', {});
+  const readout = h('div', { class: 'scrub-readout' });
+  const area = h('div', { class: 'scrub-area' });
+  let buckets = [], rects = [], picked = null;
+
+  const bucketName = (b) => {
+    const opts = state.kind === 'week' ? { weekday: 'long', month: 'short', day: 'numeric' }
+      : state.kind === 'year' ? { month: 'long', year: 'numeric' } : null;
+    if (opts) return new Date(b.start).toLocaleDateString([], opts);
+    const d = (t) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    return `Week of ${d(b.start)} – ${d(b.end - 1)}`;
+  };
+  const showReadout = () => {
+    const m = METRICS.find((x) => x.key === state.metric);
+    const b = buckets[picked];
+    rects.forEach((el, i) => el.classList.toggle('sel', i === picked));
+    area.classList.toggle('has-sel', picked != null);
+    if (!b) {
+      readout.replaceChildren(h('span', { class: 'muted tiny' }, `Press and slide across the bars to see each ${BY[state.kind]}`));
+      return;
+    }
+    const goal = goals[m.goalKey];
+    const per = state.kind === 'week' ? '' : ' a day';
+    readout.replaceChildren(
+      h('span', { class: 'tiny muted' }, bucketName(b)),
+      b.value == null
+        ? h('strong', {}, 'No data')
+        : h('strong', {}, `${metricValue(m.key, b.value)}${m.key === 'steps' ? ' steps' : ''}${per}`),
+      b.value == null ? null : h('span', { class: `tiny ${b.value >= goal ? 'good' : 'muted'}` },
+        b.value >= goal ? 'Target hit' : `${Math.round((b.value / goal) * 100)}% of target`));
+  };
+
   const drawChart = () => {
     const m = METRICS.find((x) => x.key === state.metric);
     const goal = goals[m.goalKey];
-    const buckets = bucketMetric(act, r, m.key, now);
+    buckets = bucketMetric(act, r, m.key, now);
     const W = 340, H = 150, top = 14, bottom = 18;
     const max = Math.max(goal * 1.15, ...buckets.map((b) => b.value ?? 0));
     const y = (v) => top + (1 - v / max) * (H - top - bottom);
     const bw = (W - 8) / buckets.length;
     const label = (v) => (m.key === 'distanceM' ? formatMetric(m.key, v) : v >= 10000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
-    return svg('svg', { class: `chart bars-svg metric-${m.key}`, viewBox: `0 0 ${W} ${H}` },
+    rects = [];
+    const el = svg('svg', { class: `chart bars-svg metric-${m.key}`, viewBox: `0 0 ${W} ${H}` },
       buckets.map((b, i) => {
         const x = 4 + i * bw + bw * 0.15;
         const v = b.value ?? 0;
+        const rect = svg('rect', { class: `abar ${b.value == null ? 'future' : v >= goal ? 'hit' : 'miss'}`, x, width: bw * 0.7, y: y(v), height: Math.max(1.5, y(0) - y(v)), rx: 3 });
+        rects.push(rect);
         return [
-          svg('rect', { class: `abar ${b.value == null ? 'future' : v >= goal ? 'hit' : 'miss'}`, x, width: bw * 0.7, y: y(v), height: Math.max(1.5, y(0) - y(v)), rx: 3 }),
+          rect,
           svg('text', { class: 'axis', x: x + bw * 0.35, y: H - 4, 'text-anchor': 'middle' }, b.label),
           b.value && buckets.length <= 13 ? svg('text', { class: 'val', x: x + bw * 0.35, y: y(v) - 3, 'text-anchor': 'middle' }, label(v)) : null,
         ];
       }),
       svg('line', { class: 'goal-line', x1: 0, x2: W, y1: y(goal), y2: y(goal) }));
+    area.replaceChildren(el);
+    if (picked != null && picked >= buckets.length) picked = null;
+    showReadout();
   };
-  let chart = drawChart();
+
+  // Which bar is under the finger: the chart is 340 wide with 4 on each side.
+  const barAt = (clientX) => {
+    const box = area.getBoundingClientRect();
+    const x = ((clientX - box.left) / box.width) * 340 - 4;
+    return Math.max(0, Math.min(buckets.length - 1, Math.floor(x / ((340 - 8) / buckets.length))));
+  };
+  let pointer = null;
+  const select = (i) => {
+    if (i === picked) return;
+    picked = i;
+    showReadout();
+    native.send({ type: 'haptic' });
+  };
+  area.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pointer = e.pointerId;
+    area.setPointerCapture?.(e.pointerId);
+    area.classList.add('scrubbing');
+    select(barAt(e.clientX));
+  });
+  area.addEventListener('pointermove', (e) => { if (e.pointerId === pointer) select(barAt(e.clientX)); });
+  const stop = () => { pointer = null; area.classList.remove('scrubbing'); };
+  area.addEventListener('pointerup', stop);
+  area.addEventListener('pointercancel', stop);
+  area.addEventListener('lostpointercapture', stop);
+
+  drawChart();
   const pick = glideSeg({
     className: 'small metric-seg',
     options: METRICS.map((m) => ({ label: m.key === 'activeKcal' ? 'Calories' : m.label, value: m.key })),
     value: state.metric,
-    onPick: (k) => { state.metric = k; pick.setValue(k); const next = drawChart(); chart.replaceWith(next); chart = next; },
+    onPick: (k) => { state.metric = k; pick.setValue(k); drawChart(); },
     haptic: () => native.send({ type: 'haptic' }),
   });
-  wrap.append(pick, chart);
+  wrap.append(pick, readout, area);
   return wrap;
 }
 
