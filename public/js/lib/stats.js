@@ -27,8 +27,9 @@ export function completedFasts(fasts) {
 }
 
 /**
- * Days in a row (ending today or yesterday) on which a fast that reached its goal ended.
- * Counting from yesterday keeps the streak alive while today's fast is still running.
+ * Days with a goal-reached fast, counted back from today (or yesterday while today's fast runs).
+ * One rest day in a row is allowed: a single day off doesn't break the streak, two do.
+ * Rest days themselves aren't counted, so missing a goal never feels like starting over.
  */
 export function fastStreak(fasts, now = Date.now()) {
   const days = new Set(
@@ -36,11 +37,16 @@ export function fastStreak(fasts, now = Date.now()) {
       .filter((f) => fastProgress(f).reached)
       .map((f) => dayKey(f.end)),
   );
-  let cursor = startOfDay(now);
-  if (!days.has(dayKey(cursor))) cursor -= DAY;
-  let streak = 0;
   // Step by noon to stay safe across daylight-saving changes.
-  for (let t = cursor + 12 * HOUR; days.has(dayKey(t)); t -= DAY) streak++;
+  let t = startOfDay(now) + 12 * HOUR;
+  if (!days.has(dayKey(t))) t -= DAY;
+  let streak = 0;
+  let resting = false;
+  for (;; t -= DAY) {
+    if (days.has(dayKey(t))) { streak++; resting = false; }
+    else if (!resting) resting = true;
+    else break;
+  }
   return streak;
 }
 

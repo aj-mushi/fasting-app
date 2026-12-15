@@ -1,3 +1,11 @@
+/* Manrope (variable, open licence, see fonts/OFL-Manrope.txt) for the timer and big numbers. */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url(../fonts/manrope-latin.woff2) format('woff2');
+}
 /* Open Sans (variable, weights 400-800), bundled so it works offline. */
 @font-face {
   font-family: 'Open Sans';
@@ -22,6 +30,7 @@
   --danger: #ff5d5d;
   --warn: #ffb347;
   --food: #b98bff;
+  --eat: #ffb347;         /* eating window */
   --tabs-bg: rgba(10, 20, 22, 0.92);
   --heat: 20, 184, 166;   /* accent as r, g, b for the heatmap shades */
   --shadow: none;
@@ -50,6 +59,7 @@
   --danger: #dc3c3c;
   --warn: #c76a00;
   --food: #8b5cf6;
+  --eat: #e8891a;
   --tabs-bg: rgba(243, 247, 246, 0.92);
   --heat: 13, 148, 136;
   --shadow: 0 1px 2px rgba(15, 36, 34, 0.06), 0 1px 8px rgba(15, 36, 34, 0.04);
@@ -71,6 +81,7 @@
     --danger: #dc3c3c;
     --warn: #c76a00;
     --food: #8b5cf6;
+    --eat: #e8891a;
     --tabs-bg: rgba(243, 247, 246, 0.92);
     --heat: 13, 148, 136;
     --shadow: 0 1px 2px rgba(15, 36, 34, 0.06), 0 1px 8px rgba(15, 36, 34, 0.04);
@@ -124,6 +135,8 @@ button { cursor: pointer; }
   padding: 8px 0 6px; color: var(--muted); text-decoration: none; font-size: 11px; font-weight: 500;
 }
 .tabs a.on { color: var(--accent); }
+.tabs a.on .tab-icon { background: rgba(var(--heat), 0.16); }
+.tab-icon { display: grid; place-items: center; width: 56px; height: 30px; border-radius: 999px; transition: background 0.2s; }
 .tab-icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Ring hero */
@@ -135,8 +148,9 @@ button { cursor: pointer; }
 .ring.reached .ring-bar { stroke: var(--ok); }
 .ring.water .ring-bar { stroke: var(--water); }
 .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.ring-label { color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; }
-.ring-big { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.ring-label { color: var(--muted); font-size: 15px; font-weight: 600; }
+.ring-big { font-family: Manrope, 'Open Sans', system-ui, sans-serif; font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.ring.fasting + .ring-center .ring-big, .ring.eating + .ring-center .ring-big { font-size: 54px; line-height: 1.1; }
 .ring-sub { color: var(--muted); font-size: 14px; }
 
 .fast-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -177,7 +191,7 @@ button { cursor: pointer; }
 .stat { background: var(--card); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 2px; }
 .stat strong { font-size: 17px; font-variant-numeric: tabular-nums; }
 .stat span { color: var(--muted); font-size: 12px; }
-.section-title { margin: 8px 4px -4px; font-size: 15px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.section-title { margin: 8px 4px -4px; font-size: 16px; color: var(--text); font-weight: 700; }
 .list { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: var(--radius); overflow: hidden; }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .row:last-child { border-bottom: 0; }
@@ -362,3 +376,130 @@ button { cursor: pointer; }
   font-size: 22px; font-weight: 700;
 }
 .card.stack > p { margin: 0; }
+
+/* ---------- Redesign: shared icons ---------- */
+.ico { display: inline-grid; place-items: center; }
+.ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.btn-ico { vertical-align: -5px; margin-right: 6px; }
+.tiny-ico svg { width: 15px; height: 15px; }
+.thumb.none { color: var(--muted); }
+.btn:has(.btn-ico) { display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- Fast screen ---------- */
+.ring.eating .ring-bar { stroke: var(--eat); }
+.ring.reached .ring-bar { filter: drop-shadow(0 0 8px rgba(60, 207, 145, 0.55)); }
+.ring-tick { fill: var(--bg); stroke: var(--muted); stroke-width: 1.5; }
+.ring-tick.passed { fill: var(--on-accent); stroke: var(--on-accent); }
+.milestone { margin: -6px 0 0; min-height: 1.4em; }
+.milestone:empty { display: none; }
+.fast-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.time-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left;
+  background: var(--card); border: 0; border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow);
+}
+.time-card strong { font-family: Manrope, 'Open Sans', sans-serif; font-size: 22px; font-variant-numeric: tabular-nums; }
+.time-label { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.time-card.goal .time-label { color: var(--accent); }
+.quick-row { display: flex; align-items: center; gap: 8px; }
+.quick-row > span { flex: 1; display: inline-flex; align-items: center; gap: 6px; }
+.water-ico { color: var(--water); }
+.water-ico svg { width: 18px; height: 18px; }
+.screen.has-dock { padding-bottom: 0; }
+.action-dock {
+  position: sticky; bottom: 0; margin: 4px -16px 0; padding: 12px 16px 14px;
+  background: linear-gradient(transparent, var(--bg) 22%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.action-dock .btn.end { background: var(--card-2); color: var(--text); border: 1px solid var(--line); }
+.action-dock .link { padding: 4px 8px; }
+
+/* Goal sheet */
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.preset {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  background: var(--card-2); border: 1px solid transparent; border-radius: 14px; padding: 10px 12px;
+}
+.preset strong { font-family: Manrope, 'Open Sans', sans-serif; font-size: 19px; }
+.preset.on { border-color: var(--accent); background: rgba(var(--heat), 0.14); }
+.tag { font-size: 11px; font-weight: 600; color: var(--eat); }
+.safety-note {
+  display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 12px;
+  background: rgba(255, 179, 71, 0.1); color: var(--text);
+}
+.safety-note[hidden] { display: none; }
+.safety-note .ico { color: var(--eat); margin-top: 1px; }
+
+/* ---------- Log ---------- */
+.log-seg a {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 0;
+  border-radius: 8px; font-weight: 600; color: var(--muted); text-decoration: none;
+}
+.log-seg a.on { background: var(--accent); color: var(--on-accent); }
+.log-seg .seg-ico svg { width: 18px; height: 18px; }
+
+/* ---------- Explore ---------- */
+.challenge { display: flex; align-items: center; gap: 12px; }
+.challenge-badge {
+  width: 58px; height: 64px; flex: none; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(var(--heat), 0.14); color: var(--accent); line-height: 1.05;
+}
+.challenge-badge.water { background: rgba(58, 168, 255, 0.14); color: var(--water); }
+.challenge-badge strong { font-family: Manrope, 'Open Sans', sans-serif; font-size: 20px; color: var(--text); }
+.challenge-badge span:last-child { font-size: 11px; color: var(--muted); }
+.challenge-badge .ico svg { width: 16px; height: 16px; }
+.btn.small-pill { width: auto; padding: 8px 16px; border-radius: 999px; font-size: 14px; background: var(--accent); color: var(--on-accent); }
+.active-challenge { background: linear-gradient(160deg, rgba(var(--heat), 0.22), var(--card) 70%); }
+.challenge-title { font-size: 20px; }
+.day-dots { display: flex; flex-wrap: wrap; gap: 8px; }
+.day-dot {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600;
+  background: var(--card-2); color: var(--muted);
+}
+.day-dot.done { background: var(--accent); color: var(--on-accent); }
+.day-dot.done .ico svg { width: 18px; height: 18px; stroke-width: 2.4; }
+.day-dot.today { border: 2px solid var(--accent); color: var(--text); }
+.day-dot.missed { opacity: 0.45; }
+
+/* ---------- Analytics folds ---------- */
+.fold > summary { list-style: none; cursor: pointer; align-items: center; margin: 0; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold[open] > summary { margin-bottom: 6px; }
+.fold-ico svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+.fold[open] .fold-ico svg { transform: rotate(180deg); }
+
+/* ---------- Food: icon-only actions and the built-in food list ---------- */
+.log-actions { display: flex; justify-content: center; gap: 20px; }
+.round-btn {
+  width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); display: grid; place-items: center; cursor: pointer;
+}
+.round-btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent); border: 0; }
+.round-btn:active { transform: scale(0.96); }
+.round-btn .ico svg { width: 28px; height: 28px; }
+.item { display: flex; flex-direction: column; gap: 4px; }
+.item-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; min-height: 0; }
+.item-meta:empty { display: none; }
+.qty { display: inline-flex; align-items: center; gap: 4px; }
+.qty-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: 17px; line-height: 1; }
+.qty-n { min-width: 4ch; text-align: center; font-weight: 600; font-size: 14px; }
+.food-hints { display: flex; flex-direction: column; background: var(--card-2); border-radius: 10px; overflow: hidden; }
+.food-hints:empty { display: none; }
+.food-hint {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; color: var(--text); font-size: 15px;
+}
+.food-hint:last-child { border-bottom: 0; }
+
+/* ---------- Fast: recent fasts fold ---------- */
+.fold-head { display: flex; align-items: center; justify-content: space-between; padding-right: 4px; }
+.recent-fold > summary .section-title { margin: 8px 4px; }
+.fold-meta { display: inline-flex; align-items: center; gap: 6px; }
+.recent-fold[open] > summary { margin-bottom: 8px; }
+
+/* ---------- No scroll bars: screens still scroll by touch, wheel and keyboard ---------- */
+.view, .sheet-body, .seg, .chips, .scroll-x { scrollbar-width: none; -ms-overflow-style: none; }
+.view::-webkit-scrollbar, .sheet-body::-webkit-scrollbar, .seg::-webkit-scrollbar,
+.chips::-webkit-scrollbar, .scroll-x::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* The greeting on the Fast screen is smaller than a screen title, so a long name still fits beside the gear. */
+.topbar h1.greet { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -68,7 +68,7 @@ export async function render(root) {
       h('button', { class: 'btn', onclick: exportBackup }, 'Save backup file'),
       h('button', { class: 'btn ghost', onclick: () => fileInput.click() }, 'Restore from backup…'),
       fileInput),
-    h('p', { class: 'muted tiny center' }, 'Fasting App · v0.4'),
+    h('p', { class: 'muted tiny center' }, 'Fasting App · v0.5'),
   );
 }
 

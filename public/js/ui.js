@@ -1,5 +1,7 @@
 // Tiny DOM helpers so views stay readable without a framework or build step.
 
+import { iconSvg } from './icons.js';
+
 /** h('div', { class: 'card', onclick: fn }, 'text', childNode) */
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -26,7 +28,10 @@ export function svg(tag, attrs = {}, ...children) {
   return el;
 }
 
-/** Circular progress ring. Returns { el, set(fraction) }. */
+/** <span class="ico"> holding one of the app's stroke icons. */
+export const icon = (name, cls = '') => h('span', { class: `ico ${cls}`, html: iconSvg(name) });
+
+/** Circular progress ring. Returns { el, set(fraction), ticks(fractions, passedUpTo) }. */
 export function ring({ size = 240, stroke = 16, className = '' } = {}) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -38,7 +43,17 @@ export function ring({ size = 240, stroke = 16, className = '' } = {}) {
   const el = svg('svg', { class: `ring ${className}`, viewBox: `0 0 ${size} ${size}`, width: size, height: size },
     svg('circle', { class: 'ring-track', cx: size / 2, cy: size / 2, r, 'stroke-width': stroke }),
     bar);
-  return { el, set: (f) => bar.setAttribute('stroke-dashoffset', c * (1 - Math.max(0, Math.min(1, f)))) };
+  const tickLayer = svg('g', { class: 'ring-ticks' });
+  el.append(tickLayer);
+  /** Small marks on the ring at the given fractions; those at or below `passed` are filled. */
+  const ticks = (fracs, passed = 0) => tickLayer.replaceChildren(...fracs.filter((f) => f > 0 && f < 1).map((f) => {
+    const a = (f * 360 - 90) * (Math.PI / 180);
+    return svg('circle', {
+      class: `ring-tick ${f <= passed ? 'passed' : ''}`,
+      cx: size / 2 + r * Math.cos(a), cy: size / 2 + r * Math.sin(a), r: stroke * 0.22,
+    });
+  }));
+  return { el, set: (f) => bar.setAttribute('stroke-dashoffset', c * (1 - Math.max(0, Math.min(1, f)))), ticks };
 }
 
 /**

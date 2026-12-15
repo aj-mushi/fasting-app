@@ -64,6 +64,20 @@ test('streak counts consecutive days with a goal-reached fast', () => {
   assert.equal(fastStreak([], now), 0);
 });
 
+test('streak allows one rest day in a row, not two', () => {
+  const now = new Date(2026, 11, 12, 15, 0).getTime();
+  const fastEnding = (daysAgo, hours, goal = 16) => {
+    const end = new Date(2026, 11, 12 - daysAgo, 12, 0).getTime();
+    return { start: end - hours * HOUR, end, goalHours: goal };
+  };
+  // Goal reached today, yesterday and 3 days ago (2 days ago was a rest day).
+  assert.equal(fastStreak([fastEnding(0, 16), fastEnding(1, 16), fastEnding(3, 16)], now), 3);
+  // Two days off in a row end the streak.
+  assert.equal(fastStreak([fastEnding(0, 16), fastEnding(3, 16)], now), 1);
+  // Yesterday off and no fast yet today: still alive.
+  assert.equal(fastStreak([fastEnding(2, 16), fastEnding(3, 16)], now), 2);
+});
+
 test('lastNDays fills empty days', () => {
   const now = new Date(2026, 11, 12, 15, 0).getTime();
   const entries = [{ at: now, ml: 500 }, { at: now - HOUR, ml: 250 }, { at: now - 2 * DAY, ml: 300 }];

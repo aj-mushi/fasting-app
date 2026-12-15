@@ -31,7 +31,7 @@ export async function render(root) {
         h('div', { class: 'ring-center' },
           h('div', { class: 'ring-label' }, 'Today'),
           h('div', { class: 'ring-big' }, formatWater(total, unit)),
-          h('div', { class: 'ring-sub' }, total >= goal ? 'Goal reached 🎉' : `of ${formatWater(goal, unit)}`)))),
+          h('div', { class: 'ring-sub' }, total >= goal ? 'Goal reached' : `of ${formatWater(goal, unit)}`)))),
     h('div', { class: 'grid-4' }, waterPresets(unit).map((ml) =>
       h('button', { class: 'btn tile', onclick: () => add(ml) }, h('span', { class: 'plus' }, '+'), formatWater(ml, unit)))),
     h('button', { class: 'btn ghost', onclick: () => custom(unit, add) }, 'Custom amount…'),
