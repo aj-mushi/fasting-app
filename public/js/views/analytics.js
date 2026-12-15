@@ -24,6 +24,7 @@ export async function render(root) {
 }
 
 function build({ fasts, weights, meals, water }, settings, redraw) {
+  sectionCount = 0;
   const now = Date.now();
   const r = periodRange(state.kind, state.offset, now);
   const prev = comparable(r.prevRange(), r, now);
@@ -48,6 +49,7 @@ function build({ fasts, weights, meals, water }, settings, redraw) {
       card('Longest fast', s.longestHours ? formatHM(s.longestHours * HOUR) : '–', change(s.longestHours, p.longestHours)),
       card('Days fasted', `${dailyHours(fasts, r, now).filter((d) => d.hours > 0).length} / ${s.days}`, null)),
     h('p', { class: 'muted tiny center' }, `Compared with ${prev.label}`),
+    h('h3', { class: 'section-title' }, 'Details'),
 
     section(state.kind === 'week' ? 'Hours fasted per day' : `Average hours fasted per day, by ${state.kind === 'year' ? 'month' : 'week'}`,
       hoursChart(bucketHours(fasts, r, now), goal),
@@ -76,11 +78,20 @@ function card(label, value, delta) {
       `${pct > 0 ? '▲' : pct < 0 ? '▼' : '='} ${Math.abs(pct)}%`));
 }
 
-const section = (heading, body, foot) =>
-  h('div', { class: 'card' },
-    h('div', { class: 'chart-head' }, h('span', { class: 'small strong' }, heading)),
+// The first chart is open; the rest fold away so the overview fits on one screen.
+// Which ones you opened is kept between visits.
+const opened = new Set(['first']);
+let sectionCount = 0;
+function section(heading, body, foot) {
+  const key = sectionCount++ === 0 ? 'first' : heading.split(',')[0];
+  const el = h('details', { class: 'card fold', open: opened.has(key) },
+    h('summary', { class: 'chart-head' }, h('span', { class: 'small strong' }, heading), h('span', { class: 'fold-ico', html: CHEVRON })),
     body,
     foot ? h('p', { class: 'muted tiny chart-foot' }, foot) : null);
+  el.addEventListener('toggle', () => (el.open ? opened.add(key) : opened.delete(key)));
+  return el;
+}
+const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
 
 /** Bars of average hours per day, with the goal as a dashed line. */
 function hoursChart(buckets, goal) {

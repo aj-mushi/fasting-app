@@ -5,8 +5,16 @@ opens full screen like a normal app, works offline, and keeps all data on the ph
 
 ## What it does
 
-- **Fasting timer** with 13/16/18/20/24/36 hour goals, a progress ring, "I started earlier", editing start
-  and end times, history, streak and longest fast.
+Four tabs at the bottom (**Fast**, **Log**, **Explore**, **Analytics**) and the gear at the top right
+for your account, backup and settings.
+
+- **Fasting timer** with 13/16/18/20/24/36 hour goals picked from one goal sheet, a progress ring with
+  12/16/18 hour marks, **Started** and **Goal** cards showing the date and time the fast began and when
+  it reaches the goal, one Start / End button that always sits above the tab bar, "I started earlier",
+  quick water buttons during a fast, history, a streak that allows a rest day, and longest fast.
+  Between fasts the ring shows the eating window in amber. Goals of 24 hours or more show a note to
+  check with a doctor first.
+- **Log** tab with three parts, switched at the top: food, water and weight.
 - **Weight log** in kg or lb, with total change, last 7 days, an optional goal weight, a 90-day chart and
   editable history.
 - **Water log** with one-tap glasses, custom amounts, a daily goal ring and a 7-day chart.
@@ -19,10 +27,13 @@ opens full screen like a normal app, works offline, and keeps all data on the ph
   average length, goal hit rate, longest fast and days fasted compared with the same stretch of the
   previous period; a fasting-hours chart against your goal; a fasting calendar heatmap; weight
   against fasting; and all-time streaks and records.
+- **Explore**: challenges to join, such as a 5-day fasting challenge (one 16-hour fast a day) or a
+  7-day water goal, with day-by-day progress from what you already log. Every challenge is a run of
+  daily fasts with eating windows, never one long fast.
 - **Backup and restore** to a JSON file from Settings (the gear at the top right).
 
-Coming next: TickTick, accounts and automatic backup, and a native iPhone app (with a Lock Screen
-Live Activity for the fasting timer).
+Also: accounts with automatic backup, TickTick sync, and a native iPhone app with a Lock Screen
+timer, Dynamic Island and Home Screen widgets (see `ios/` and docs/IOS.md).
 
 ## Try it
 
@@ -51,9 +62,10 @@ Layout:
 | `public/js/server.js` | Calls to the app's server: photo estimates, push subscription, reminder schedule |
 | `worker/` | Cloudflare Worker: API, Claude photo estimates, Web Push sender, minute cron |
 | `wrangler.jsonc` | Worker config (serves `public/`, KV storage, minute cron) |
-| `public/js/lib/` | Pure helpers (time, units, stats, analytics, reminders, food), unit tested |
+| `public/js/lib/` | Pure helpers (time, units, stats, analytics, reminders, food, challenges), unit tested |
+| `public/js/icons.js` | The app's one stroke icon set (tabs, buttons) |
 | `public/js/views/` | One file per screen |
-| `scripts/make-icons.py` | Regenerates the app icons |
+| `scripts/make-icons.py` | Regenerates the app icons (web and iPhone) |
 
 Adding a screen: write `public/js/views/<name>.js` exporting `title` and `render(root)`, register it in
 `ROUTES` (and `TABS` for the bottom bar) in `public/js/app.js`, and add the file to `SHELL` in `public/sw.js`. When you change any file, bump

@@ -58,6 +58,11 @@ export function formatDate(ts) {
   return new Date(ts).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
+/** "Tue 15 Dec": weekday, day and month, for the Started and Goal cards. */
+export function formatDay(ts) {
+  return new Date(ts).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 /** "Today 8:00 PM", "Yesterday 7:30 AM", or "Tue, Dec 8, 9:00 PM". */
 export function formatWhen(ts, now = Date.now()) {
   const diffDays = Math.round((startOfDay(now) - startOfDay(ts)) / DAY);
@@ -65,4 +70,12 @@ export function formatWhen(ts, now = Date.now()) {
   if (diffDays === 1) return `Yesterday ${formatTime(ts)}`;
   if (diffDays === -1) return `Tomorrow ${formatTime(ts)}`;
   return `${formatDate(ts)}, ${formatTime(ts)}`;
+}
+
+/** "Good morning", "Good afternoon" or "Good evening", by the hour of `ts`, plus ", Name" when a name is given. */
+export function greeting(ts = Date.now(), name = '') {
+  const hour = new Date(ts).getHours();
+  const part = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const first = String(name ?? '').trim().split(/\s+/)[0];
+  return first ? `${part}, ${first}` : part;
 }

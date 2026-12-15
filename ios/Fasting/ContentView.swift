@@ -67,6 +67,8 @@ final class WebController: NSObject, ObservableObject, WKNavigationDelegate, WKU
         webView.backgroundColor = Theme.appBackground
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = false
+        webView.scrollView.showsVerticalScrollIndicator = false
+        webView.scrollView.showsHorizontalScrollIndicator = false
         webView.allowsBackForwardNavigationGestures = false
         #if DEBUG
         webView.isInspectable = true

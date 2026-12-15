@@ -1,7 +1,8 @@
 import * as db from '../db.js';
-import { h, ring, sheet, field, toast, confirmSheet } from '../ui.js';
+import { h, ring, sheet, field, toast, confirmSheet, icon } from '../ui.js';
 import { lastNDays, activeFast } from '../lib/stats.js';
 import { sumKcal, macros, mealsOn, recentMeals, fitSize } from '../lib/food.js';
+import { searchFoods, foodById, itemFromFood } from '../lib/foods.js';
 import { formatTime, formatWhen, toLocalInput, fromLocalInput } from '../lib/time.js';
 import { serverStatus, estimateMeal } from '../server.js';
 
@@ -38,9 +39,9 @@ export async function render(root) {
           h('div', { class: 'ring-sub' }, total > goal ? `${fmt(total - goal)} kcal over` : `of ${fmt(goal)} kcal`)))),
     (m.protein || m.carbs || m.fat) ? h('div', { class: 'stats-row' },
       stat('Protein', `${fmt(m.protein)} g`), stat('Carbs', `${fmt(m.carbs)} g`), stat('Fat', `${fmt(m.fat)} g`)) : null,
-    h('div', { class: 'grid-2' },
-      h('button', { class: 'btn primary', onclick: () => fileInput.click() }, '📷 Snap a meal'),
-      h('button', { class: 'btn', onclick: () => openEditor({ source: 'manual' }) }, '✏️ Add by hand')),
+    h('div', { class: 'log-actions' },
+      h('button', { class: 'round-btn primary', 'aria-label': 'Snap a meal', title: 'Snap a meal', onclick: () => fileInput.click() }, icon('camera')),
+      h('button', { class: 'round-btn', 'aria-label': 'Add food by hand', title: 'Add food by hand', onclick: () => openEditor({ source: 'manual' }) }, icon('pencil'))),
     fileInput,
     recent.length ? h('div', { class: 'stack tight' },
       h('span', { class: 'muted small' }, 'Log again'),
@@ -57,7 +58,7 @@ export async function render(root) {
     todays.length
       ? h('ul', { class: 'list' }, todays.map((x) =>
           h('li', { class: 'row', onclick: () => openEditor({ meal: x }) },
-            x.photo ? h('img', { class: 'thumb', src: x.photo, alt: '' }) : h('span', { class: 'thumb none' }, '🍽️'),
+            x.photo ? h('img', { class: 'thumb', src: x.photo, alt: '' }) : h('span', { class: 'thumb none' }, icon('plate')),
             h('div', { class: 'grow' }, h('strong', {}, x.name), h('div', { class: 'muted small' }, formatTime(x.at))),
             h('strong', {}, `${fmt(x.kcal)}`), h('span', { class: 'muted small' }, 'kcal'))))
       : h('p', { class: 'empty' }, 'Snap a photo of your meal and get a calorie estimate, or add one by hand.'),
@@ -130,6 +131,70 @@ async function photoFlow(file) {
 
 // ---------- Add / edit ----------
 
+const STEP = 0.5;
+const fmtQty = (q) => (q % 1 ? q.toFixed(1) : String(q));
+
+/** One editable item: food name with suggestions from the built-in list, calories, and portions when it came from the list. */
+function itemRow(it, i, { refresh, remove }) {
+  const nameIn = h('input', { type: 'text', value: it.name, placeholder: 'Food', 'aria-label': 'Food', autocomplete: 'off' });
+  const kcalIn = h('input', { type: 'number', inputmode: 'numeric', min: 0, value: it.kcal === '' ? '' : String(it.kcal), placeholder: 'kcal', 'aria-label': 'Calories' });
+  const meta = h('div', { class: 'item-meta' });
+  const hints = h('div', { class: 'food-hints', role: 'listbox' });
+
+  const forgetFood = () => { for (const k of ['ref', 'qty', 'portion', 'protein', 'carbs', 'fat']) delete it[k]; };
+  const drawMeta = () => {
+    const food = it.ref && foodById(it.ref);
+    if (food) {
+      const step = (d) => {
+        const qty = Math.min(10, Math.max(STEP, (it.qty ?? 1) + d));
+        Object.assign(it, itemFromFood(food, qty));
+        kcalIn.value = String(it.kcal);
+        drawMeta(); refresh();
+      };
+      meta.replaceChildren(
+        h('span', { class: 'muted tiny' }, `${food.portion} · about ${fmt(food.kcal)} kcal each`),
+        h('span', { class: 'qty' },
+          h('button', { type: 'button', class: 'qty-btn', 'aria-label': 'Fewer portions', onclick: () => step(-STEP) }, '−'),
+          h('span', { class: 'qty-n', 'aria-label': 'Portions' }, `× ${fmtQty(it.qty ?? 1)}`),
+          h('button', { type: 'button', class: 'qty-btn', 'aria-label': 'More portions', onclick: () => step(STEP) }, '+')));
+    } else {
+      meta.replaceChildren(it.portion ? h('span', { class: 'muted tiny' }, it.portion) : '');
+    }
+  };
+  const drawHints = (query) => {
+    const found = searchFoods(query);
+    hints.replaceChildren(...found.map((food) => h('button', {
+      type: 'button', class: 'food-hint', role: 'option',
+      onclick: () => {
+        Object.assign(it, itemFromFood(food, 1));
+        nameIn.value = it.name;
+        kcalIn.value = String(it.kcal);
+        hints.replaceChildren();
+        drawMeta(); refresh();
+      },
+    }, h('span', {}, h('strong', {}, food.name), h('span', { class: 'muted tiny' }, ` ${food.portion}`)), h('span', { class: 'muted small' }, `${fmt(food.kcal)} kcal`))));
+  };
+
+  nameIn.addEventListener('input', (e) => {
+    it.name = e.target.value;
+    const food = it.ref && foodById(it.ref);
+    if (food && it.name.trim().toLowerCase() !== food.name.toLowerCase()) { forgetFood(); drawMeta(); }
+    drawHints(it.name);
+  });
+  kcalIn.addEventListener('input', (e) => {
+    it.kcal = e.target.value === '' ? '' : Math.max(0, Math.round(Number(e.target.value)));
+    // Typed calories are the person's own number, so the list's portion and macros no longer apply.
+    if (it.ref) { const kcal = it.kcal; forgetFood(); it.kcal = kcal; drawMeta(); }
+    refresh();
+  });
+  drawMeta();
+
+  return h('div', { class: 'item' },
+    h('div', { class: 'item-row' }, nameIn, kcalIn,
+      remove && h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Remove', onclick: remove }, '✕')),
+    meta, hints);
+}
+
 function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.photo, estimate }) {
   const items = (meal?.items ?? estimate?.items ?? []).map((it) => ({ ...it }));
   if (!items.length) items.push({ name: meal?.name ?? '', kcal: meal?.kcal ?? '' });
@@ -142,12 +207,7 @@ function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.pho
 
   const refresh = () => { totalEl.textContent = `${fmt(sumKcal(items))} kcal`; };
   const drawItems = () => {
-    list.replaceChildren(...items.map((it, i) => h('div', { class: 'item-row' },
-      h('input', { type: 'text', value: it.name, placeholder: 'Food', 'aria-label': 'Food', oninput: (e) => { it.name = e.target.value; } }),
-      h('input', { type: 'number', inputmode: 'numeric', min: 0, value: it.kcal === '' ? '' : String(it.kcal), placeholder: 'kcal', 'aria-label': 'Calories',
-        oninput: (e) => { it.kcal = e.target.value === '' ? '' : Math.max(0, Math.round(Number(e.target.value))); refresh(); } }),
-      items.length > 1 && h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Remove', onclick: () => { items.splice(i, 1); drawItems(); } }, '✕'),
-      it.portion ? h('span', { class: 'muted tiny portion' }, it.portion) : null)));
+    list.replaceChildren(...items.map((it, i) => itemRow(it, i, { refresh, remove: items.length > 1 && (() => { items.splice(i, 1); drawItems(); }) })));
     refresh();
   };
   drawItems();
@@ -157,7 +217,9 @@ function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.pho
     estimate && h('p', { class: 'muted small' },
       `Estimate confidence: ${estimate.confidence}.`, estimate.notes ? ` ${estimate.notes}` : '', ' Adjust anything that looks off.'),
     field('Meal', name),
-    h('div', { class: 'stack tight' }, h('span', { class: 'muted small' }, 'Items and calories'), list,
+    h('div', { class: 'stack tight' }, h('span', { class: 'muted small' }, 'Items and calories'),
+      h('p', { class: 'muted tiny' }, 'Start typing a food to fill in its calories from the built-in list. Those values are approximate, so change them if your portion differs.'),
+      list,
       h('button', { type: 'button', class: 'btn ghost small-btn', onclick: () => { items.push({ name: '', kcal: '' }); drawItems(); } }, '+ Add item')),
     h('div', { class: 'total-row' }, h('span', { class: 'muted' }, 'Total'), totalEl),
     field('When', when));

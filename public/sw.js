@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the app opens without a connection.
 // Bump VERSION whenever you change any file below so phones pick up the update.
-const VERSION = 'v8';
+const VERSION = 'v10';
 const CACHE = `fasting-${VERSION}`;
 const SHELL = [
   './',
@@ -15,19 +15,25 @@ const SHELL = [
   './js/native.js',
   './js/ticktick.js',
   './js/ui.js',
+  './js/icons.js',
   './js/lib/time.js',
   './js/lib/units.js',
   './js/lib/stats.js',
   './js/lib/food.js',
   './js/lib/reminders.js',
   './js/lib/analytics.js',
+  './js/lib/challenges.js',
+  './js/lib/foods.js',
   './js/views/fast.js',
+  './js/views/log.js',
+  './js/views/explore.js',
   './js/views/weight.js',
   './js/views/water.js',
   './js/views/food.js',
   './js/views/analytics.js',
   './js/views/settings.js',
   './fonts/open-sans-latin.woff2',
+  './fonts/manrope-latin.woff2',
   './icons/icon-192.png',
   './icons/apple-touch-icon.png',
 ];

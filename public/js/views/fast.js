@@ -1,91 +1,159 @@
 import * as db from '../db.js';
-import { h, ring, sheet, field, toast, confirmSheet } from '../ui.js';
+import { h, ring, sheet, field, toast, confirmSheet, icon } from '../ui.js';
 import { fastProgress, activeFast, completedFasts, fastStreak } from '../lib/stats.js';
-import { formatClock, formatHM, formatWhen, toLocalInput, fromLocalInput } from '../lib/time.js';
+import { formatClock, formatHM, formatWhen, formatTime, formatDay, toLocalInput, fromLocalInput, greeting, HOUR } from '../lib/time.js';
+import { account } from '../sync.js';
+import { iconSvg } from '../icons.js';
+import { formatWater, waterPresets } from '../lib/units.js';
+import { DOCTOR_NOTE } from '../lib/challenges.js';
 
 export const PRESETS = [13, 16, 18, 20, 24, 36];
+const PRESET_NAMES = {
+  13: 'Gentle start', 16: '16:8, the most popular', 18: '18:6', 20: '20:4', 24: 'A full day', 36: 'Extended',
+};
+/** Fasts this long or longer get a short note before they start. */
+const LONG_FAST_HOURS = 24;
+
+/** Marks on the ring, with a plain note once you pass each. No health claims. */
+const MILESTONES = [
+  { hours: 12, note: '12 hours. You’re past the overnight stretch.' },
+  { hours: 16, note: '16 hours. That’s the classic 16:8 mark.' },
+  { hours: 18, note: '18 hours. Keep drinking water, and stop if you feel unwell.' },
+];
 
 export const title = 'Fast';
+
+/** The top of the Fast screen greets you by the time of day, with your name when you are signed in. */
+export const heading = () => greeting(Date.now(), account()?.name);
 
 export async function render(root) {
   const [fasts, settings] = await Promise.all([db.all('fasts'), db.getSettings()]);
   const current = activeFast(fasts);
   const done = completedFasts(fasts);
   const streak = fastStreak(fasts);
+  const goalHours = current ? current.goalHours : settings.fastGoalHours;
 
-  const r = ring({ size: 260, stroke: 18 });
+  const r = ring({ size: 300, stroke: 20 });
   const big = h('div', { class: 'ring-big' });
   const sub = h('div', { class: 'ring-sub' });
   const label = h('div', { class: 'ring-label' });
-  const meta = h('div', { class: 'fast-meta' });
 
-  let tick = () => {};
-  const controls = h('div', { class: 'stack' });
+  // Started and Goal: when the fast began, and when it reaches the chosen preset.
+  const startedTime = h('strong', {});
+  const startedDay = h('span', { class: 'muted small' });
+  const goalTime = h('strong', {});
+  const goalDay = h('span', { class: 'muted small' });
+  const times = h('div', { class: 'fast-times' },
+    h('button', { class: 'time-card', onclick: () => (current ? editFast(current, { startOnly: true }) : startEarlier(goalHours)) },
+      h('span', { class: 'time-label' }, 'Started'), startedTime, startedDay),
+    h('button', { class: 'time-card goal', onclick: () => pickGoal(current, goalHours) },
+      h('span', { class: 'time-label' }, `Goal · ${goalHours}h`, icon('chevron', 'tiny-ico')), goalTime, goalDay));
+
+  const milestone = h('p', { class: 'milestone muted small center' });
+  let tick;
 
   if (current) {
+    r.el.classList.add('fasting');
     tick = () => {
-      const p = fastProgress(current);
+      const now = Date.now();
+      const p = fastProgress(current, now);
       r.set(p.progress);
+      r.ticks(MILESTONES.map((m) => m.hours / current.goalHours), p.elapsed / p.goalMs);
       r.el.classList.toggle('reached', p.reached);
       label.textContent = p.reached ? 'Goal reached' : 'Fasting';
       big.textContent = formatClock(p.elapsed);
       sub.textContent = p.reached ? `+${formatHM(p.over)} past goal` : `${formatHM(p.remaining)} to go`;
+      startedTime.textContent = formatTime(current.start);
+      startedDay.textContent = formatDay(current.start);
+      goalTime.textContent = formatTime(p.goalAt);
+      goalDay.textContent = formatDay(p.goalAt);
+      const passed = MILESTONES.filter((m) => m.hours < current.goalHours && p.elapsed >= m.hours * HOUR).pop();
+      const next = MILESTONES.find((m) => m.hours < current.goalHours && p.elapsed < m.hours * HOUR);
+      milestone.textContent = passed?.note ?? (next ? `Next mark: ${next.hours} hours, in ${formatHM(next.hours * HOUR - p.elapsed)}` : '');
     };
-    const p = fastProgress(current);
-    meta.append(
-      metaItem('Started', formatWhen(current.start), () => editFast(current, { startOnly: true })),
-      metaItem(`${current.goalHours}h goal`, formatWhen(p.goalAt), () => pickGoal(current)),
-    );
-    controls.append(h('button', { class: 'btn primary big', onclick: () => endFast(current) }, 'End fast'));
   } else {
     const last = done[0];
+    // Between fasts the ring is the eating window, in amber.
+    const windowMs = Math.max(1, 24 - goalHours) * HOUR;
+    r.el.classList.add('eating');
     tick = () => {
-      r.set(0);
-      label.textContent = last ? 'Eating window' : 'Ready';
-      big.textContent = last ? formatClock(Date.now() - last.end) : '00:00:00';
-      sub.textContent = last ? 'since your last fast' : `${settings.fastGoalHours}h goal`;
+      const now = Date.now();
+      const since = last ? now - last.end : 0;
+      r.set(last ? since / windowMs : 0);
+      r.ticks([]);
+      label.textContent = last ? 'Eating window' : 'Ready when you are';
+      big.textContent = last ? formatClock(since) : '00:00:00';
+      sub.textContent = last
+        ? (since < windowMs ? `Next fast around ${formatTime(last.end + windowMs)}` : 'Ready for your next fast')
+        : `${goalHours}h goal`;
+      startedTime.textContent = 'Now';
+      startedDay.textContent = `${formatTime(now)} · ${formatDay(now)}`;
+      goalTime.textContent = formatTime(now + goalHours * HOUR);
+      goalDay.textContent = formatDay(now + goalHours * HOUR);
+      milestone.textContent = '';
     };
-    let goal = settings.fastGoalHours;
-    const chips = h('div', { class: 'chips' }, PRESETS.map((hrs) =>
-      h('button', {
-        class: `chip ${hrs === goal ? 'on' : ''}`,
-        onclick: (e) => {
-          goal = hrs;
-          chips.querySelectorAll('.chip').forEach((c) => c.classList.remove('on'));
-          e.currentTarget.classList.add('on');
-          db.setSetting('fastGoalHours', hrs);
-        },
-      }, `${hrs}h`)));
-    controls.append(
-      chips,
-      h('button', { class: 'btn primary big', onclick: () => startFast(Date.now(), goal) }, 'Start fast'),
-      h('button', { class: 'btn ghost', onclick: () => startEarlier(goal) }, 'I started earlier…'),
-    );
   }
 
+  // Keep the greeting right if the screen stays open past noon or 5 PM.
+  const titleEl = document.getElementById('title');
+  const keepGreeting = () => { if (titleEl && root.isConnected && titleEl.textContent !== heading()) titleEl.textContent = heading(); };
   tick();
-  const timer = setInterval(tick, 1000);
+  const timer = setInterval(() => { tick(); keepGreeting(); }, 1000);
 
-  root.append(
+  const water = current && quickWater(settings.waterUnit);
+
+  // The main button always sits in the same place, just above the tab bar.
+  const dock = h('div', { class: 'action-dock' },
+    current
+      ? h('button', { class: 'btn primary big end', onclick: () => endFast(current) }, 'End fast')
+      : h('button', { class: 'btn primary big', onclick: () => startFast(Date.now(), goalHours) }, `Start ${goalHours}h fast`),
+    !current && h('button', { class: 'link small', onclick: () => startEarlier(goalHours) }, 'I started earlier'));
+
+  root.append(...[
     h('section', { class: 'hero' },
       h('div', { class: 'ring-wrap' }, r.el, h('div', { class: 'ring-center' }, label, big, sub))),
-    meta,
-    controls,
+    milestone,
+    times,
+    water,
     h('div', { class: 'stats-row' },
       stat('Streak', `${streak} day${streak === 1 ? '' : 's'}`),
       stat('Fasts', String(done.length)),
       stat('Longest', done.length ? formatHM(Math.max(...done.map((f) => f.end - f.start))) : '–')),
-    h('h3', { class: 'section-title' }, 'Recent fasts'),
-    done.length
-      ? h('ul', { class: 'list' }, done.slice(0, 20).map(historyRow))
-      : h('p', { class: 'empty' }, 'Finished fasts will show up here.'),
-  );
+    recentFold(done),
+    dock,
+  ].filter(Boolean));
+  root.classList.add('has-dock');
 
   return () => clearInterval(timer);
 }
 
-const metaItem = (k, v, onclick) =>
-  h('button', { class: 'meta-item', onclick }, h('span', { class: 'muted' }, k), h('strong', {}, v), h('span', { class: 'edit' }, 'Edit'));
+/** Recent fasts start folded so they don't fill the screen; tap the heading to open them. */
+function recentFold(done) {
+  const el = h('details', { class: 'fold recent-fold', open: recentOpen },
+    h('summary', { class: 'fold-head' },
+      h('span', { class: 'section-title' }, 'Recent fasts'),
+      h('span', { class: 'fold-meta' }, done.length ? h('span', { class: 'muted small' }, String(Math.min(done.length, 20))) : null,
+        h('span', { class: 'fold-ico', html: iconSvg('chevron') }))),
+    done.length
+      ? h('ul', { class: 'list' }, done.slice(0, 20).map(historyRow))
+      : h('p', { class: 'empty' }, 'Finished fasts will show up here.'));
+  el.addEventListener('toggle', () => { recentOpen = el.open; });
+  return el;
+}
+let recentOpen = false;
+
+/** Water is what people log most while fasting, so it gets two buttons right here. */
+function quickWater(unit) {
+  const add = async (ml) => {
+    const rec = await db.put('water', { at: Date.now(), ml: Math.round(ml) });
+    toast(`Added ${formatWater(ml, unit)}.`, { action: 'Undo', onAction: () => db.remove('water', rec.id) });
+  };
+  const [a, , c] = waterPresets(unit);
+  return h('div', { class: 'quick-row' },
+    h('span', { class: 'muted small' }, icon('water', 'water-ico'), 'Water'),
+    h('button', { class: 'chip', onclick: () => add(a) }, `+${formatWater(a, unit)}`),
+    h('button', { class: 'chip', onclick: () => add(c) }, `+${formatWater(c, unit)}`));
+}
 
 const stat = (k, v) => h('div', { class: 'stat' }, h('strong', {}, v), h('span', {}, k));
 
@@ -99,7 +167,7 @@ function historyRow(f) {
 
 async function startFast(start, goalHours) {
   await db.put('fasts', { start, end: null, goalHours, note: '' });
-  toast(`Fast started. Goal: ${goalHours} hours.`);
+  toast(`Fast started. Goal: ${formatTime(start + goalHours * HOUR)}, ${formatDay(start + goalHours * HOUR)}.`);
 }
 
 function startEarlier(goalHours) {
@@ -126,19 +194,38 @@ async function endFast(f) {
   });
 }
 
-function pickGoal(f) {
-  let goal = f.goalHours;
+/**
+ * One sheet for the goal, before or during a fast. Long presets show a short note
+ * first, and the app never suggests going longer than what you picked.
+ */
+export function pickGoal(f, current) {
+  let goal = current;
   const custom = h('input', { type: 'number', inputmode: 'numeric', min: 1, max: 168, value: String(goal) });
-  const chips = h('div', { class: 'chips' }, PRESETS.map((hrs) =>
-    h('button', { type: 'button', class: `chip ${hrs === goal ? 'on' : ''}`, onclick: () => { custom.value = hrs; } }, `${hrs}h`)));
-  sheet('Fasting goal', h('div', { class: 'stack' }, chips, field('Hours', custom)), [
+  const note = h('p', { class: 'safety-note small' }, icon('info', 'tiny-ico'), DOCTOR_NOTE);
+  const ends = h('p', { class: 'muted small center' });
+  const list = h('div', { class: 'presets' }, PRESETS.map((hrs) =>
+    h('button', {
+      type: 'button', class: 'preset', 'data-h': hrs,
+      onclick: () => { custom.value = hrs; sync(); },
+    }, h('strong', {}, `${hrs}h`), h('span', { class: 'muted small' }, PRESET_NAMES[hrs]),
+    hrs >= LONG_FAST_HOURS ? h('span', { class: 'tag' }, 'Check with a doctor') : null)));
+  function sync() {
+    const g = Number(custom.value);
+    note.hidden = !(g >= LONG_FAST_HOURS);
+    const start = f ? f.start : Date.now();
+    ends.textContent = g >= 1 && g <= 168 ? `Goal: ${formatTime(start + g * HOUR)}, ${formatDay(start + g * HOUR)}` : '';
+    list.querySelectorAll('.preset').forEach((b) => b.classList.toggle('on', Number(b.dataset.h) === g));
+  }
+  custom.addEventListener('input', sync);
+  sync();
+  sheet('Fasting goal', h('div', { class: 'stack' }, list, note, field('Or set hours', custom), ends), [
     { label: 'Cancel' },
     {
       label: 'Save', kind: 'primary',
       onClick: () => {
         goal = Number(custom.value);
         if (!(goal >= 1 && goal <= 168)) { toast('Goal must be 1 to 168 hours.'); return false; }
-        return db.put('fasts', { ...f, goalHours: goal });
+        return f ? db.put('fasts', { ...f, goalHours: goal }) : db.setSetting('fastGoalHours', goal);
       },
     },
   ]);

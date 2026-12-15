@@ -28,7 +28,7 @@ export const DATA_STORES = ['fasts', 'weights', 'water', 'meals'];
 /** Settings that follow you to other phones. The rest (like reminders on/off) stay per phone. */
 export const SYNCED_SETTINGS = [
   'weightUnit', 'waterUnit', 'waterGoalMl', 'fastGoalHours', 'goalWeightKg', 'calorieGoalKcal',
-  'remindGoal', 'remindBeforeMin', 'dailyStartTime',
+  'remindGoal', 'remindBeforeMin', 'dailyStartTime', 'challenge',
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -42,6 +42,7 @@ export const DEFAULT_SETTINGS = {
   remindGoal: true,
   remindBeforeMin: 60,
   dailyStartTime: '',
+  challenge: null, // { id, startedAt } of the Explore challenge in progress
 };
 
 let dbPromise;
