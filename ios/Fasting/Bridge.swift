@@ -23,6 +23,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             return (await Reminders.schedule(body), nil)
         case "pendingActions":
             return (takePendingActions(), nil)
+        case "health":
+            return (await Health.handle(body), nil)
         case "theme":
             Appearance.set(body["value"] as? String)
             return (["ok": true], nil)

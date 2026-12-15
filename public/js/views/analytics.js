@@ -7,6 +7,7 @@ import {
 } from '../lib/analytics.js';
 import { formatHM, HOUR } from '../lib/time.js';
 import { weightOut, formatWeight } from '../lib/units.js';
+import { activitySummary, bucketSteps } from '../lib/health.js';
 
 export const title = 'Analytics';
 
@@ -63,6 +64,7 @@ function build({ fasts, weights, meals, water }, settings, redraw) {
       weightNote(weightChange(weights, r), settings.weightUnit)),
     section('Calories, water and fasting', caloriesChart(bucketCalories(meals, r), bucketHours(fasts, r, now), settings.calorieGoalKcal),
       waterNote(waterDays(water, r, settings.waterGoalMl, now))),
+    activitySection(settings.healthActivity, r, bucketHours(fasts, r, now)),
     section('Streaks and records', recordsList(fasts, now)),
   ].filter(Boolean);
 }
@@ -303,4 +305,37 @@ function caloriesChart(cal, fastBuckets, goalKcal) {
 function waterNote({ met, logged }) {
   if (!logged) return 'No water logged in this period.';
   return `Water goal met on ${met} of the ${logged} day${logged === 1 ? '' : 's'} you logged water.`;
+}
+
+/** Steps and workouts from Apple Health (iPhone app), with fasting as a line. Hidden without data. */
+function activitySection(activity, r, fastBuckets) {
+  const a = activitySummary(activity, r);
+  if (!a.avgSteps && !a.workouts) return null;
+  const steps = bucketSteps(activity, r);
+  const W = 340, H = 150, top = 12, bottom = 18;
+  const maxS = Math.max(1, ...steps.map((b) => b.value ?? 0));
+  const maxH = Math.max(1, ...fastBuckets.map((b) => b.value ?? 0));
+  const bw = (W - 8) / steps.length;
+  const cx = (i) => 4 + i * bw + bw / 2;
+  const ys = (v) => top + (1 - v / maxS) * (H - top - bottom);
+  const yh = (v) => top + (1 - v / maxH) * (H - top - bottom);
+  const pts = fastBuckets.map((b, i) => (b.value == null ? null : [cx(i), yh(b.value)])).filter(Boolean);
+  const foot = [
+    a.avgSteps && `${a.avgSteps.toLocaleString()} steps a day on average`,
+    a.workouts && `${a.workouts} workout${a.workouts === 1 ? '' : 's'} (${formatHM(a.workoutMin * 60_000)})`,
+    a.activeKcal && `${a.activeKcal.toLocaleString()} active kcal`,
+  ].filter(Boolean).join(' · ');
+  return section('Activity and fasting',
+    h('div', {},
+      svg('svg', { class: 'chart bars-svg', viewBox: `0 0 ${W} ${H}` },
+        steps.map((b, i) => [
+          b.value != null && svg('rect', { class: 'hbar faint', x: cx(i) - bw * 0.35, width: bw * 0.7, y: ys(b.value), height: ys(0) - ys(b.value), rx: 3 }),
+          svg('text', { class: 'axis', x: cx(i), y: H - 4, 'text-anchor': 'middle' }, b.label),
+        ]),
+        pts.length > 1 ? svg('path', { class: 'tline', d: pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ') }) : null,
+        pts.map(([x, y]) => svg('circle', { class: 'tpt', cx: x, cy: y, r: 3 }))),
+      h('div', { class: 'legend-row muted tiny' },
+        h('span', {}, h('i', { class: 'key bar' }), 'Avg steps per day (Apple Health)'),
+        h('span', {}, h('i', { class: 'key fast' }), 'Avg hours fasted per day'))),
+    foot);
 }

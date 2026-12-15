@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the app opens without a connection.
 // Bump VERSION whenever you change any file below so phones pick up the update.
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = `fasting-${VERSION}`;
 const SHELL = [
   './',
@@ -14,6 +14,7 @@ const SHELL = [
   './js/sync.js',
   './js/native.js',
   './js/ticktick.js',
+  './js/health.js',
   './js/ui.js',
   './js/icons.js',
   './js/lib/time.js',
@@ -24,6 +25,7 @@ const SHELL = [
   './js/lib/analytics.js',
   './js/lib/challenges.js',
   './js/lib/foods.js',
+  './js/lib/health.js',
   './js/views/fast.js',
   './js/views/log.js',
   './js/views/explore.js',

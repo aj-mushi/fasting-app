@@ -3,6 +3,7 @@ import { h, ring, sheet, field, toast } from '../ui.js';
 import { lastNDays } from '../lib/stats.js';
 import { formatWater, waterPresets, waterIn } from '../lib/units.js';
 import { dayKey, formatTime } from '../lib/time.js';
+import { viaHealth } from '../lib/health.js';
 
 export const title = 'Water';
 
@@ -46,7 +47,7 @@ export async function render(root) {
     todays.length
       ? h('ul', { class: 'list' }, todays.map((e) =>
           h('li', { class: 'row' },
-            h('div', { class: 'grow' }, h('strong', {}, formatWater(e.ml, unit)), h('div', { class: 'muted small' }, formatTime(e.at))),
+            h('div', { class: 'grow' }, h('strong', {}, formatWater(e.ml, unit)), h('div', { class: 'muted small' }, formatTime(e.at) + viaHealth(e))),
             h('button', { class: 'icon-btn', 'aria-label': 'Remove', onclick: () => db.remove('water', e.id) }, '✕'))))
       : h('p', { class: 'empty' }, 'Tap a glass above to log water.'),
   );
