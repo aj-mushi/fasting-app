@@ -5,7 +5,7 @@ opens full screen like a normal app, works offline, and keeps all data on the ph
 
 ## What it does
 
-Four tabs at the bottom (**Fast**, **Log**, **Explore**, **Analytics**) and the gear at the top right
+Five tabs at the bottom (**Fast**, **Activity**, **Log**, **Explore**, **Analytics**) and the gear at the top right
 for your account, backup and settings.
 
 - **Fasting timer** with 13/16/18/20/24/36 hour goals picked from one goal sheet, a progress ring with
@@ -27,6 +27,11 @@ for your account, backup and settings.
   average length, goal hit rate, longest fast and days fasted compared with the same stretch of the
   previous period; a fasting-hours chart against your goal; a fasting calendar heatmap; weight
   against fasting; and all-time streaks and records.
+- **Activity**: today's steps, distance, active calories and exercise minutes from Apple Health
+  against daily targets you set on the You page, shown as four rings and tiles, the week at a
+  glance, and the day's workouts. Step back day by day. Analytics has an **Activity** part with
+  daily averages, a chart per target, how often each target was reached, and workouts by type.
+  The Week/Month/Quarter/Year switcher can be pressed and slid across, like the dock.
 - **Explore**: challenges to join, such as a 5-day fasting challenge (one 16-hour fast a day) or a
   7-day water goal, with day-by-day progress from what you already log. Every challenge is a run of
   daily fasts with eating windows, never one long fast.

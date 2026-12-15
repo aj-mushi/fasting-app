@@ -8,7 +8,8 @@ import HealthKit
 /// - read: weigh-ins, water and calories that other apps or devices (a smart scale, a food diary)
 ///   saved to Health, since the anchors the web app sends back each time. The app's own samples
 ///   are left out so nothing comes back twice.
-/// - activity: daily steps, active energy and workouts, for the Analytics tab.
+/// - activity: daily steps, walking + running distance, active energy, exercise minutes and the
+///   workouts themselves, for the Activity and Analytics tabs.
 ///
 /// Health has no type for fasting, so fasts stay in the app.
 enum Health {
@@ -22,9 +23,14 @@ enum Health {
     static let fat = HKQuantityType(.dietaryFatTotal)
     static let steps = HKQuantityType(.stepCount)
     static let activeEnergy = HKQuantityType(.activeEnergyBurned)
+    static let distance = HKQuantityType(.distanceWalkingRunning)
+    static let exercise = HKQuantityType(.appleExerciseTime)
+    static let cycling = HKQuantityType(.distanceCycling)
+    static let swimming = HKQuantityType(.distanceSwimming)
+    static let distances = [distance, cycling, swimming]
 
     static let shareTypes: Set<HKSampleType> = [weight, water, energy, protein, carbs, fat]
-    static let readTypes: Set<HKObjectType> = [weight, water, energy, protein, carbs, fat, steps, activeEnergy, .workoutType()]
+    static let readTypes: Set<HKObjectType> = [weight, water, energy, protein, carbs, fat, steps, activeEnergy, distance, cycling, swimming, exercise, .workoutType()]
 
     /// The record types the app reads back, by the web app's store name.
     static let imported: [(store: String, type: HKQuantityType)] = [("weights", weight), ("water", water), ("meals", energy)]
@@ -38,7 +44,12 @@ enum Health {
                 try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
                 return await status()
             case "write": return try await write(body)
-            case "read": return try await read(body)
+            case "read":
+                // Types added in an app update (distance, exercise minutes) need the sheet once more.
+                if (try? await store.statusForAuthorizationRequest(toShare: shareTypes, read: readTypes)) == .shouldRequest {
+                    try? await store.requestAuthorization(toShare: shareTypes, read: readTypes)
+                }
+                return try await read(body)
             default: return ["error": "Unknown Health action"]
             }
         } catch {
@@ -149,12 +160,14 @@ enum Health {
         }
 
         let days = max(1, min(800, Int(body["activityDays"] as? Double ?? 14)))
-        return ["added": added, "deleted": deleted, "anchors": newAnchors, "activity": await activity(days: days)]
+        let (activity, workouts) = await activity(days: days)
+        return ["added": added, "deleted": deleted, "anchors": newAnchors, "activity": activity, "workouts": workouts]
     }
 
-    /// Steps, active energy and workouts per local day, for the last `days` days (today included).
+    /// Steps, distance (m), active energy, exercise minutes and workouts per local day, for the
+    /// last `days` days (today included), plus each workout on its own.
     /// Types the app may not read simply come back empty.
-    private static func activity(days: Int) async -> [[String: Any]] {
+    private static func activity(days: Int) async -> ([[String: Any]], [[String: Any]]) {
         let cal = Calendar.current
         let end = Date()
         let start = cal.date(byAdding: .day, value: -(days - 1), to: cal.startOfDay(for: end))!
@@ -177,14 +190,48 @@ enum Health {
         }
         await daily(steps, .count(), "steps")
         await daily(activeEnergy, .kilocalorie(), "activeKcal")
+        await daily(distance, .meter(), "distanceM")
+        await daily(exercise, .minute(), "exerciseMin")
 
+        var list: [[String: Any]] = []
         let workouts = HKSampleQueryDescriptor(predicates: [.workout(range)], sortDescriptors: [SortDescriptor(\.startDate)])
         for w in (try? await workouts.result(for: store)) ?? [] {
             var day = out[key(w.startDate), default: [:]]
             day["workouts"] = (day["workouts"] as? Int ?? 0) + 1
             day["workoutMin"] = (day["workoutMin"] as? Double ?? 0) + (w.duration / 60).rounded()
             out[key(w.startDate)] = day
+            var item: [String: Any] = [
+                "id": w.uuid.uuidString,
+                "type": workoutName(w.workoutActivityType),
+                "start": w.startDate.timeIntervalSince1970 * 1000,
+                "end": w.endDate.timeIntervalSince1970 * 1000,
+                "min": (w.duration / 60).rounded(),
+                "source": w.sourceRevision.source.name,
+            ]
+            if let kcal = w.statistics(for: activeEnergy)?.sumQuantity() { item["kcal"] = kcal.doubleValue(for: .kilocalorie()).rounded() }
+            if let m = distances.lazy.compactMap({ w.statistics(for: $0)?.sumQuantity() }).first { item["distanceM"] = m.doubleValue(for: .meter()).rounded() }
+            list.append(item)
         }
-        return out.map { day, values in values.merging(["day": day]) { a, _ in a } }
+        return (out.map { day, values in values.merging(["day": day]) { a, _ in a } }, list)
+    }
+
+    /// A short type name the web app turns into a label and icon (public/js/lib/activity.js).
+    private static func workoutName(_ t: HKWorkoutActivityType) -> String {
+        switch t {
+        case .walking: return "walk"
+        case .running: return "run"
+        case .cycling: return "cycle"
+        case .hiking: return "hike"
+        case .swimming: return "swim"
+        case .traditionalStrengthTraining, .functionalStrengthTraining: return "strength"
+        case .highIntensityIntervalTraining: return "hiit"
+        case .yoga: return "yoga"
+        case .elliptical: return "elliptical"
+        case .rowing: return "row"
+        case .stairClimbing, .stairs: return "stairs"
+        case .dance, .socialDance, .cardioDance: return "dance"
+        case .soccer, .basketball, .tennis: return "sport"
+        default: return "other"
+        }
     }
 }

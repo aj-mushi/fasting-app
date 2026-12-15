@@ -52,7 +52,7 @@ export function fromHealth({ store, uuid, at, value, name, source }) {
 /** Merge new daily activity into what is kept, dropping days older than `keepDays`. */
 export function mergeActivity(kept = {}, days = [], now = Date.now(), keepDays = 800) {
   const out = { ...kept };
-  for (const { day, ...v } of days) out[day] = { steps: 0, activeKcal: 0, workouts: 0, workoutMin: 0, ...v };
+  for (const { day, ...v } of days) out[day] = { steps: 0, distanceM: 0, activeKcal: 0, exerciseMin: 0, workouts: 0, workoutMin: 0, ...v };
   const oldest = dayKey(now - keepDays * 86_400_000);
   for (const k of Object.keys(out)) if (k < oldest) delete out[k];
   return out;

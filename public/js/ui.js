@@ -108,3 +108,86 @@ export function confirmSheet(title, message, confirmLabel = 'Delete') {
     ]);
   });
 }
+
+/**
+ * Segmented control you can press and slide across, like the dock: the highlight follows your
+ * finger and the option under it is picked when you let go. A tap works the same way.
+ * `options` is [{ label, value }]; `onPick(value)` runs when a different option is chosen.
+ * `haptic()` runs each time the highlight moves to another option (a light tick in the iPhone app).
+ */
+export function glideSeg({ options, value, onPick, haptic = () => {}, className = '' }) {
+  const pill = h('span', { class: 'seg-pill', 'aria-hidden': 'true' });
+  const buttons = options.map((o) => h('button', {
+    type: 'button', class: o.value === value ? 'on' : '', 'aria-pressed': String(o.value === value),
+    // Pointer presses are handled below; this is for keyboard users (detail 0).
+    onclick: (e) => { if (e.detail === 0 && o.value !== value) onPick(o.value); },
+  }, o.label));
+  const el = h('div', { class: `seg wide glide ${className}`, role: 'group' }, pill, buttons);
+  let glide = null;
+
+  const place = (b) => {
+    if (!b) return;
+    pill.style.width = `${b.offsetWidth}px`;
+    pill.style.left = `${b.offsetLeft}px`;
+  };
+  const at = (x) => {
+    const box = el.getBoundingClientRect();
+    const cx = Math.min(Math.max(x, box.left + 1), box.right - 1);
+    return buttons.find((b) => { const r = b.getBoundingClientRect(); return cx >= r.left && cx < r.right; });
+  };
+  const hover = (b) => {
+    for (const x of buttons) x.classList.toggle('hover', x === b);
+    place(b);
+  };
+  const active = () => buttons[options.findIndex((o) => o.value === value)];
+  const end = () => {
+    glide = null;
+    el.classList.remove('gliding');
+    for (const x of buttons) x.classList.remove('hover');
+  };
+
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const b = at(e.clientX);
+    if (!b) return;
+    glide = { id: e.pointerId, b };
+    el.setPointerCapture?.(e.pointerId);
+    el.classList.add('gliding');
+    hover(b);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!glide || e.pointerId !== glide.id) return;
+    const b = at(e.clientX);
+    if (b && b !== glide.b) { glide.b = b; hover(b); haptic(); }
+  });
+  el.addEventListener('pointerup', (e) => {
+    if (!glide || e.pointerId !== glide.id) return;
+    const picked = options[buttons.indexOf(glide.b)].value;
+    end();
+    if (picked !== value) onPick(picked);
+    else place(active());
+  });
+  const cancel = () => { if (glide) { end(); place(active()); } };
+  el.addEventListener('pointercancel', cancel);
+  el.addEventListener('lostpointercapture', cancel);
+
+  // Place the highlight once the control is on screen (sizes are known only then).
+  // Until then the chosen button paints its own background, so nothing flickers.
+  let tries = 0;
+  const settle = () => {
+    if (!el.isConnected || !active()?.offsetWidth) { if (tries++ < 60) requestAnimationFrame(settle); return; }
+    place(active());
+    el.classList.add('placed');
+    requestAnimationFrame(() => pill.classList.add('ready'));
+  };
+  requestAnimationFrame(settle);
+  const onResize = () => (el.isConnected ? !glide && place(active()) : removeEventListener('resize', onResize));
+  addEventListener('resize', onResize);
+  /** Show another option as chosen without building the control again (the pill slides there). */
+  el.setValue = (v) => {
+    value = v;
+    buttons.forEach((b, i) => { b.classList.toggle('on', options[i].value === v); b.setAttribute('aria-pressed', String(options[i].value === v)); });
+    if (!glide) place(active());
+  };
+  return el;
+}

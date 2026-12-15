@@ -3,14 +3,20 @@
 // - Weigh-ins, water and meals you log here are saved to Health; edits and deletes follow.
 // - Weigh-ins, water and calories that other apps and devices save to Health (a smart scale,
 //   a food diary) show up here, marked as from Health. They are not sent back.
-// - Daily steps, active energy and workouts are kept for the Analytics tab.
+// - Daily steps, distance, active energy, exercise minutes and workouts are kept for the
+//   Activity and Analytics tabs.
 // Health has no fasting type, so fasts stay in the app.
 //
 // Settings (per phone): healthOn, healthPushedAt (ms, everything changed since then is sent),
-// healthImportFrom, healthAnchors (where the last read stopped), healthActivity, healthLastSync.
+// healthImportFrom, healthAnchors (where the last read stopped), healthActivity (daily numbers),
+// healthWorkouts, healthActivityVersion, healthLastSync.
 import * as db from './db.js';
 import { isNative, send } from './native.js';
 import { HEALTH_STORES, healthChanges, fromHealth, fromHealthId, mergeActivity } from './lib/health.js';
+import { mergeWorkouts } from './lib/activity.js';
+
+// Bump when the iPhone app starts sending new activity fields, so past days are read again.
+const ACTIVITY_VERSION = 2;
 
 const IMPORT_DAYS = 730; // how far back the first import reaches
 const DAY = 86_400_000;
@@ -80,7 +86,7 @@ async function run() {
     const res = await call('read', {
       anchors: s.healthAnchors ?? {},
       since: s.healthImportFrom || startedAt - IMPORT_DAYS * DAY,
-      activityDays: Object.keys(s.healthActivity ?? {}).length ? 14 : IMPORT_DAYS,
+      activityDays: Object.keys(s.healthActivity ?? {}).length && s.healthActivityVersion === ACTIVITY_VERSION ? 14 : IMPORT_DAYS,
     });
     let received = 0;
     for (const store of HEALTH_STORES) {
@@ -100,6 +106,8 @@ async function run() {
     await db.setSettings({
       healthAnchors: res.anchors ?? s.healthAnchors,
       healthActivity: mergeActivity(s.healthActivity, res.activity ?? []),
+      healthWorkouts: mergeWorkouts(s.healthWorkouts, res.workouts ?? []),
+      healthActivityVersion: ACTIVITY_VERSION,
       healthPushedAt: startedAt,
       healthLastSync: result,
     });

@@ -8,8 +8,10 @@ The native app (in `ios/`) shows the same screens as the web app, plus things on
 - **Reminders** as normal iPhone notifications, without the server.
 - **Apple Health sync**: weigh-ins, water and meals you log are saved to Health (edits and
   deletes follow), and weigh-ins, water and calories from other apps and devices, like a smart
-  scale or a food diary, show up in the app marked "from …". Daily steps, active energy and
-  workouts appear in **Analytics → Activity and fasting**. Health has no type for fasting, so
+  scale or a food diary, show up in the app marked "from …". Daily steps, walking and
+  running distance, active energy, exercise minutes and workouts appear in the **Activity** tab
+  and in **Analytics → Activity**. After an update that reads new Health types, iOS shows the
+  permission sheet once more on the next sync. Health has no type for fasting, so
   fasts stay in the app.
 
 The screens are loaded from your Cloudflare server, so app changes merged to `main` show up in the
