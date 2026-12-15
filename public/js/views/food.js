@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import { h, ring, sheet, field, toast, confirmSheet, icon } from '../ui.js';
 import { lastNDays, activeFast } from '../lib/stats.js';
-import { sumKcal, macros, mealsOn, recentMeals, fitSize } from '../lib/food.js';
+import { sumKcal, macros, mealsOn, recentMeals, fitSize, MEAL_TYPES, mealTypeAt } from '../lib/food.js';
 import { searchFoods, foodById, itemFromFood } from '../lib/foods.js';
 import { formatTime, formatWhen, toLocalInput, fromLocalInput } from '../lib/time.js';
 import { serverStatus, estimateMeal } from '../server.js';
@@ -42,7 +42,7 @@ export async function render(root) {
       stat('Protein', `${fmt(m.protein)} g`), stat('Carbs', `${fmt(m.carbs)} g`), stat('Fat', `${fmt(m.fat)} g`)) : null,
     h('div', { class: 'log-actions' },
       h('button', { class: 'round-btn primary', 'aria-label': 'Snap a meal', title: 'Snap a meal', onclick: () => fileInput.click() }, icon('camera')),
-      h('button', { class: 'round-btn', 'aria-label': 'Add food by hand', title: 'Add food by hand', onclick: () => openEditor({ source: 'manual' }) }, icon('pencil'))),
+      h('button', { class: 'round-btn primary', 'aria-label': 'Add food by hand', title: 'Add food by hand', onclick: () => openEditor({ source: 'manual' }) }, icon('pencil'))),
     fileInput,
     recent.length ? h('div', { class: 'stack tight' },
       h('span', { class: 'muted small' }, 'Log again'),
@@ -200,9 +200,26 @@ function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.pho
   const items = (meal?.items ?? estimate?.items ?? []).map((it) => ({ ...it }));
   if (!items.length) items.push({ name: meal?.name ?? '', kcal: meal?.kcal ?? '' });
 
-  const name = h('input', { type: 'text', placeholder: 'e.g. Lunch', value: meal?.name ?? estimate?.name ?? '' });
   const openedAt = meal?.at ?? Date.now();
   const when = h('input', { type: 'datetime-local', value: toLocalInput(openedAt) });
+  // Meal type is picked from a list; "Other" lets you type your own name.
+  const saved = meal?.name ?? '';
+  const isOther = Boolean(meal) && !MEAL_TYPES.includes(saved);
+  const mealType = h('select', { 'aria-label': 'Meal' },
+    [...MEAL_TYPES, 'Other'].map((t) => h('option', { value: t }, t === 'Other' ? 'Other…' : t)));
+  mealType.value = isOther ? 'Other' : (saved || mealTypeAt(openedAt));
+  const name = h('input', { type: 'text', placeholder: 'Name this meal', value: isOther ? saved : '', hidden: !isOther });
+  let picked = Boolean(meal);
+  mealType.addEventListener('change', () => {
+    picked = true;
+    name.hidden = mealType.value !== 'Other';
+    if (!name.hidden) name.focus();
+  });
+  // Until you pick one yourself, the type follows the time you set.
+  when.addEventListener('change', () => {
+    const at = fromLocalInput(when.value);
+    if (!picked && Number.isFinite(at)) mealType.value = mealTypeAt(at);
+  });
   const totalEl = h('strong', {});
   const list = h('div', { class: 'stack tight' });
 
@@ -217,7 +234,7 @@ function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.pho
     photo && h('img', { class: 'preview', src: photo, alt: '' }),
     estimate && h('p', { class: 'muted small' },
       `Estimate confidence: ${estimate.confidence}.`, estimate.notes ? ` ${estimate.notes}` : '', ' Adjust anything that looks off.'),
-    field('Meal', name),
+    h('label', { class: 'field' }, h('span', {}, 'Meal'), h('div', { class: 'select-wrap' }, mealType), name),
     h('div', { class: 'stack tight' }, h('span', { class: 'muted small' }, 'Items and calories'),
       h('p', { class: 'muted tiny' }, 'Start typing a food to fill in its calories from the built-in list. Those values are approximate, so change them if your portion differs.'),
       list,
@@ -249,7 +266,7 @@ function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.pho
       const record = {
         ...(meal ?? {}),
         at,
-        name: name.value.trim() || clean.map((it) => it.name).join(', ').slice(0, 60),
+        name: mealType.value === 'Other' ? (name.value.trim() || clean.map((it) => it.name).join(', ').slice(0, 60)) : mealType.value,
         kcal: sumKcal(clean),
         items: clean,
         ...macros(clean),

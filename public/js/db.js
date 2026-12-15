@@ -28,7 +28,7 @@ export const DATA_STORES = ['fasts', 'weights', 'water', 'meals'];
 /** Settings that follow you to other phones. The rest (like reminders on/off) stay per phone. */
 export const SYNCED_SETTINGS = [
   'weightUnit', 'waterUnit', 'waterGoalMl', 'fastGoalHours', 'goalWeightKg', 'calorieGoalKcal',
-  'remindGoal', 'remindBeforeMin', 'dailyStartTime', 'challenge',
+  'remindGoal', 'remindBeforeMin', 'dailyStartTime', 'challenge', 'profilePhoto',
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -43,6 +43,7 @@ export const DEFAULT_SETTINGS = {
   remindBeforeMin: 60,
   dailyStartTime: '',
   challenge: null, // { id, startedAt } of the Explore challenge in progress
+  profilePhoto: '', // small square JPEG data URL, or '' to show initials
   // Apple Health (iPhone app only, per phone): see js/health.js.
   healthOn: false,
   healthPushedAt: 0,

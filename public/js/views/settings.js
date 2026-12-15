@@ -1,5 +1,7 @@
 import * as db from '../db.js';
-import { h, toast, confirmSheet, sheet, field } from '../ui.js';
+import { h, toast, confirmSheet, sheet, field, avatar } from '../ui.js';
+import { initials } from '../lib/initials.js';
+import { iconSvg } from '../icons.js';
 import * as server from '../server.js';
 import * as cloud from '../sync.js';
 import * as ticktick from '../ticktick.js';
@@ -10,6 +12,17 @@ import { formatWhen } from '../lib/time.js';
 // The "You" page: account and cloud backup, then preferences, reminders, server and data.
 export const title = 'You';
 
+// Whole-number goals show thousands separators (2,000). A text field is used because number
+// fields can't show them; it still brings up the number pad and ignores the commas when read.
+const groupDigits = (n) => Math.round(Number(n)).toLocaleString('en-US');
+const parseNumber = (text) => Number(String(text).replace(/[^\d.]/g, ''));
+function numberInput(value) {
+  const el = h('input', { type: 'text', inputmode: 'numeric', value: groupDigits(value) });
+  el.addEventListener('focus', () => { el.value = String(parseNumber(el.value) || ''); });
+  el.addEventListener('blur', () => { const v = parseNumber(el.value); if (v > 0) el.value = groupDigits(v); });
+  return el;
+}
+
 export async function render(root) {
   const s = await db.getSettings();
   const n = await db.counts();
@@ -18,9 +31,9 @@ export async function render(root) {
     h('div', { class: 'seg' }, options.map((o) =>
       h('button', { class: s[key] === o ? 'on' : '', onclick: () => db.setSetting(key, o) }, o)));
 
-  const waterGoal = h('input', { type: 'number', inputmode: 'numeric', value: String(waterOut(s.waterGoalMl, s.waterUnit)) });
+  const waterGoal = numberInput(waterOut(s.waterGoalMl, s.waterUnit));
   waterGoal.addEventListener('change', () => {
-    const v = Number(waterGoal.value);
+    const v = parseNumber(waterGoal.value);
     if (v > 0) db.setSetting('waterGoalMl', Math.round(waterIn(v, s.waterUnit)));
   });
 
@@ -33,18 +46,18 @@ export async function render(root) {
     db.setSetting('goalWeightKg', v > 0 ? weightIn(v, s.weightUnit) : null);
   });
 
-  const calorieGoal = h('input', { type: 'number', inputmode: 'numeric', value: String(s.calorieGoalKcal) });
+  const calorieGoal = numberInput(s.calorieGoalKcal);
   calorieGoal.addEventListener('change', () => {
-    const v = Math.round(Number(calorieGoal.value));
+    const v = Math.round(parseNumber(calorieGoal.value));
     if (v >= 500 && v <= 10000) db.setSetting('calorieGoalKcal', v);
-    else { toast('Pick a goal between 500 and 10,000 kcal.'); calorieGoal.value = String(s.calorieGoalKcal); }
+    else { toast('Pick a goal between 500 and 10,000 kcal.'); calorieGoal.value = groupDigits(s.calorieGoalKcal); }
   });
 
   const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: importBackup });
 
   const user = cloud.account();
   root.append(
-    await accountCard(user),
+    await accountCard(user, s),
     h('h3', { class: 'section-title' }, 'Preferences'),
     h('div', { class: 'card settings' },
       row('Theme', themePicker()),
@@ -212,8 +225,8 @@ async function withBusy(btn, label, fn) {
   try { return await fn(); } catch (err) { toast(err.message); return false; } finally { btn.disabled = false; btn.textContent = old; }
 }
 
-async function accountCard(user) {
-  return user ? signedInCard(user) : signedOutCard();
+async function accountCard(user, s) {
+  return user ? signedInCard(user, s) : signedOutCard();
 }
 
 function signedOutCard() {
@@ -263,7 +276,7 @@ function signedOutCard() {
   return form;
 }
 
-function signedInCard(user) {
+function signedInCard(user, s) {
   const last = cloud.lastSync();
   const status = last?.error
     ? h('p', { class: 'warn small' }, `Last backup failed: ${last.error}`)
@@ -274,10 +287,11 @@ function signedInCard(user) {
     toast(r?.received ? `Backed up. ${plural(r.received, 'change')} from your other phones.` : 'Backed up.');
     rerender();
   }));
-  const initial = (user.name || user.email).trim().charAt(0).toUpperCase();
   return h('div', { class: 'card stack' },
     h('div', { class: 'profile' },
-      h('div', { class: 'avatar', 'aria-hidden': 'true' }, initial),
+      h('button', { class: 'avatar-btn', 'aria-label': s.profilePhoto ? 'Change profile photo' : 'Add profile photo', onclick: () => photoMenu(s.profilePhoto) },
+        avatar({ photo: s.profilePhoto, initials: initials(user.name, user.email) }),
+        h('span', { class: 'avatar-edit', html: iconSvg('camera') })),
       h('div', { class: 'grow' },
         h('strong', {}, user.name || 'No name yet'),
         h('div', { class: 'muted small' }, user.email))),
@@ -288,6 +302,48 @@ function signedInCard(user) {
       h('button', { class: 'btn', onclick: changePassword }, 'Password')),
     h('button', { class: 'btn ghost', onclick: signOut }, 'Sign out'),
     h('button', { class: 'btn danger', onclick: deleteAccount }, 'Delete account'));
+}
+
+// ---------- Profile photo (optional; initials show without one) ----------
+
+function photoMenu(current) {
+  if (!current) { pickPhoto(); return; }
+  sheet('Profile photo', h('p', { class: 'muted' }, 'Pick a new photo or go back to your initials.'), [
+    { label: 'Remove', onClick: () => { db.setSetting('profilePhoto', ''); toast('Photo removed.'); } },
+    { label: 'Choose photo', kind: 'primary', onClick: pickPhoto },
+  ]);
+}
+
+function pickPhoto() {
+  const picker = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  picker.addEventListener('change', async () => {
+    const file = picker.files?.[0];
+    picker.remove();
+    if (!file) return;
+    try {
+      await db.setSetting('profilePhoto', await squarePhoto(file, 256));
+      toast('Profile photo saved.');
+    } catch { toast('Could not open that photo.'); }
+  });
+  document.body.append(picker);
+  picker.click();
+}
+
+/** Crops the middle square of a photo and shrinks it, so it stays small in backups. */
+async function squarePhoto(file, size) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = h('canvas', { width: size, height: size });
+    canvas.getContext('2d').drawImage(img,
+      (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 function editProfile(user) {
