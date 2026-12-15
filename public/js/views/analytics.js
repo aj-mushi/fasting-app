@@ -9,7 +9,7 @@ import {
 import { formatHM, HOUR } from '../lib/time.js';
 import { weightOut, formatWeight } from '../lib/units.js';
 import { activitySummary, bucketSteps } from '../lib/health.js';
-import { METRICS, activityTotals, bucketMetric, workoutBreakdown, formatMetric } from '../lib/activity.js';
+import { activityData, sample, METRICS, activityTotals, bucketMetric, workoutBreakdown, formatMetric } from '../lib/activity.js';
 
 export const title = 'Analytics';
 
@@ -72,8 +72,8 @@ function build({ fasts, weights, meals, water }, settings, redraw) {
     section('Calories, water and fasting', caloriesChart(bucketCalories(meals, r), bucketHours(fasts, r, now), settings.calorieGoalKcal),
       waterNote(waterDays(water, r, settings.waterGoalMl, now))),
     section('Streaks and records', recordsList(fasts, now)),
-    ...activityPart(settings, r, prev, now),
-    activitySection(settings.healthActivity, r, bucketHours(fasts, r, now)),
+    ...activityPart(settings, r, prev, now, redraw),
+    activitySection(activityData(settings, now).activity, r, bucketHours(fasts, r, now)),
   ].filter(Boolean);
 }
 
@@ -354,17 +354,17 @@ const BY = { week: 'day', month: 'week', quarter: 'week', year: 'month' };
 const metricValue = (key, v) => `${formatMetric(key, v)}${key === 'steps' ? '' : ` ${METRICS.find((m) => m.key === key).short}`}`;
 
 /** Headline numbers, a chart per target, how often targets were reached, and workouts by type. */
-function activityPart(settings, r, prev, now) {
-  const act = settings.healthActivity ?? {};
-  const workouts = settings.healthWorkouts ?? [];
+function activityPart(settings, r, prev, now, redraw) {
+  const { activity: act, workouts, isSample } = activityData(settings, now);
   const t = activityTotals(act, workouts, r, settings, now);
   const p = activityTotals(act, workouts, prev, settings, now);
-  const head = h('h3', { class: 'section-title' }, 'Activity');
+  const head = h('h3', { class: 'section-title' }, isSample ? 'Activity (sample data)' : 'Activity');
   if (!t.days && !t.workouts) {
     return [head, h('div', { class: 'card' }, h('p', { class: 'muted small' },
       Object.keys(act).length
         ? 'No activity from Apple Health in this period.'
-        : 'Steps, distance, active calories and exercise show up here once Apple Health is connected in the iPhone app (You, then Apple Health).'))];
+        : 'Steps, distance, active calories and exercise show up here once Apple Health is connected in the iPhone app (You, then Apple Health). ',
+      Object.keys(act).length ? null : h('button', { class: 'link', onclick: () => { sample.on = true; redraw(); } }, 'Try it with sample data')))];
   }
   const avgCard = (m) => card(`${m.label} a day`, metricValue(m.key, t.avg[m.key]), change(t.avg[m.key], p.avg[m.key]));
   return [

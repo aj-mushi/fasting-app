@@ -125,3 +125,43 @@ export function targetStreak(activity = {}, goals = DEFAULT_GOALS, now = Date.no
   while (hitAll(t) && n < 3650) { n += 1; t -= DAY; }
   return n;
 }
+
+/**
+ * Made-up activity for the last ~13 months, so the Activity screens can be tried in a browser
+ * (where Apple Health isn't available). Never saved; the same numbers every time.
+ */
+export function sampleActivity(now = Date.now()) {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const activity = {};
+  const workouts = [];
+  const types = ['walk', 'walk', 'run', 'strength', 'cycle', 'yoga'];
+  for (let i = 400; i >= 0; i--) {
+    const t = now - i * DAY;
+    const steps = Math.round(5000 + rnd() * 8000 + (i < 60 ? 1500 : 0));
+    activity[dayKey(t)] = { steps, distanceM: Math.round(steps * 0.74), activeKcal: Math.round(220 + rnd() * 450), exerciseMin: Math.round(10 + rnd() * 45) };
+    if (rnd() < 0.55 || i === 0) {
+      const d = new Date(t);
+      d.setHours(i === 0 ? Math.min(6, d.getHours()) : 6 + Math.floor(rnd() * 12), Math.floor(rnd() * 60), 0, 0);
+      const type = i === 0 ? 'walk' : types[Math.floor(rnd() * types.length)];
+      const min = Math.round(20 + rnd() * 50);
+      workouts.push({
+        id: `sample-${i}`, type, start: d.getTime(), end: d.getTime() + min * 60_000, min, source: 'Sample',
+        kcal: Math.round(min * (5 + rnd() * 5)),
+        distanceM: ['walk', 'run', 'cycle'].includes(type) ? Math.round(min * (type === 'cycle' ? 350 : type === 'run' ? 170 : 90)) : undefined,
+      });
+    }
+  }
+  return { activity, workouts };
+}
+
+// Whether the browser is showing sample data (kept until the page reloads).
+export const sample = { on: false };
+/** The activity to show: real Health data, or sample data when that was asked for and there is none. */
+export function activityData(settings, now = Date.now()) {
+  const activity = settings.healthActivity ?? {};
+  const workouts = settings.healthWorkouts ?? [];
+  const real = Object.keys(activity).length > 0 || workouts.length > 0;
+  if (real || !sample.on) return { activity, workouts, real, isSample: false };
+  return { ...sampleActivity(now), real: false, isSample: true };
+}

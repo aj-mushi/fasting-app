@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import { h, svg, icon } from '../ui.js';
 import { isNative } from '../native.js';
-import { METRICS, dayActivity, progress, workoutsOn, workoutLabel, formatMetric, targetStreak } from '../lib/activity.js';
+import { activityData, sample, METRICS, dayActivity, progress, workoutsOn, workoutLabel, formatMetric, targetStreak } from '../lib/activity.js';
 import { DAY, formatHM, startOfDay, dayKey } from '../lib/time.js';
 
 // Today's movement from Apple Health against your four daily targets (set on the You page),
@@ -16,15 +16,15 @@ const state = { back: 0 };
 
 export async function render(root) {
   const s = await db.getSettings();
-  const act = s.healthActivity ?? {};
-  const workouts = s.healthWorkouts ?? [];
   const now = Date.now();
-  const hasData = Object.keys(act).length > 0 || workouts.length > 0;
-  const draw = () => root.replaceChildren(...build(s, act, workouts, now, hasData, draw).filter(Boolean));
+  const draw = () => {
+    const { activity: act, workouts, real, isSample } = activityData(s, now);
+    root.replaceChildren(...build(s, act, workouts, now, real || isSample, draw, isSample).filter(Boolean));
+  };
   draw();
 }
 
-function build(s, act, workouts, now, hasData, redraw) {
+function build(s, act, workouts, now, hasData, redraw, isSample) {
   const day = startOfDay(now) - state.back * DAY + DAY / 2; // noon of the chosen day
   const p = progress(dayActivity(act, day), s);
   const hit = p.filter((x) => x.hit).length;
@@ -34,7 +34,10 @@ function build(s, act, workouts, now, hasData, redraw) {
   const streak = targetStreak(act, s, now);
 
   return [
-    !hasData ? connectNote() : null,
+    !hasData ? connectNote(redraw) : null,
+    isSample ? h('div', { class: 'card act-connect' }, icon('info'),
+      h('p', { class: 'small' }, 'Showing sample data. ',
+        h('button', { class: 'link', onclick: () => { sample.on = false; redraw(); } }, 'Hide it'))) : null,
     h('div', { class: 'period-nav' },
       h('button', { class: 'icon-btn big-arrow', 'aria-label': 'Previous day', onclick: () => go(state.back + 1) }, '‹'),
       h('strong', {}, name),
@@ -59,7 +62,7 @@ function build(s, act, workouts, now, hasData, redraw) {
     h('div', { class: 'act-links' },
       h('a', { class: 'link', href: '#/settings?focus=targets' }, 'Edit targets'),
       h('a', { class: 'link', href: '#/analytics' }, 'See trends in Analytics')),
-    hasData ? h('p', { class: 'muted tiny center' }, syncLine(s)) : null,
+    hasData && !isSample ? h('p', { class: 'muted tiny center' }, syncLine(s)) : null,
   ];
 }
 
@@ -128,12 +131,13 @@ function workoutList(list) {
       ].filter(Boolean).join(' · '))))));
 }
 
-function connectNote() {
+function connectNote(redraw) {
   return h('div', { class: 'card act-connect' },
     icon('info'),
     h('p', { class: 'small' }, isNative()
       ? 'Connect Apple Health on the You page to see your steps, distance, active calories, exercise and workouts here.'
-      : 'Your steps, distance, active calories, exercise and workouts come from Apple Health, so they show up in the iPhone app once Health is connected there.'));
+      : 'Your steps, distance, active calories, exercise and workouts come from Apple Health, so they show up in the iPhone app once Health is connected there. ',
+    h('button', { class: 'link', onclick: () => { sample.on = true; redraw(); } }, 'Try it with sample data')));
 }
 
 function syncLine(s) {
