@@ -53,6 +53,27 @@ export async function render(root) {
     else { toast('Pick a goal between 500 and 10,000 kcal.'); calorieGoal.value = groupDigits(s.calorieGoalKcal); }
   });
 
+  // Daily activity targets for the Activity tab. Distance is entered in km and kept in metres.
+  const target = (key, { min, max, label, toInput = (v) => v, fromInput = (v) => v, decimal = false }) => {
+    const input = decimal
+      ? h('input', { type: 'text', inputmode: 'decimal', value: String(toInput(s[key])) })
+      : numberInput(toInput(s[key]));
+    input.addEventListener('change', () => {
+      const v = parseNumber(input.value);
+      if (v >= min && v <= max) db.setSetting(key, Math.round(fromInput(v)));
+      else {
+        toast(`Pick a ${label} target between ${min.toLocaleString()} and ${max.toLocaleString()}.`);
+        input.value = decimal ? String(toInput(s[key])) : groupDigits(toInput(s[key]));
+      }
+    });
+    return input;
+  };
+  const targets = h('div', { class: 'card settings', id: 'activity-targets' },
+    row('Steps a day', target('stepsGoal', { min: 500, max: 100000, label: 'steps' })),
+    row('Distance a day (km)', target('distanceGoalM', { min: 0.5, max: 100, label: 'distance', decimal: true, toInput: (m) => Math.round(m / 100) / 10, fromInput: (km) => km * 1000 })),
+    row('Active calories a day (kcal)', target('activeKcalGoal', { min: 50, max: 5000, label: 'calorie' })),
+    row('Exercise a day (min)', target('exerciseGoalMin', { min: 5, max: 600, label: 'exercise' })));
+
   const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: importBackup });
 
   const user = cloud.account();
@@ -66,6 +87,9 @@ export async function render(root) {
       row('Water unit', seg('waterUnit', ['ml', 'oz'])),
       row(`Daily water goal (${s.waterUnit})`, waterGoal),
       row('Daily calorie goal (kcal)', calorieGoal)),
+    h('h3', { class: 'section-title' }, 'Activity targets'),
+    h('p', { class: 'muted small section-note' }, 'What the Activity tab measures your day against. Numbers come from Apple Health in the iPhone app.'),
+    targets,
     h('h3', { class: 'section-title' }, 'Apple Health'),
     await healthCard(s),
     h('h3', { class: 'section-title' }, 'TickTick'),
@@ -86,6 +110,11 @@ export async function render(root) {
       fileInput),
     h('p', { class: 'muted tiny center' }, 'Fasting App · v0.5'),
   );
+  // "Edit targets" on the Activity tab opens this page at the targets.
+  if (/[?&]focus=targets/.test(location.hash)) {
+    requestAnimationFrame(() => targets.scrollIntoView({ block: 'center' }));
+    history.replaceState(null, '', '#/settings');
+  }
 }
 
 // Light / Dark / Match system, saved on this phone only (public/js/theme.js).

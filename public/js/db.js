@@ -29,6 +29,7 @@ export const DATA_STORES = ['fasts', 'weights', 'water', 'meals'];
 export const SYNCED_SETTINGS = [
   'weightUnit', 'waterUnit', 'waterGoalMl', 'fastGoalHours', 'goalWeightKg', 'calorieGoalKcal',
   'remindGoal', 'remindBeforeMin', 'dailyStartTime', 'challenge', 'profilePhoto',
+  'stepsGoal', 'distanceGoalM', 'activeKcalGoal', 'exerciseGoalMin',
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -44,12 +45,19 @@ export const DEFAULT_SETTINGS = {
   dailyStartTime: '',
   challenge: null, // { id, startedAt } of the Explore challenge in progress
   profilePhoto: '', // small square JPEG data URL, or '' to show initials
+  // Daily activity targets (Activity tab), see js/lib/activity.js.
+  stepsGoal: 10000,
+  distanceGoalM: 8000,
+  activeKcalGoal: 500,
+  exerciseGoalMin: 30,
   // Apple Health (iPhone app only, per phone): see js/health.js.
   healthOn: false,
   healthPushedAt: 0,
   healthImportFrom: 0,
   healthAnchors: {},
   healthActivity: {},
+  healthWorkouts: [],
+  healthActivityVersion: 0,
   healthLastSync: null, // { at, sent, received, error? }
 };
 

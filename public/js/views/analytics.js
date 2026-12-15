@@ -1,5 +1,6 @@
 import * as db from '../db.js';
-import { h, svg } from '../ui.js';
+import { h, svg, glideSeg, icon } from '../ui.js';
+import * as native from '../native.js';
 import { fastStreak } from '../lib/stats.js';
 import {
   PERIODS, periodRange, comparable, summary, change, bucketHours, dailyHours, records, bucketWeights, weightChange,
@@ -8,19 +9,27 @@ import {
 import { formatHM, HOUR } from '../lib/time.js';
 import { weightOut, formatWeight } from '../lib/units.js';
 import { activitySummary, bucketSteps } from '../lib/health.js';
+import { activityData, sample, METRICS, activityTotals, bucketMetric, workoutBreakdown, formatMetric } from '../lib/activity.js';
 
 export const title = 'Analytics';
 
 // Kept between visits so coming back shows the same period.
-const state = { kind: 'month', offset: 0 };
+const state = { kind: 'month', offset: 0, metric: 'steps' };
 const LABELS = { week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' };
 
 export async function render(root) {
   const [fasts, weights, meals, water, settings] = await Promise.all(
     ['fasts', 'weights', 'meals', 'water'].map((s) => db.all(s)).concat(db.getSettings()));
-  const draw = () => {
-    root.replaceChildren(...build({ fasts, weights, meals, water }, settings, () => draw()));
-  };
+  // The period switcher stays put between redraws so its highlight can slide to the new choice.
+  const body = h('div', { class: 'stack' });
+  const draw = () => body.replaceChildren(...build({ fasts, weights, meals, water }, settings, draw));
+  const periods = glideSeg({
+    options: PERIODS.map((k) => ({ label: LABELS[k], value: k })),
+    value: state.kind,
+    onPick: (k) => { Object.assign(state, { kind: k, offset: 0 }); periods.setValue(k); draw(); },
+    haptic: () => native.send({ type: 'haptic' }),
+  });
+  root.append(periods, body);
   draw();
 }
 
@@ -35,8 +44,6 @@ function build({ fasts, weights, meals, water }, settings, redraw) {
   const set = (patch) => { Object.assign(state, patch); redraw(); };
 
   return [
-    h('div', { class: 'seg wide' }, PERIODS.map((k) =>
-      h('button', { class: state.kind === k ? 'on' : '', onclick: () => set({ kind: k, offset: 0 }) }, LABELS[k]))),
     h('div', { class: 'period-nav' },
       h('button', { class: 'icon-btn big-arrow', 'aria-label': 'Previous', onclick: () => set({ offset: state.offset + 1 }) }, '‹'),
       h('strong', {}, r.label),
@@ -64,8 +71,9 @@ function build({ fasts, weights, meals, water }, settings, redraw) {
       weightNote(weightChange(weights, r), settings.weightUnit)),
     section('Calories, water and fasting', caloriesChart(bucketCalories(meals, r), bucketHours(fasts, r, now), settings.calorieGoalKcal),
       waterNote(waterDays(water, r, settings.waterGoalMl, now))),
-    activitySection(settings.healthActivity, r, bucketHours(fasts, r, now)),
     section('Streaks and records', recordsList(fasts, now)),
+    ...activityPart(settings, r, prev, now, redraw),
+    activitySection(activityData(settings, now).activity, r, bucketHours(fasts, r, now)),
   ].filter(Boolean);
 }
 
@@ -338,4 +346,168 @@ function activitySection(activity, r, fastBuckets) {
         h('span', {}, h('i', { class: 'key bar' }), 'Avg steps per day (Apple Health)'),
         h('span', {}, h('i', { class: 'key fast' }), 'Avg hours fasted per day'))),
     foot);
+}
+
+// ---------- Activity (Apple Health, iPhone app) ----------
+
+const BY = { week: 'day', month: 'week', quarter: 'week', year: 'month' };
+const metricValue = (key, v) => `${formatMetric(key, v)}${key === 'steps' ? '' : ` ${METRICS.find((m) => m.key === key).short}`}`;
+
+/** Headline numbers, a chart per target, how often targets were reached, and workouts by type. */
+function activityPart(settings, r, prev, now, redraw) {
+  const { activity: act, workouts, isSample } = activityData(settings, now);
+  const t = activityTotals(act, workouts, r, settings, now);
+  const p = activityTotals(act, workouts, prev, settings, now);
+  const head = h('h3', { class: 'section-title' }, isSample ? 'Activity (sample data)' : 'Activity');
+  if (!t.days && !t.workouts) {
+    return [head, h('div', { class: 'card' }, h('p', { class: 'muted small' },
+      Object.keys(act).length
+        ? 'No activity from Apple Health in this period.'
+        : 'Steps, distance, active calories and exercise show up here once Apple Health is connected in the iPhone app (You, then Apple Health). ',
+      Object.keys(act).length ? null : h('button', { class: 'link', onclick: () => { sample.on = true; redraw(); } }, 'Try it with sample data')))];
+  }
+  const avgCard = (m) => card(`${m.label} a day`, metricValue(m.key, t.avg[m.key]), change(t.avg[m.key], p.avg[m.key]));
+  return [
+    head,
+    h('div', { class: 'grid-2' },
+      METRICS.map(avgCard),
+      card('Workouts', String(t.workouts), change(t.workouts, p.workouts)),
+      card('All 4 targets hit', `${t.allDays} / ${t.periodDays}`, null)),
+    section(`Activity per ${BY[state.kind]}`, metricChart(act, r, settings, now),
+      state.kind === 'week' ? 'Dashed line: your daily target' : `Average per day in each ${BY[state.kind]}. Dashed line: your daily target`),
+    section('Targets reached', targetList(t, settings)),
+    t.workouts ? section('Workouts', workoutList(workoutBreakdown(workouts, r), t)) : null,
+  ];
+}
+
+/**
+ * Bars for one target (picked with a glide switcher above the chart), with the target as a dashed line.
+ * Press and slide across the bars, like the dock: the bar under your finger lights up and its
+ * numbers show above the chart. The last one you touched stays picked when you let go.
+ */
+function metricChart(act, r, goals, now) {
+  const wrap = h('div', {});
+  const readout = h('div', { class: 'scrub-readout' });
+  const area = h('div', { class: 'scrub-area' });
+  let buckets = [], rects = [], picked = null;
+
+  const bucketName = (b) => {
+    const opts = state.kind === 'week' ? { weekday: 'long', month: 'short', day: 'numeric' }
+      : state.kind === 'year' ? { month: 'long', year: 'numeric' } : null;
+    if (opts) return new Date(b.start).toLocaleDateString([], opts);
+    const d = (t) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    return `Week of ${d(b.start)} – ${d(b.end - 1)}`;
+  };
+  const showReadout = () => {
+    const m = METRICS.find((x) => x.key === state.metric);
+    const b = buckets[picked];
+    rects.forEach((el, i) => el.classList.toggle('sel', i === picked));
+    area.classList.toggle('has-sel', picked != null);
+    if (!b) {
+      readout.replaceChildren(h('span', { class: 'muted tiny' }, `Press and slide across the bars to see each ${BY[state.kind]}`));
+      return;
+    }
+    const goal = goals[m.goalKey];
+    const per = state.kind === 'week' ? '' : ' a day';
+    readout.replaceChildren(
+      h('span', { class: 'tiny muted' }, bucketName(b)),
+      b.value == null
+        ? h('strong', {}, 'No data')
+        : h('strong', {}, `${metricValue(m.key, b.value)}${m.key === 'steps' ? ' steps' : ''}${per}`),
+      b.value == null ? null : h('span', { class: `tiny ${b.value >= goal ? 'good' : 'muted'}` },
+        b.value >= goal ? 'Target hit' : `${Math.round((b.value / goal) * 100)}% of target`));
+  };
+
+  const drawChart = () => {
+    const m = METRICS.find((x) => x.key === state.metric);
+    const goal = goals[m.goalKey];
+    buckets = bucketMetric(act, r, m.key, now);
+    const W = 340, H = 150, top = 14, bottom = 18;
+    const max = Math.max(goal * 1.15, ...buckets.map((b) => b.value ?? 0));
+    const y = (v) => top + (1 - v / max) * (H - top - bottom);
+    const bw = (W - 8) / buckets.length;
+    const label = (v) => (m.key === 'distanceM' ? formatMetric(m.key, v) : v >= 10000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
+    rects = [];
+    const el = svg('svg', { class: `chart bars-svg metric-${m.key}`, viewBox: `0 0 ${W} ${H}` },
+      buckets.map((b, i) => {
+        const x = 4 + i * bw + bw * 0.15;
+        const v = b.value ?? 0;
+        const rect = svg('rect', { class: `abar ${b.value == null ? 'future' : v >= goal ? 'hit' : 'miss'}`, x, width: bw * 0.7, y: y(v), height: Math.max(1.5, y(0) - y(v)), rx: 3 });
+        rects.push(rect);
+        return [
+          rect,
+          svg('text', { class: 'axis', x: x + bw * 0.35, y: H - 4, 'text-anchor': 'middle' }, b.label),
+          b.value && buckets.length <= 13 ? svg('text', { class: 'val', x: x + bw * 0.35, y: y(v) - 3, 'text-anchor': 'middle' }, label(v)) : null,
+        ];
+      }),
+      svg('line', { class: 'goal-line', x1: 0, x2: W, y1: y(goal), y2: y(goal) }));
+    area.replaceChildren(el);
+    if (picked != null && picked >= buckets.length) picked = null;
+    showReadout();
+  };
+
+  // Which bar is under the finger: the chart is 340 wide with 4 on each side.
+  const barAt = (clientX) => {
+    const box = area.getBoundingClientRect();
+    const x = ((clientX - box.left) / box.width) * 340 - 4;
+    return Math.max(0, Math.min(buckets.length - 1, Math.floor(x / ((340 - 8) / buckets.length))));
+  };
+  let pointer = null;
+  const select = (i) => {
+    if (i === picked) return;
+    picked = i;
+    showReadout();
+    native.send({ type: 'haptic' });
+  };
+  area.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pointer = e.pointerId;
+    area.setPointerCapture?.(e.pointerId);
+    area.classList.add('scrubbing');
+    select(barAt(e.clientX));
+  });
+  area.addEventListener('pointermove', (e) => { if (e.pointerId === pointer) select(barAt(e.clientX)); });
+  const stop = () => { pointer = null; area.classList.remove('scrubbing'); };
+  area.addEventListener('pointerup', stop);
+  area.addEventListener('pointercancel', stop);
+  area.addEventListener('lostpointercapture', stop);
+
+  drawChart();
+  const pick = glideSeg({
+    className: 'small metric-seg',
+    options: METRICS.map((m) => ({ label: m.key === 'activeKcal' ? 'Calories' : m.label, value: m.key })),
+    value: state.metric,
+    onPick: (k) => { state.metric = k; pick.setValue(k); drawChart(); },
+    haptic: () => native.send({ type: 'haptic' }),
+  });
+  wrap.append(pick, readout, area);
+  return wrap;
+}
+
+function targetList(t, goals) {
+  return h('ul', { class: 'list flat' }, METRICS.map((m) => {
+    const n = t.targetDays[m.key];
+    const pct = t.days ? n / t.days : 0;
+    return h('li', { class: 'row target-row' },
+      h('div', { class: 'grow' },
+        h('span', {}, `${m.label}`),
+        h('div', { class: 'muted tiny' }, `Target ${metricValue(m.key, goals[m.goalKey])}`),
+        h('div', { class: `tgt-track metric-${m.key}` }, h('i', { style: `width:${Math.round(pct * 100)}%` }))),
+      h('strong', {}, `${n} / ${t.days} days`));
+  }));
+}
+
+function workoutList(groups, t) {
+  return h('div', {},
+    h('ul', { class: 'list flat' }, groups.map((g) => h('li', { class: 'row' },
+      icon('activity', 'workout-ico'),
+      h('div', { class: 'grow' },
+        h('span', {}, g.label),
+        h('div', { class: 'muted tiny' }, [
+          formatHM(g.min * 60_000),
+          g.distanceM ? `${formatMetric('distanceM', g.distanceM)} km` : null,
+          g.kcal ? `${Math.round(g.kcal).toLocaleString()} kcal` : null,
+        ].filter(Boolean).join(' · '))),
+      h('strong', {}, `${g.count}×`)))),
+    h('p', { class: 'muted tiny chart-foot' }, `${t.workouts} workout${t.workouts === 1 ? '' : 's'}, ${formatHM(t.workoutMin * 60_000)} in total`));
 }
