@@ -33,3 +33,15 @@ export function fitSize(width, height, max) {
   const scale = Math.min(1, max / Math.max(width, height));
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
+
+/** Meal types offered in the meal picker, in day order. */
+export const MEAL_TYPES = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+
+/** A sensible meal type for a time of day: breakfast 4–11, lunch 11–16, dinner 16–22, else snack. */
+export function mealTypeAt(ms) {
+  const hour = new Date(ms).getHours();
+  if (hour >= 4 && hour < 11) return 'Breakfast';
+  if (hour >= 11 && hour < 16) return 'Lunch';
+  if (hour >= 16 && hour < 22) return 'Dinner';
+  return 'Snack';
+}

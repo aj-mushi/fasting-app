@@ -12,6 +12,17 @@ import { formatWhen } from '../lib/time.js';
 // The "You" page: account and cloud backup, then preferences, reminders, server and data.
 export const title = 'You';
 
+// Whole-number goals show thousands separators (2,000). A text field is used because number
+// fields can't show them; it still brings up the number pad and ignores the commas when read.
+const groupDigits = (n) => Math.round(Number(n)).toLocaleString('en-US');
+const parseNumber = (text) => Number(String(text).replace(/[^\d.]/g, ''));
+function numberInput(value) {
+  const el = h('input', { type: 'text', inputmode: 'numeric', value: groupDigits(value) });
+  el.addEventListener('focus', () => { el.value = String(parseNumber(el.value) || ''); });
+  el.addEventListener('blur', () => { const v = parseNumber(el.value); if (v > 0) el.value = groupDigits(v); });
+  return el;
+}
+
 export async function render(root) {
   const s = await db.getSettings();
   const n = await db.counts();
@@ -20,9 +31,9 @@ export async function render(root) {
     h('div', { class: 'seg' }, options.map((o) =>
       h('button', { class: s[key] === o ? 'on' : '', onclick: () => db.setSetting(key, o) }, o)));
 
-  const waterGoal = h('input', { type: 'number', inputmode: 'numeric', value: String(waterOut(s.waterGoalMl, s.waterUnit)) });
+  const waterGoal = numberInput(waterOut(s.waterGoalMl, s.waterUnit));
   waterGoal.addEventListener('change', () => {
-    const v = Number(waterGoal.value);
+    const v = parseNumber(waterGoal.value);
     if (v > 0) db.setSetting('waterGoalMl', Math.round(waterIn(v, s.waterUnit)));
   });
 
@@ -35,11 +46,11 @@ export async function render(root) {
     db.setSetting('goalWeightKg', v > 0 ? weightIn(v, s.weightUnit) : null);
   });
 
-  const calorieGoal = h('input', { type: 'number', inputmode: 'numeric', value: String(s.calorieGoalKcal) });
+  const calorieGoal = numberInput(s.calorieGoalKcal);
   calorieGoal.addEventListener('change', () => {
-    const v = Math.round(Number(calorieGoal.value));
+    const v = Math.round(parseNumber(calorieGoal.value));
     if (v >= 500 && v <= 10000) db.setSetting('calorieGoalKcal', v);
-    else { toast('Pick a goal between 500 and 10,000 kcal.'); calorieGoal.value = String(s.calorieGoalKcal); }
+    else { toast('Pick a goal between 500 and 10,000 kcal.'); calorieGoal.value = groupDigits(s.calorieGoalKcal); }
   });
 
   const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: importBackup });

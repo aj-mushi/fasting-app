@@ -517,3 +517,16 @@ button { cursor: pointer; }
 
 /* The greeting on the Fast screen is smaller than a screen title, so a long name still fits beside the gear. */
 .topbar h1.greet { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Meal type picker and date fields in sheets */
+.field select {
+  -webkit-appearance: none; appearance: none; width: 100%; min-height: 48px; font: inherit; font-size: 17px;
+  background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 40px 12px 12px; color: var(--text);
+}
+.select-wrap { position: relative; }
+.select-wrap::after {
+  content: ''; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -6px;
+  border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none;
+}
+.field input[hidden] { display: none; }
+.field input[type="datetime-local"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
