@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the app opens without a connection.
 // Bump VERSION whenever you change any file below so phones pick up the update.
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = `fasting-${VERSION}`;
 const SHELL = [
   './',
@@ -18,6 +18,7 @@ const SHELL = [
   './js/icons.js',
   './js/lib/time.js',
   './js/lib/units.js',
+  './js/lib/initials.js',
   './js/lib/stats.js',
   './js/lib/food.js',
   './js/lib/reminders.js',

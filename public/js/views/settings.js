@@ -1,5 +1,7 @@
 import * as db from '../db.js';
-import { h, toast, confirmSheet, sheet, field } from '../ui.js';
+import { h, toast, confirmSheet, sheet, field, avatar } from '../ui.js';
+import { initials } from '../lib/initials.js';
+import { iconSvg } from '../icons.js';
 import * as server from '../server.js';
 import * as cloud from '../sync.js';
 import * as ticktick from '../ticktick.js';
@@ -43,7 +45,7 @@ export async function render(root) {
 
   const user = cloud.account();
   root.append(
-    await accountCard(user),
+    await accountCard(user, s),
     h('h3', { class: 'section-title' }, 'Preferences'),
     h('div', { class: 'card settings' },
       row('Theme', themePicker()),
@@ -209,8 +211,8 @@ async function withBusy(btn, label, fn) {
   try { return await fn(); } catch (err) { toast(err.message); return false; } finally { btn.disabled = false; btn.textContent = old; }
 }
 
-async function accountCard(user) {
-  return user ? signedInCard(user) : signedOutCard();
+async function accountCard(user, s) {
+  return user ? signedInCard(user, s) : signedOutCard();
 }
 
 function signedOutCard() {
@@ -260,7 +262,7 @@ function signedOutCard() {
   return form;
 }
 
-function signedInCard(user) {
+function signedInCard(user, s) {
   const last = cloud.lastSync();
   const status = last?.error
     ? h('p', { class: 'warn small' }, `Last backup failed: ${last.error}`)
@@ -271,10 +273,11 @@ function signedInCard(user) {
     toast(r?.received ? `Backed up. ${plural(r.received, 'change')} from your other phones.` : 'Backed up.');
     rerender();
   }));
-  const initial = (user.name || user.email).trim().charAt(0).toUpperCase();
   return h('div', { class: 'card stack' },
     h('div', { class: 'profile' },
-      h('div', { class: 'avatar', 'aria-hidden': 'true' }, initial),
+      h('button', { class: 'avatar-btn', 'aria-label': s.profilePhoto ? 'Change profile photo' : 'Add profile photo', onclick: () => photoMenu(s.profilePhoto) },
+        avatar({ photo: s.profilePhoto, initials: initials(user.name, user.email) }),
+        h('span', { class: 'avatar-edit', html: iconSvg('camera') })),
       h('div', { class: 'grow' },
         h('strong', {}, user.name || 'No name yet'),
         h('div', { class: 'muted small' }, user.email))),
@@ -285,6 +288,48 @@ function signedInCard(user) {
       h('button', { class: 'btn', onclick: changePassword }, 'Password')),
     h('button', { class: 'btn ghost', onclick: signOut }, 'Sign out'),
     h('button', { class: 'btn danger', onclick: deleteAccount }, 'Delete account'));
+}
+
+// ---------- Profile photo (optional; initials show without one) ----------
+
+function photoMenu(current) {
+  if (!current) { pickPhoto(); return; }
+  sheet('Profile photo', h('p', { class: 'muted' }, 'Pick a new photo or go back to your initials.'), [
+    { label: 'Remove', onClick: () => { db.setSetting('profilePhoto', ''); toast('Photo removed.'); } },
+    { label: 'Choose photo', kind: 'primary', onClick: pickPhoto },
+  ]);
+}
+
+function pickPhoto() {
+  const picker = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  picker.addEventListener('change', async () => {
+    const file = picker.files?.[0];
+    picker.remove();
+    if (!file) return;
+    try {
+      await db.setSetting('profilePhoto', await squarePhoto(file, 256));
+      toast('Profile photo saved.');
+    } catch { toast('Could not open that photo.'); }
+  });
+  document.body.append(picker);
+  picker.click();
+}
+
+/** Crops the middle square of a photo and shrinks it, so it stays small in backups. */
+async function squarePhoto(file, size) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = h('canvas', { width: size, height: size });
+    canvas.getContext('2d').drawImage(img,
+      (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 function editProfile(user) {

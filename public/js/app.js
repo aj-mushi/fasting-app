@@ -1,5 +1,7 @@
 import * as db from './db.js';
-import { h } from './ui.js';
+import { h, avatar } from './ui.js';
+import { initials } from './lib/initials.js';
+import { account } from './sync.js';
 import * as fast from './views/fast.js';
 import * as log from './views/log.js';
 import * as explore from './views/explore.js';
@@ -49,6 +51,7 @@ async function show() {
   heading.textContent = mod.heading?.() ?? mod.title;
   heading.classList.toggle('greet', Boolean(mod.heading));
   for (const a of document.querySelectorAll('[data-route]')) a.classList.toggle('on', a.dataset.route === name);
+  updateYouButton();
 }
 
 nav.append(...TABS.map((name) =>
@@ -57,8 +60,22 @@ nav.append(...TABS.map((name) =>
     h('span', {}, ROUTES[name].title))));
 
 // The You page (account, backup and settings) lives behind the gear at the top right.
-document.querySelector('.topbar').append(
-  h('a', { href: '#/settings', 'data-route': 'settings', class: 'top-btn', 'aria-label': 'You and settings', html: iconSvg('settings') }));
+// It shows your photo, or your initials when signed in without one, else a gear.
+const youBtn = h('a', { href: '#/settings', 'data-route': 'settings', class: 'top-btn', 'aria-label': 'You and settings' });
+document.querySelector('.topbar').append(youBtn);
+let youKey;
+async function updateYouButton() {
+  const user = account();
+  const { profilePhoto } = await db.getSettings();
+  const letters = user ? initials(user.name, user.email) : '';
+  const key = `${profilePhoto}|${letters}`;
+  if (key === youKey) return;
+  youKey = key;
+  const show = Boolean(profilePhoto || letters);
+  youBtn.classList.toggle('has-avatar', show);
+  if (show) youBtn.replaceChildren(avatar({ photo: profilePhoto, initials: letters }));
+  else youBtn.innerHTML = iconSvg('settings');
+}
 
 addEventListener('hashchange', show);
 db.changes.addEventListener('change', (e) => {

@@ -94,6 +94,10 @@ export function toast(message, { action, onAction, ms = 3500 } = {}) {
   setTimeout(() => el.remove(), ms);
 }
 
+/** Round profile picture: the photo when there is one, otherwise two-letter initials. */
+export const avatar = ({ photo, initials }) =>
+  h('div', { class: 'avatar', 'aria-hidden': 'true' }, photo ? h('img', { src: photo, alt: '' }) : initials);
+
 export const field = (label, input) => h('label', { class: 'field' }, h('span', {}, label), input);
 
 export function confirmSheet(title, message, confirmLabel = 'Delete') {
