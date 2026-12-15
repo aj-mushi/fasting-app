@@ -3,6 +3,7 @@ import { h, svg, sheet, field, toast, confirmSheet } from '../ui.js';
 import { weightSummary } from '../lib/stats.js';
 import { weightOut, weightIn, formatWeight } from '../lib/units.js';
 import { formatWhen, toLocalInput, fromLocalInput, DAY } from '../lib/time.js';
+import { viaHealth } from '../lib/health.js';
 
 export const title = 'Weight';
 
@@ -48,7 +49,7 @@ export async function render(root) {
       const prev = arr[i + 1];
       const diff = prev ? w.kg - prev.kg : 0;
       return h('li', { class: 'row', onclick: () => editWeight(w, unit) },
-        h('div', { class: 'grow' }, h('strong', {}, formatWeight(w.kg, unit)), h('div', { class: 'muted small' }, formatWhen(w.at))),
+        h('div', { class: 'grow' }, h('strong', {}, formatWeight(w.kg, unit)), h('div', { class: 'muted small' }, formatWhen(w.at) + viaHealth(w))),
         prev && h('span', { class: `small ${trendClass(diff)}` }, formatWeight(diff, unit, { signed: true })));
     })),
   );

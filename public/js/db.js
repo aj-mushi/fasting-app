@@ -43,6 +43,13 @@ export const DEFAULT_SETTINGS = {
   remindBeforeMin: 60,
   dailyStartTime: '',
   challenge: null, // { id, startedAt } of the Explore challenge in progress
+  // Apple Health (iPhone app only, per phone): see js/health.js.
+  healthOn: false,
+  healthPushedAt: 0,
+  healthImportFrom: 0,
+  healthAnchors: {},
+  healthActivity: {},
+  healthLastSync: null, // { at, sent, received, error? }
 };
 
 let dbPromise;
@@ -99,6 +106,29 @@ export async function put(store, value) {
   return record;
 }
 
+/** Write many records at once with one change event (named `source`, so listeners can tell where they came from). */
+export async function putMany(store, values, source = store) {
+  if (!values.length) return;
+  const now = Date.now();
+  await tx(store, 'readwrite', (t) => {
+    for (const v of values) t.objectStore(store).put({ id: newId(), ...v, updatedAt: now });
+  });
+  notify(source);
+}
+
+/** Delete many records at once (keeping tombstones for the cloud backup), with one change event. */
+export async function removeMany(store, ids, source = store) {
+  if (!ids.length) return;
+  const now = Date.now();
+  await tx([store, 'deletions'], 'readwrite', (t) => {
+    for (const id of ids) {
+      t.objectStore(store).delete(id);
+      t.objectStore('deletions').put({ key: `${store}:${id}`, store, id, updatedAt: now });
+    }
+  });
+  notify(source);
+}
+
 export async function remove(store, id) {
   await tx([store, 'deletions'], 'readwrite', (t) => {
     t.objectStore(store).delete(id);
@@ -116,6 +146,15 @@ export async function getSettings() {
 
 export async function setSetting(key, value) {
   await tx('settings', 'readwrite', (t) => wrap(t.objectStore('settings').put({ key, value, updatedAt: Date.now() })));
+  notify('settings');
+}
+
+/** Several settings at once, with one change event. */
+export async function setSettings(values) {
+  const now = Date.now();
+  await tx('settings', 'readwrite', (t) => {
+    for (const [key, value] of Object.entries(values)) t.objectStore('settings').put({ key, value, updatedAt: now });
+  });
   notify('settings');
 }
 
@@ -155,9 +194,10 @@ export async function applyRemote(changes) {
       if (c.store === 'settings' && !SYNCED_SETTINGS.includes(c.id)) continue;
       if (c.deleted) {
         if (local) { store.delete(c.id); applied++; }
-        t.objectStore('deletions').put({ key: `${c.store}:${c.id}`, store: c.store, id: c.id, updatedAt: c.updatedAt });
+        t.objectStore('deletions').put({ key: `${c.store}:${c.id}`, store: c.store, id: c.id, updatedAt: c.updatedAt, receivedAt: Date.now() });
       } else {
-        store.put({ ...c.data, updatedAt: c.updatedAt });
+        // receivedAt: when it reached this phone, so Apple Health sync (js/health.js) still sends it.
+        store.put({ ...c.data, updatedAt: c.updatedAt, receivedAt: Date.now() });
         applied++;
       }
     }

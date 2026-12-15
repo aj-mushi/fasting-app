@@ -3,6 +3,7 @@ import { h, toast, confirmSheet, sheet, field } from '../ui.js';
 import * as server from '../server.js';
 import * as cloud from '../sync.js';
 import * as ticktick from '../ticktick.js';
+import * as health from '../health.js';
 import { weightOut, weightIn, waterOut, waterIn } from '../lib/units.js';
 import { formatWhen } from '../lib/time.js';
 
@@ -52,6 +53,8 @@ export async function render(root) {
       row('Water unit', seg('waterUnit', ['ml', 'oz'])),
       row(`Daily water goal (${s.waterUnit})`, waterGoal),
       row('Daily calorie goal (kcal)', calorieGoal)),
+    h('h3', { class: 'section-title' }, 'Apple Health'),
+    await healthCard(s),
     h('h3', { class: 'section-title' }, 'TickTick'),
     await tickTickCard(user),
     h('h3', { class: 'section-title' }, 'Reminders'),
@@ -390,5 +393,52 @@ async function tickTickCard(user) {
       toast('TickTick disconnected.');
       rerender();
     } }, 'Disconnect'));
+  return card;
+}
+
+// ---------- Apple Health (iPhone app only) ----------
+
+async function healthCard(s) {
+  const card = h('div', { class: 'card stack' });
+  const what = 'Weigh-ins, water and meals you log are saved to Apple Health, and ones from other apps and devices (like a smart scale) show up here. Steps and workouts appear in Analytics.';
+  if (!health.supported()) {
+    card.append(h('p', { class: 'muted small' }, `${what} This works in the iPhone app, not in the browser.`));
+    return card;
+  }
+  const st = await health.status();
+  if (!st?.available) {
+    card.append(h('p', { class: 'muted small' }, 'Apple Health isn’t available on this device.'));
+    return card;
+  }
+  if (!s.healthOn) {
+    const go = h('button', { class: 'btn primary' }, 'Connect Apple Health');
+    go.addEventListener('click', () => withBusy(go, 'Connecting…', async () => {
+      const r = await health.connect();
+      toast(r ? `Apple Health connected. ${plural(r.sent, 'item')} sent, ${plural(r.received, 'item')} brought in.` : 'Apple Health connected.');
+    }));
+    card.append(h('p', { class: 'muted small' }, what), go,
+      h('p', { class: 'muted tiny' }, 'iPhone asks which data to share. Fasts stay in this app, since Health has no place for them.'));
+    return card;
+  }
+  const last = s.healthLastSync;
+  const blocked = Object.entries(st.canWrite ?? {}).filter(([, ok]) => !ok).map(([k]) => ({ weights: 'weight', water: 'water', meals: 'calories' })[k]);
+  const now = h('button', { class: 'btn' }, 'Sync now');
+  now.addEventListener('click', () => withBusy(now, 'Syncing…', async () => {
+    const r = await health.syncNow();
+    toast(r ? `Synced. ${plural(r.sent, 'item')} sent, ${plural(r.received, 'item')} brought in.` : 'Synced.');
+  }));
+  card.append(
+    h('ul', { class: 'checks' }, h('li', { class: 'ok' }, '✓ Connected to Apple Health')),
+    last?.error
+      ? h('p', { class: 'warn small' }, `Last sync failed: ${last.error}`)
+      : h('p', { class: 'muted small' }, last?.at ? `Last sync: ${formatWhen(last.at)}` : 'Not synced yet'),
+    blocked.length ? h('p', { class: 'warn small' },
+      `Not allowed to save ${blocked.join(', ')}. To change that, open the Health app → your picture → Apps → Fasting.`) : null,
+    now,
+    h('button', { class: 'btn ghost', onclick: async () => {
+      if (!(await confirmSheet('Stop syncing with Apple Health?', 'What is already in Health and in this app stays.', 'Stop syncing'))) return;
+      await health.disconnect();
+      toast('Apple Health sync off.');
+    } }, 'Stop syncing'));
   return card;
 }
