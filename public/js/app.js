@@ -26,6 +26,7 @@ const view = document.getElementById('view');
 const heading = document.getElementById('title');
 const nav = document.getElementById('tabs');
 let cleanup;
+let placeActive = () => {};
 let renderId = 0;
 
 const currentRoute = () => {
@@ -53,12 +54,82 @@ async function show() {
   heading.classList.toggle('greet', Boolean(mod.heading));
   for (const a of document.querySelectorAll('[data-route]')) a.classList.toggle('on', a.dataset.route === name);
   updateYouButton();
+  placeActive();
 }
 
-nav.append(...TABS.map((name) =>
-  h('a', { href: `#/${name}`, 'data-route': name },
+nav.append(h('span', { class: 'tab-pill', 'aria-hidden': 'true' }), ...TABS.map((name) =>
+  h('a', { href: `#/${name}`, 'data-route': name, draggable: 'false' },
     h('span', { class: 'tab-icon', html: iconSvg(name) }),
     h('span', {}, ROUTES[name].title))));
+setupDockGlide();
+
+// ---------- Dock: press and slide across it, like Instagram ----------
+// The highlight follows your finger and the tab under it opens when you let go.
+// A plain tap works the same way. Keyboard users still get normal links.
+function setupDockGlide() {
+  const pill = nav.querySelector('.tab-pill');
+  const tabs = [...nav.querySelectorAll('a')];
+  const activeTab = () => tabs.find((a) => a.classList.contains('on'));
+  let glide = null;
+
+  const placePill = (a) => {
+    if (!a) return;
+    const icon = a.querySelector('.tab-icon');
+    pill.style.width = `${icon.offsetWidth}px`;
+    pill.style.height = `${icon.offsetHeight}px`;
+    pill.style.left = `${a.offsetLeft + icon.offsetLeft}px`;
+    pill.style.top = `${a.offsetTop + icon.offsetTop}px`;
+  };
+  const tabAt = (x) => {
+    const box = nav.getBoundingClientRect();
+    const cx = Math.min(Math.max(x, box.left + 1), box.right - 1); // past the ends picks the end tab
+    return tabs.find((a) => { const r = a.getBoundingClientRect(); return cx >= r.left && cx < r.right; });
+  };
+  const hover = (a) => {
+    for (const t of tabs) t.classList.toggle('hover', t === a);
+    placePill(a);
+  };
+  const end = () => {
+    glide = null;
+    nav.classList.remove('gliding');
+    for (const t of tabs) t.classList.remove('hover');
+    placePill(activeTab());
+  };
+
+  nav.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const tab = tabAt(e.clientX);
+    if (!tab) return;
+    glide = { id: e.pointerId, tab };
+    nav.setPointerCapture?.(e.pointerId);
+    nav.classList.add('gliding');
+    hover(tab);
+  });
+  nav.addEventListener('pointermove', (e) => {
+    if (!glide || e.pointerId !== glide.id) return;
+    const tab = tabAt(e.clientX);
+    if (tab && tab !== glide.tab) {
+      glide.tab = tab;
+      hover(tab);
+      native.send({ type: 'haptic' }); // a light tick in the iPhone app; nothing in the browser
+    }
+  });
+  nav.addEventListener('pointerup', (e) => {
+    if (!glide || e.pointerId !== glide.id) return;
+    const target = glide.tab.getAttribute('href');
+    end();
+    if (location.hash !== target) location.hash = target;
+  });
+  nav.addEventListener('pointercancel', end);
+  nav.addEventListener('lostpointercapture', () => { if (glide) end(); });
+  // Pointer presses are handled above; only keyboard activation (detail 0) uses the link itself.
+  nav.addEventListener('click', (e) => { if (e.detail !== 0) e.preventDefault(); });
+
+  // Keep the pill on the open tab, and in place after rotation or resizing.
+  placeActive = () => { if (!glide) placePill(activeTab()); };
+  addEventListener('resize', placeActive);
+  requestAnimationFrame(() => { placeActive(); requestAnimationFrame(() => pill.classList.add('ready')); });
+}
 
 // The You page (account, backup and settings) lives behind the gear at the top right.
 // It shows your photo, or your initials when signed in without one, else a gear.
