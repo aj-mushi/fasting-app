@@ -5,6 +5,7 @@
 //   { type: 'reminders', jobs: [{ at, title, body, tag }], ask }            local notifications
 //   { type: 'pendingActions' } -> [{ type: 'endFast', id, at }]               taps made while the app was closed
 //   { type: 'health', action: 'status' | 'connect' | 'write' | 'read', ... }  Apple Health (js/health.js)
+//   { type: 'haptic' }                                                       selection tick (dock glide)
 // Native -> web: a 'native-action' event on window with the same action objects.
 import * as db from './db.js';
 import { activeFast, completedFasts } from './lib/stats.js';

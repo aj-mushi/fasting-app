@@ -25,6 +25,10 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             return (takePendingActions(), nil)
         case "health":
             return (await Health.handle(body), nil)
+        case "haptic":
+            // Light tick as a finger slides across the tab bar.
+            UISelectionFeedbackGenerator().selectionChanged()
+            return (["ok": true], nil)
         case "theme":
             Appearance.set(body["value"] as? String)
             return (["ok": true], nil)
