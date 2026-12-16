@@ -176,3 +176,6 @@ export const searchProducts = (q) => api(`food/search?q=${encodeURIComponent(q)}
 
 /** One product by barcode -> { found, item }. */
 export const lookupBarcode = (code) => api(`food/barcode?code=${encodeURIComponent(code)}`);
+
+/** One meal idea from the AI, fitted to what's left today and your food preferences. */
+export const mealIdea = (body) => api('meal-idea', { method: 'POST', body });

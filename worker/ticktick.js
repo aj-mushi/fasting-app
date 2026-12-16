@@ -5,6 +5,7 @@
 //   POST   /api/ticktick/connect      -> { url }  (open it to sign in to TickTick)
 //   GET    /api/ticktick/callback     TickTick sends the browser back here after sign-in
 //   POST   /api/ticktick/fasts        { timeZone, fasts: [{ id, start, end, goalHours }] } -> { created, updated, completed }
+//   POST   /api/ticktick/groceries    { items: ["Rice · 2 kg"], title?, timeZone? } -> { taskId, count } (one checklist task)
 //   DELETE /api/ticktick              disconnect
 //
 // Needs an app registered at developer.ticktick.com (secrets TICKTICK_CLIENT_ID and
@@ -217,4 +218,42 @@ export async function syncFasts(env, user, body) {
     return [502, { error: err.message || 'Could not reach TickTick.', ...counts }];
   }
   return [200, counts];
+}
+
+// ---------- Grocery list ----------
+
+/** The TickTick checklist task for a grocery list. Pure, for tests. */
+export function groceryTask(lines, { title, timeZone } = {}) {
+  const items = (Array.isArray(lines) ? lines : [])
+    .map((l) => String(l ?? '').replace(/\s+/g, ' ').trim().slice(0, 100)).filter(Boolean).slice(0, 60);
+  return {
+    title: String(title ?? '').trim().slice(0, 80) || 'Groceries',
+    kind: 'CHECKLIST',
+    content: 'From your Fasting app grocery list.',
+    timeZone: timeZone || 'UTC',
+    items: items.map((t, i) => ({ title: t, status: 0, sortOrder: i })),
+  };
+}
+
+/** POST /api/ticktick/groceries { items: ["Rice · 2 kg", ...], title?, timeZone? } -> { taskId, count } */
+export async function sendGroceries(env, user, body) {
+  if (!configured(env)) return [503, { error: 'TickTick is not set up on the server yet.' }];
+  await ensureSchema(env.DB);
+  const conn = await env.DB.prepare('SELECT access_token FROM ticktick WHERE user_id = ? AND access_token IS NOT NULL')
+    .bind(user.id).first();
+  if (!conn) return [409, { error: 'Connect TickTick on the You page first.', disconnected: true }];
+  const timeZone = typeof body.timeZone === 'string' && /^[\w+\-/]{1,64}$/.test(body.timeZone) ? body.timeZone : 'UTC';
+  const task = groceryTask(body.items, { title: body.title, timeZone });
+  if (!task.items.length) return [400, { error: 'The list is empty.' }];
+  try {
+    const made = await call(conn.access_token, 'POST', '/task', task);
+    return [200, { taskId: made?.id ?? null, count: task.items.length }];
+  } catch (err) {
+    if (err instanceof TickTickError && err.status === 401) {
+      await env.DB.prepare('UPDATE ticktick SET access_token = NULL WHERE user_id = ?').bind(user.id).run();
+      return [409, { error: 'TickTick signed you out. Connect it again on the You page.', disconnected: true }];
+    }
+    console.error('TickTick groceries failed', err);
+    return [502, { error: err.message || 'Could not reach TickTick.' }];
+  }
 }

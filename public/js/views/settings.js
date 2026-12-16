@@ -12,6 +12,7 @@ import { formatWhen } from '../lib/time.js';
 import * as appLock from '../lock.js';
 import { LOCK_AFTER } from '../lib/lock.js';
 import { bodySection, nutritionSection } from './targets.js';
+import { prefsSection } from './prefs.js';
 
 // The "You" page: account and cloud backup, then preferences, reminders, server and data.
 export const title = 'You';
@@ -79,6 +80,7 @@ export async function render(root) {
     await accountCard(user, s),
     ...(await bodySection(s)),
     ...nutritionSection(s),
+    ...prefsSection(s),
     h('h3', { class: 'section-title' }, 'Preferences'),
     h('div', { class: 'card settings' },
       row('Theme', themePicker()),

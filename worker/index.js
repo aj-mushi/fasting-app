@@ -2,6 +2,7 @@
 //
 //   GET    /api/status            which features are set up (also checks the access code)
 //   POST   /api/estimate          { image (base64 JPEG), note? } -> calorie estimate
+//   POST   /api/meal-idea         { kcalLeft, prefs, ask, ... } -> one meal idea with groceries, see mealidea.js
 //   POST   /api/describe          { text } -> the same shape as /api/estimate, from words ("two eggs and toast")
 //   GET    /api/food/search?q=    packaged foods from Open Food Facts -> { items }
 //   GET    /api/food/barcode?code= one product by barcode -> { found, item }
@@ -22,6 +23,7 @@
 // Optional: AI_PROVIDER, WORKERS_AI_MODEL, WORKERS_AI_VISION_MODEL, CLAUDE_MODEL, VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (made and kept in KV if not set), VAPID_SUBJECT.
 
 import { estimateMeal, describeMeal } from './estimate.js';
+import { mealIdea } from './mealidea.js';
 import { searchProducts, lookupBarcode, validCode } from './foodfacts.js';
 import { insight, validRequest } from './insights.js';
 import { aiProvider, aiError } from './ai.js';
@@ -116,6 +118,7 @@ async function handleApi(request, env, url, ctx) {
       route === 'GET /api/ticktick' ? await ticktick.status(env, user)
       : route === 'POST /api/ticktick/connect' ? await ticktick.connect(env, user, url.origin)
       : route === 'POST /api/ticktick/fasts' ? await ticktick.syncFasts(env, user, body)
+      : route === 'POST /api/ticktick/groceries' ? await ticktick.sendGroceries(env, user, body)
       : route === 'DELETE /api/ticktick' ? await ticktick.disconnect(env, user)
       : [404, { error: 'Not found.' }];
     return json(...result.reverse());
@@ -157,6 +160,16 @@ async function handleApi(request, env, url, ctx) {
     } catch (err) {
       console.error('describe failed', err);
       return json({ error: aiError(err, 'Estimate failed.') }, 502);
+    }
+  }
+
+  if (route === 'POST /api/meal-idea') {
+    if (!aiProvider(env)) return json({ error: 'AI is not set up on the server yet.' }, 503);
+    try {
+      return json(await mealIdea(env, body));
+    } catch (err) {
+      console.error('meal idea failed', err);
+      return json({ error: aiError(err, 'No idea came back. Try again.') }, 502);
     }
   }
 

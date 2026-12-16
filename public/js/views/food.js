@@ -215,7 +215,7 @@ const fmtQty = (q) => (q % 1 ? q.toFixed(1) : String(q));
  * Add or edit a meal: its foods one per line with portions, a search box to add more, and the
  * meal's total calories, macros and fiber/sugar/sodium.
  */
-function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.photo, estimate, items: given, focusSearch = false }) {
+export function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.photo, estimate, items: given, focusSearch = false }) {
   const items = (meal ? mealItems(meal) : given ?? estimate?.items ?? []).map((it) => ({ ...it }));
 
   const openedAt = meal?.at ?? Date.now();

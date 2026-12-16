@@ -873,3 +873,53 @@ a.cm-card { color: inherit; text-decoration: none; }
 .say-text { width: 100%; min-height: 84px; resize: vertical; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: inherit; font-size: 17px; color: var(--text); }
 .meal-total[hidden] { display: none; }
 .quote-said { text-align: center; font-size: 17px; font-weight: 600; margin: 0; }
+
+/* ---------- Meal idea (Fast tab) ---------- */
+.idea-card { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.idea-head { display: flex; align-items: center; gap: 10px; }
+.idea-ico, .cm-ico.idea { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; background: rgba(185, 139, 255, 0.16); color: var(--food); }
+.cm-ico.idea { width: 44px; height: 44px; border-radius: 12px; }
+.idea-ico svg { width: 18px; height: 18px; }
+.idea-body { display: flex; gap: 12px; align-items: flex-start; }
+.idea-body.loading { align-items: center; min-height: 72px; }
+.idea-emoji { font-size: 34px; line-height: 1; width: 52px; height: 52px; flex: none; display: grid; place-items: center; background: var(--card-2); border-radius: 14px; }
+.idea-name { font-size: 17px; line-height: 1.25; }
+.idea-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.idea-kcal { font-weight: 700; color: var(--text); }
+.idea-card .items { margin: 2px 0 0; }
+.idea-actions { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; }
+.idea-actions .btn { padding-left: 10px; padding-right: 10px; }
+.btn.icon-only { width: 46px; padding: 0; display: grid; place-items: center; }
+.btn.icon-only.ai { color: var(--accent); }
+.btn.icon-only .ico svg { width: 20px; height: 20px; }
+
+/* ---------- Food preferences (You page) ---------- */
+button.prefs-card { width: 100%; text-align: left; color: inherit; font: inherit; border: 0; }
+.pref-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pref-chip { font-size: 12.5px; background: var(--card-2); border-radius: 99px; padding: 4px 10px; color: var(--text); }
+.pref-picks, .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.sheet textarea { width: 100%; resize: vertical; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; color: var(--text); }
+.row-line { display: flex; align-items: center; gap: 12px; }
+
+/* ---------- Grocery list (Explore) ---------- */
+.seg-count { font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; display: inline-grid; place-items: center; background: var(--food); color: #fff; }
+.log-seg a.on .seg-count { background: var(--on-accent); color: var(--accent); }
+.g-add { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; }
+.g-add input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font: inherit; font-size: 16px; color: var(--text); }
+.g-add-ico { color: var(--accent); }
+.g-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 2px 0; }
+.g-aisle .section-title { margin-top: 16px; }
+.g-list { list-style: none; margin: 0; padding: 2px 14px; }
+.g-item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.g-item:last-child { border-bottom: 0; }
+.g-check { width: 26px; height: 26px; flex: none; border-radius: 8px; border: 2px solid var(--line); background: none; display: grid; place-items: center; color: var(--on-accent); padding: 0; }
+.g-item.done .g-check { background: var(--accent); border-color: var(--accent); }
+.g-check .ico svg { width: 16px; height: 16px; }
+.g-name { font-weight: 600; }
+.g-qty { font-weight: 400; color: var(--muted); }
+.g-item.done .g-name { text-decoration: line-through; color: var(--muted); }
+.g-del { padding: 4px; }
+.g-del .ico svg { width: 16px; height: 16px; }
+.g-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 16px; }
+.empty-card { align-items: center; text-align: center; padding: 26px 18px; margin-top: 14px; }
+.empty-ico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: rgba(var(--heat), 0.14); color: var(--accent); }
