@@ -15,6 +15,7 @@ import * as ticktick from './ticktick.js';
 import { scheduleHealthSync, syncNow as healthSyncNow } from './health.js';
 import { setupPullToRefresh, checkForUpdate, rememberVersion } from './refresh.js';
 import { iconSvg } from './icons.js';
+import * as appLock from './lock.js';
 
 // To add a screen: write a view module exporting `title` and `render(root)`,
 // then add it here and give it an icon in icons.js. TABS are the bottom bar, in order;
@@ -155,6 +156,7 @@ async function updateYouButton() {
 }
 
 addEventListener('hashchange', show);
+appLock.changes.addEventListener('change', show);
 db.changes.addEventListener('change', (e) => {
   show();
   // Keep the server's reminder schedule in step with fasts and reminder settings.
@@ -172,6 +174,8 @@ db.changes.addEventListener('change', (e) => {
 // And bring in what other apps saved to Apple Health meanwhile.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { show(); scheduleSync(); scheduleCloudSync(300); scheduleHealthSync(800); } });
 
+// Ask for the PIN / Face ID on opening and after time away, before anything is shown.
+appLock.start();
 show();
 
 // Pull down at the top of any tab: back up and fetch the account's data, bring in the newest
