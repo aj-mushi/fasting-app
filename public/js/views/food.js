@@ -21,10 +21,11 @@ export async function render(root) {
   const r = ring({ size: 220, stroke: 16, className: `food ${total > goal ? 'over' : ''}` });
   r.set(total / goal);
 
-  const fileInput = h('input', {
-    type: 'file', accept: 'image/*', hidden: true,
-    onchange: (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) photoFlow(f); },
-  });
+  // Two pickers: the camera one opens the camera straight away; the other picks an existing
+  // photo (on iPhone it shows Photo Library, Take Photo or Choose File).
+  const picked = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) photoFlow(f); };
+  const cameraInput = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: picked });
+  const uploadInput = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: picked });
 
   const week = lastNDays(meals, 'kcal', 7);
   const maxDay = Math.max(goal, ...week.map((d) => d.total));
@@ -41,9 +42,10 @@ export async function render(root) {
     (m.protein || m.carbs || m.fat) ? h('div', { class: 'stats-row' },
       stat('Protein', `${fmt(m.protein)} g`), stat('Carbs', `${fmt(m.carbs)} g`), stat('Fat', `${fmt(m.fat)} g`)) : null,
     h('div', { class: 'log-actions' },
-      h('button', { class: 'round-btn primary', 'aria-label': 'Snap a meal', title: 'Snap a meal', onclick: () => fileInput.click() }, icon('camera')),
+      h('button', { class: 'round-btn primary', 'aria-label': 'Snap a meal', title: 'Snap a meal', onclick: () => cameraInput.click() }, icon('camera')),
+      h('button', { class: 'round-btn primary', 'aria-label': 'Upload a meal photo', title: 'Upload a meal photo', onclick: () => uploadInput.click() }, icon('gallery')),
       h('button', { class: 'round-btn primary', 'aria-label': 'Add food by hand', title: 'Add food by hand', onclick: () => openEditor({ source: 'manual' }) }, icon('pencil'))),
-    fileInput,
+    cameraInput, uploadInput,
     recent.length ? h('div', { class: 'stack tight' },
       h('span', { class: 'muted small' }, 'Log again'),
       h('div', { class: 'chips left' }, recent.map((x) =>
@@ -62,7 +64,7 @@ export async function render(root) {
             x.photo ? h('img', { class: 'thumb', src: x.photo, alt: '' }) : h('span', { class: 'thumb none' }, icon('plate')),
             h('div', { class: 'grow' }, h('strong', {}, x.name), h('div', { class: 'muted small' }, formatTime(x.at) + viaHealth(x))),
             h('strong', {}, `${fmt(x.kcal)}`), h('span', { class: 'muted small' }, 'kcal'))))
-      : h('p', { class: 'empty' }, 'Snap a photo of your meal and get a calorie estimate, or add one by hand.'),
+      : h('p', { class: 'empty' }, 'Snap or upload a photo of your meal to get a calorie estimate, or add one by hand.'),
   ].filter(Boolean));
 }
 
