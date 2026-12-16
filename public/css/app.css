@@ -35,7 +35,7 @@
   --food: #b98bff;
   --steps: #ff6b81;      /* coral, so steps never look like the teal fasting ring */
   --eat: #ffb347;         /* eating window */
-  --lap: #f5c400;         /* fast ring laps past the goal */
+  --lap: #7c7cff;         /* fast ring laps past the goal */
   --tabs-bg: rgba(10, 20, 22, var(--dock-alpha));
   --heat: 20, 184, 166;   /* accent as r, g, b for the heatmap shades */
   --shadow: none;
@@ -66,7 +66,7 @@
   --food: #8b5cf6;
   --steps: #e8475f;
   --eat: #e8891a;
-  --lap: #d9a400;
+  --lap: #4f46e5;
   --tabs-bg: rgba(243, 247, 246, var(--dock-alpha));
   --heat: 13, 148, 136;
   --shadow: 0 1px 2px rgba(15, 36, 34, 0.06), 0 1px 8px rgba(15, 36, 34, 0.04);
@@ -90,7 +90,7 @@
     --food: #8b5cf6;
     --steps: #e8475f;
     --eat: #e8891a;
-  --lap: #d9a400;
+  --lap: #4f46e5;
     --tabs-bg: rgba(243, 247, 246, var(--dock-alpha));
     --heat: 13, 148, 136;
     --shadow: 0 1px 2px rgba(15, 36, 34, 0.06), 0 1px 8px rgba(15, 36, 34, 0.04);
