@@ -6,6 +6,8 @@ import { account } from '../sync.js';
 import { iconSvg } from '../icons.js';
 import { formatWater, waterPresets } from '../lib/units.js';
 import { DOCTOR_NOTE } from '../lib/challenges.js';
+import { personalLine } from '../lib/greetings.js';
+import { checkIn } from './mood.js';
 
 export const PRESETS = [13, 16, 18, 20, 24, 36];
 const PRESET_NAMES = {
@@ -26,8 +28,15 @@ export const title = 'Fast';
 /** The top of the Fast screen greets you by the time of day, with your name when you are signed in. */
 export const heading = () => greeting(Date.now(), account()?.name);
 
+/** The line under the greeting: a streak, a milestone, a water nudge, or something gentler on a low day. */
+let lineData = null;
+export const subheading = () => (lineData ? personalLine({ now: Date.now(), ...lineData }).text : '');
+
 export async function render(root) {
-  const [fasts, settings] = await Promise.all([db.all('fasts'), db.getSettings()]);
+  const [fasts, settings, weights, waterLog, moods] = await Promise.all([
+    db.all('fasts'), db.getSettings(), db.all('weights'), db.all('water'), db.all('moods')]);
+  lineData = { fasts, weights, water: waterLog, moods, settings };
+  askMood = settings.moodPrompt !== false;
   const current = activeFast(fasts);
   const done = completedFasts(fasts);
   const streak = fastStreak(fasts);
@@ -101,7 +110,13 @@ export async function render(root) {
 
   // Keep the greeting right if the screen stays open past noon or 5 PM.
   const titleEl = document.getElementById('title');
-  const keepGreeting = () => { if (titleEl && root.isConnected && titleEl.textContent !== heading()) titleEl.textContent = heading(); };
+  const subEl = document.getElementById('subtitle');
+  const keepGreeting = () => {
+    if (!root.isConnected) return;
+    if (titleEl && titleEl.textContent !== heading()) titleEl.textContent = heading();
+    const line = subheading();
+    if (subEl && subEl.textContent !== line) subEl.textContent = line;
+  };
   tick();
   const timer = setInterval(() => { tick(); keepGreeting(); }, 1000);
 
@@ -170,9 +185,12 @@ function historyRow(f) {
     h('span', { class: 'muted small' }, `${Math.round(p.progress * 100)}%`));
 }
 
+let askMood = true;
+
 async function startFast(start, goalHours) {
-  await db.put('fasts', { start, end: null, goalHours, note: '' });
+  const rec = await db.put('fasts', { start, end: null, goalHours, note: '' });
   toast(`Fast started. Goal: ${formatTime(start + goalHours * HOUR)}, ${formatDay(start + goalHours * HOUR)}.`);
+  if (askMood) checkIn({ when: 'start', fastId: rec.id });
 }
 
 function startEarlier(goalHours) {
@@ -197,6 +215,7 @@ async function endFast(f) {
   toast(p.reached ? `Nice! ${formatHM(p.elapsed)} fasted.` : `Fast ended at ${formatHM(p.elapsed)}.`, {
     action: 'Undo', onAction: () => db.put('fasts', f),
   });
+  if (askMood) checkIn({ when: 'end', fastId: f.id });
 }
 
 /**

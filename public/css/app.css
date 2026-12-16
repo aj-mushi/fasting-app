@@ -643,3 +643,33 @@ button { cursor: pointer; }
 .ptr.settling, .view.ptr-settling { transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Personal line under the Fast greeting ---------- */
+.topbar .titles { min-width: 0; flex: 1; }
+.topbar .subtitle { margin: 2px 0 0; font-size: 14px; line-height: 1.3; color: var(--muted); }
+.topbar .subtitle[hidden] { display: none; }
+
+/* ---------- Mood and energy ---------- */
+.mood-picker { display: grid; gap: 14px; }
+.mood-q { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.mood-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.mood-btn {
+  border: 2px solid transparent; background: var(--card-2); border-radius: 14px; padding: 8px 0;
+  display: grid; place-items: center; transition: transform 0.12s, border-color 0.12s, background 0.12s;
+}
+.mood-btn:active { transform: scale(0.94); }
+.mood-btn.on { border-color: var(--accent); background: rgba(var(--heat), 0.16); }
+.mood-emoji { font-size: 26px; line-height: 1.1; }
+.mood-emoji.small { font-size: 16px; }
+.mood-week { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; gap: 4px; }
+.mood-day { display: grid; gap: 2px; justify-items: center; }
+.mood-day .mood-emoji { font-size: 22px; }
+.mood-day .mood-emoji.small { font-size: 15px; }
+.mood-pair { font-size: 22px; letter-spacing: 2px; min-width: 56px; }
+.log-seg a { gap: 4px; font-size: 14px; }
+.mline { fill: none; stroke: var(--food); stroke-width: 2.5; stroke-linejoin: round; }
+.mpt { fill: var(--food); }
+.eline { fill: none; stroke: var(--warn); stroke-width: 2.5; stroke-linejoin: round; stroke-dasharray: 5 4; }
+.ept { fill: var(--warn); }
+.key.mood { background: var(--food); height: 3px; }
+.key.energy { background: none; border-top: 3px dashed var(--warn); height: 0; }

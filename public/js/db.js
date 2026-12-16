@@ -7,6 +7,7 @@
 //   water    { id, at, ml }
 //   meals    { id, at, kcal, name, items[{ name, kcal, portion?, protein?, carbs?, fat? }],
 //              protein, carbs, fat, photo? (small JPEG data URL), source: photo|manual|repeat, confidence? }
+//   moods    { id, at, mood 1-5|null, energy 1-5|null, when: start|end|anytime, fastId? }  (see js/lib/mood.js)
 //   settings { key, value, updatedAt }
 //   deletions { key: 'store:id', store, id, updatedAt }  (so deletes reach the cloud backup)
 //
@@ -15,21 +16,22 @@
 // To add a store later, bump VERSION and add it to STORES; existing data is kept.
 
 const DB_NAME = 'fasting-app';
-const VERSION = 2;
+const VERSION = 3;
 const STORES = {
   fasts: { keyPath: 'id', indexes: ['start'] },
   weights: { keyPath: 'id', indexes: ['at'] },
   water: { keyPath: 'id', indexes: ['at'] },
   meals: { keyPath: 'id', indexes: ['at'] },
+  moods: { keyPath: 'id', indexes: ['at'] },
   settings: { keyPath: 'key', indexes: [] },
   deletions: { keyPath: 'key', indexes: [] },
 };
-export const DATA_STORES = ['fasts', 'weights', 'water', 'meals'];
+export const DATA_STORES = ['fasts', 'weights', 'water', 'meals', 'moods'];
 /** Settings that follow you to other phones. The rest (like reminders on/off) stay per phone. */
 export const SYNCED_SETTINGS = [
   'weightUnit', 'waterUnit', 'waterGoalMl', 'fastGoalHours', 'goalWeightKg', 'calorieGoalKcal',
   'remindGoal', 'remindBeforeMin', 'dailyStartTime', 'challenge', 'profilePhoto',
-  'stepsGoal', 'distanceGoalM', 'activeKcalGoal', 'exerciseGoalMin',
+  'stepsGoal', 'distanceGoalM', 'activeKcalGoal', 'exerciseGoalMin', 'moodPrompt',
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS = {
   dailyStartTime: '',
   challenge: null, // { id, startedAt } of the Explore challenge in progress
   profilePhoto: '', // small square JPEG data URL, or '' to show initials
+  moodPrompt: true, // ask for a mood and energy check-in when a fast starts or ends
   // Daily activity targets (Activity tab), see js/lib/activity.js.
   stepsGoal: 10000,
   distanceGoalM: 8000,

@@ -26,6 +26,7 @@ const OLD = { food: 'food', water: 'water', weight: 'weight' };
 
 const view = document.getElementById('view');
 const heading = document.getElementById('title');
+const subheading = document.getElementById('subtitle');
 const nav = document.getElementById('tabs');
 let cleanup;
 let placeActive = () => {};
@@ -54,6 +55,8 @@ async function show() {
   // A screen can set its own heading (the Fast screen greets you); the tab keeps its short title.
   heading.textContent = mod.heading?.() ?? mod.title;
   heading.classList.toggle('greet', Boolean(mod.heading));
+  subheading.textContent = mod.subheading?.() ?? '';
+  subheading.hidden = !subheading.textContent;
   for (const a of document.querySelectorAll('[data-route]')) a.classList.toggle('on', a.dataset.route === name);
   updateYouButton();
   placeActive();
