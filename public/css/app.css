@@ -923,3 +923,8 @@ button.prefs-card { width: 100%; text-align: left; color: inherit; font: inherit
 .g-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 16px; }
 .empty-card { align-items: center; text-align: center; padding: 26px 18px; margin-top: 14px; }
 .empty-ico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: rgba(var(--heat), 0.14); color: var(--accent); }
+
+/* ---------- Share your day (Analytics) ---------- */
+.share-day-btn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: inherit; font: inherit; border: 0; margin-bottom: 14px; }
+.share-ico { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(var(--heat), 0.16); color: var(--accent); }
+.share-preview { display: block; width: min(100%, 300px); aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); background: var(--card-2); }

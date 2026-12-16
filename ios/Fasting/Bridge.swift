@@ -37,6 +37,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "theme":
             Appearance.set(body["value"] as? String)
             return (["ok": true], nil)
+        case "shareImage":
+            return (await ShareSheet.present(body), nil)
         default:
             return (nil, "Unknown message \(type)")
         }

@@ -8,6 +8,7 @@
 //   { type: 'haptic' }                                                       selection tick (dock glide)
 //   { type: 'biometrics', action: 'status' | 'unlock', reason }              Face ID for the app lock (js/lock.js)
 //   { type: 'appLock', on }                                                  hide the app switcher preview
+//   { type: 'shareImage', png } -> { ok, shared }                            iOS share sheet for Share your day
 // Native -> web: a 'native-action' event on window with the same action objects.
 import * as db from './db.js';
 import { activeFast, completedFasts } from './lib/stats.js';
