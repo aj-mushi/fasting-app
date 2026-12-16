@@ -58,10 +58,15 @@ export async function render(root) {
       const now = Date.now();
       const p = fastProgress(current, now);
       r.set(p.progress);
+      r.over(p.goalMs ? p.elapsed / p.goalMs : 0);
       r.ticks(MILESTONES.map((m) => m.hours / current.goalHours), p.elapsed / p.goalMs);
       r.el.classList.toggle('reached', p.reached);
-      label.textContent = p.reached ? 'Goal reached' : 'Fasting';
+      // From twice the goal the ring starts a third lap, so the label says how many goals you've done.
+      const goalsDone = p.goalMs ? Math.floor(p.elapsed / p.goalMs) : 0;
+      label.textContent = !p.reached ? 'Fasting' : goalsDone >= 2 ? `Goal reached · ${goalsDone}×` : 'Goal reached';
       big.textContent = formatClock(p.elapsed);
+      // 100 hours and up adds a third hour digit, so the clock steps down a size to stay inside the ring.
+      big.classList.toggle('long', big.textContent.length > 8);
       sub.textContent = p.reached ? `+${formatHM(p.over)} past goal` : `${formatHM(p.remaining)} to go`;
       startedTime.textContent = formatTime(current.start);
       startedDay.textContent = formatDay(current.start);

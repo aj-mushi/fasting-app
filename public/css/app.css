@@ -35,6 +35,7 @@
   --food: #b98bff;
   --steps: #ff6b81;      /* coral, so steps never look like the teal fasting ring */
   --eat: #ffb347;         /* eating window */
+  --lap: #7c7cff;         /* fast ring laps past the goal */
   --tabs-bg: rgba(10, 20, 22, var(--dock-alpha));
   --heat: 20, 184, 166;   /* accent as r, g, b for the heatmap shades */
   --shadow: none;
@@ -65,6 +66,7 @@
   --food: #8b5cf6;
   --steps: #e8475f;
   --eat: #e8891a;
+  --lap: #4f46e5;
   --tabs-bg: rgba(243, 247, 246, var(--dock-alpha));
   --heat: 13, 148, 136;
   --shadow: 0 1px 2px rgba(15, 36, 34, 0.06), 0 1px 8px rgba(15, 36, 34, 0.04);
@@ -88,6 +90,7 @@
     --food: #8b5cf6;
     --steps: #e8475f;
     --eat: #e8891a;
+  --lap: #4f46e5;
     --tabs-bg: rgba(243, 247, 246, var(--dock-alpha));
     --heat: 13, 148, 136;
     --shadow: 0 1px 2px rgba(15, 36, 34, 0.06), 0 1px 8px rgba(15, 36, 34, 0.04);
@@ -170,6 +173,7 @@ button { cursor: pointer; }
 .ring-label { color: var(--muted); font-size: 15px; font-weight: 600; }
 .ring-big { font-family: Manrope, 'Open Sans', system-ui, sans-serif; font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .ring.fasting + .ring-center .ring-big, .ring.eating + .ring-center .ring-big { font-size: 54px; line-height: 1.1; }
+.ring.fasting + .ring-center .ring-big.long { font-size: 44px; }
 .ring-sub { color: var(--muted); font-size: 14px; }
 
 .fast-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -418,6 +422,8 @@ button { cursor: pointer; }
 /* ---------- Fast screen ---------- */
 .ring.eating .ring-bar { stroke: var(--eat); }
 .ring.reached .ring-bar { filter: drop-shadow(0 0 8px rgba(60, 207, 145, 0.55)); }
+.ring-lap { fill: none; stroke: var(--lap); stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+.ring-lap-tip { fill: rgba(0, 0, 0, 0.35); filter: blur(3px); }
 .ring-tick { fill: var(--bg); stroke: var(--muted); stroke-width: 1.5; }
 .ring-tick.passed { fill: var(--on-accent); stroke: var(--on-accent); }
 .milestone { margin: -6px 0 0; min-height: 1.4em; }

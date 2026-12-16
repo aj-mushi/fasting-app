@@ -44,7 +44,26 @@ export function ring({ size = 240, stroke = 16, className = '' } = {}) {
     svg('circle', { class: 'ring-track', cx: size / 2, cy: size / 2, r, 'stroke-width': stroke }),
     bar);
   const tickLayer = svg('g', { class: 'ring-ticks' });
-  el.append(tickLayer);
+  // Past 100%, a second lap draws over the first in a darker shade, with a shadowed round tip
+  // so you can see where it ends (like a watch activity ring). Laps beyond that keep going round.
+  const lap = svg('circle', {
+    class: 'ring-lap', cx: size / 2, cy: size / 2, r,
+    'stroke-width': stroke, 'stroke-dasharray': c, 'stroke-dashoffset': c,
+    transform: `rotate(-90 ${size / 2} ${size / 2})`,
+  });
+  const tip = svg('circle', { class: 'ring-lap-tip', r: stroke / 2, cx: size / 2, cy: stroke / 2 });
+  // The tip's shadow sits under the lap, so only the part ahead of the tip shows.
+  const lapLayer = svg('g', { class: 'ring-laps', style: 'display:none' }, tip, lap);
+  el.append(lapLayer, tickLayer);
+  const over = (f) => {
+    if (!(f > 1)) { lapLayer.style.display = 'none'; return; }
+    const part = (f - 1) % 1 || 1;
+    lapLayer.style.display = '';
+    lap.setAttribute('stroke-dashoffset', c * (1 - part));
+    const a = (part * 360 - 90) * (Math.PI / 180);
+    tip.setAttribute('cx', size / 2 + r * Math.cos(a));
+    tip.setAttribute('cy', size / 2 + r * Math.sin(a));
+  };
   /** Small marks on the ring at the given fractions; those at or below `passed` are filled. */
   const ticks = (fracs, passed = 0) => tickLayer.replaceChildren(...fracs.filter((f) => f > 0 && f < 1).map((f) => {
     const a = (f * 360 - 90) * (Math.PI / 180);
@@ -53,7 +72,7 @@ export function ring({ size = 240, stroke = 16, className = '' } = {}) {
       cx: size / 2 + r * Math.cos(a), cy: size / 2 + r * Math.sin(a), r: stroke * 0.22,
     });
   }));
-  return { el, set: (f) => bar.setAttribute('stroke-dashoffset', c * (1 - Math.max(0, Math.min(1, f)))), ticks };
+  return { el, set: (f) => bar.setAttribute('stroke-dashoffset', c * (1 - Math.max(0, Math.min(1, f)))), ticks, over };
 }
 
 /**
