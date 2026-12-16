@@ -419,6 +419,8 @@ button { cursor: pointer; }
 /* ---------- Fast screen ---------- */
 .ring.eating .ring-bar { stroke: var(--eat); }
 .ring.reached .ring-bar { filter: drop-shadow(0 0 8px rgba(60, 207, 145, 0.55)); }
+.ring-lap { fill: none; stroke: color-mix(in srgb, var(--ok) 72%, #000); stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+.ring-lap-tip { fill: rgba(0, 0, 0, 0.35); filter: blur(3px); }
 .ring-tick { fill: var(--bg); stroke: var(--muted); stroke-width: 1.5; }
 .ring-tick.passed { fill: var(--on-accent); stroke: var(--on-accent); }
 .milestone { margin: -6px 0 0; min-height: 1.4em; }
