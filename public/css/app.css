@@ -626,3 +626,20 @@ button { cursor: pointer; }
 .scrub-area .abar { transition: opacity 0.12s, transform 0.12s; transform-box: fill-box; transform-origin: bottom; }
 .scrub-area .abar.sel { opacity: 1; }
 .scrub-area.scrubbing .abar.sel { transform: scaleX(1.12); }
+
+/* ---------- Pull to refresh (js/refresh.js) ---------- */
+.ptr {
+  position: fixed; left: 50%; top: 0; z-index: 4; width: 36px; height: 36px; margin-top: 4px;
+  display: grid; place-items: center; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -44px);
+}
+.ptr svg { width: 22px; height: 22px; fill: none; stroke-width: 2.6; stroke-linecap: round; }
+.ptr-track { stroke: var(--line); }
+.ptr-arc { stroke: var(--accent); transform: rotate(-90deg); transform-origin: center; transition: stroke-dasharray 0.15s; }
+.ptr.armed .ptr-arc { stroke: var(--accent-2); }
+.ptr.spinning .ptr-arc { stroke: var(--accent); }
+.ptr.spinning svg { animation: ptr-spin 0.8s linear infinite; }
+.ptr.settling, .view.ptr-settling { transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
