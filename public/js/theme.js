@@ -46,9 +46,9 @@
   apply();
 })();
 
-// TEMPORARY, preview only: ?lap=gold|indigo|fuchsia|darkgreen tries a colour for the past-goal lap. Remove before merge.
+// TEMPORARY, preview only: ?lap=gold|indigo|fuchsia|darkgreen|red tries a colour for the past-goal lap. Remove before merge.
 {
-  const LAPS = { gold: ['#f5c400', '#d9a400'], indigo: ['#7c7cff', '#4f46e5'], fuchsia: ['#e879f9', '#c026d3'], darkgreen: ['#2a9567', '#0f704a'] };
+  const LAPS = { gold: ['#f5c400', '#d9a400'], indigo: ['#7c7cff', '#4f46e5'], fuchsia: ['#e879f9', '#c026d3'], darkgreen: ['#2a9567', '#0f704a'], red: ['#ff4757', '#e11d2e'] };
   const pick = new URLSearchParams(location.search).get('lap');
   if (pick) sessionStorage.setItem('lap', pick);
   const lap = LAPS[sessionStorage.getItem('lap')];
