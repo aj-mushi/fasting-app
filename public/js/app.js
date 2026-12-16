@@ -8,6 +8,7 @@ import * as log from './views/log.js';
 import * as explore from './views/explore.js';
 import * as analytics from './views/analytics.js';
 import * as settings from './views/settings.js';
+import * as targets from './views/targets.js';
 import { scheduleSync, syncReminders } from './server.js';
 import { scheduleCloudSync } from './sync.js';
 import * as native from './native.js';
@@ -20,7 +21,7 @@ import * as appLock from './lock.js';
 // To add a screen: write a view module exporting `title` and `render(root)`,
 // then add it here and give it an icon in icons.js. TABS are the bottom bar, in order;
 // Settings opens from the gear at the top right instead.
-const ROUTES = { fast, activity, log, explore, analytics, settings };
+const ROUTES = { fast, activity, log, explore, analytics, settings, targets };
 const TABS = ['fast', 'activity', 'log', 'explore', 'analytics'];
 // Old addresses (and notifications that link to them) open the matching part of Log.
 const OLD = { food: 'food', water: 'water', weight: 'weight' };

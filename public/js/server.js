@@ -165,3 +165,14 @@ export function scheduleSync(delay = 800) {
     console.warn('Reminder sync failed:', err);
   }), delay);
 }
+
+// ---------- Food search, barcodes and spoken meals ----------
+
+/** Words -> { isFood, name, items, kcal, confidence, notes }, like a photo estimate. */
+export const describeMeal = (text) => api('describe', { method: 'POST', body: { text } });
+
+/** Packaged foods from Open Food Facts -> { items }. */
+export const searchProducts = (q) => api(`food/search?q=${encodeURIComponent(q)}`);
+
+/** One product by barcode -> { found, item }. */
+export const lookupBarcode = (code) => api(`food/barcode?code=${encodeURIComponent(code)}`);

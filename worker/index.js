@@ -2,6 +2,9 @@
 //
 //   GET    /api/status            which features are set up (also checks the access code)
 //   POST   /api/estimate          { image (base64 JPEG), note? } -> calorie estimate
+//   POST   /api/describe          { text } -> the same shape as /api/estimate, from words ("two eggs and toast")
+//   GET    /api/food/search?q=    packaged foods from Open Food Facts -> { items }
+//   GET    /api/food/barcode?code= one product by barcode -> { found, item }
 //   POST   /api/insights          { kind: 'summary'|'chart', chart?, help?, facts } -> { headline, points, tip }
 //   PUT    /api/reminders         { deviceId, subscription, jobs: [{ at, title, body, tag, url }] }
 //   DELETE /api/reminders         { deviceId }
@@ -18,7 +21,8 @@
 // an ANTHROPIC_API_KEY secret switches it to Claude (see ai.js).
 // Optional: AI_PROVIDER, WORKERS_AI_MODEL, WORKERS_AI_VISION_MODEL, CLAUDE_MODEL, VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (made and kept in KV if not set), VAPID_SUBJECT.
 
-import { estimateMeal } from './estimate.js';
+import { estimateMeal, describeMeal } from './estimate.js';
+import { searchProducts, lookupBarcode, validCode } from './foodfacts.js';
 import { insight, validRequest } from './insights.js';
 import { aiProvider, aiError } from './ai.js';
 import { sendPush, generateVapidKeys } from './webpush.js';
@@ -65,7 +69,7 @@ async function writeIndex(env, ids) {
   await env.REMINDERS.put('index', JSON.stringify([...new Set(ids)]));
 }
 
-async function handleApi(request, env, url) {
+async function handleApi(request, env, url, ctx) {
   if (!env.APP_TOKEN) return json({ error: 'The server is missing its APP_TOKEN secret.' }, 503);
   const route = `${request.method} ${url.pathname}`;
   const token = bearer(request);
@@ -129,8 +133,32 @@ async function handleApi(request, env, url) {
     });
   }
 
+  if (route === 'GET /api/food/search' || route === 'GET /api/food/barcode') {
+    try {
+      if (route === 'GET /api/food/search') return json(await searchProducts(url.searchParams.get('q'), ctx));
+      const code = url.searchParams.get('code');
+      if (!validCode(code)) return json({ error: 'That barcode doesn’t look right.' }, 400);
+      return json(await lookupBarcode(code, ctx));
+    } catch (err) {
+      console.error('food lookup failed', err);
+      return json({ error: err.message || 'Food lookup failed.' }, 502);
+    }
+  }
+
   const body = await request.json().catch(() => null);
   if (!body) return json({ error: 'Expected a JSON body.' }, 400);
+
+  if (route === 'POST /api/describe') {
+    if (!aiProvider(env)) return json({ error: 'AI is not set up on the server yet.' }, 503);
+    const text = String(body.text ?? '').trim();
+    if (!text) return json({ error: 'Say or type what you ate first.' }, 400);
+    try {
+      return json(await describeMeal(env, { text }));
+    } catch (err) {
+      console.error('describe failed', err);
+      return json({ error: aiError(err, 'Estimate failed.') }, 502);
+    }
+  }
 
   if (route === 'POST /api/estimate') {
     if (!aiProvider(env)) return json({ error: 'Photo estimates are not set up on the server yet.' }, 503);
@@ -223,9 +251,9 @@ async function runReminders(env, scheduledTime) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/')) return handleApi(request, env, url);
+    if (url.pathname.startsWith('/api/')) return handleApi(request, env, url, ctx);
     return env.ASSETS.fetch(request);
   },
   async scheduled(event, env, ctx) {

@@ -88,6 +88,27 @@ export const FOODS = [
   F('honey', 'Honey', '1 tablespoon', 64, 0, 17, 0, ['asali']),
 ];
 
+// Fiber (g), sugar (g) and sodium (mg) for one portion, rough averages like the rest of the list.
+// Sodium assumes usual home salting; sugar counts what the food holds, including added sugar.
+const MICROS = {
+  ugali: [4, 1, 10], chapati: [2, 1, 250], pilau: [2, 2, 550], wali: [1, 0, 5], 'wali-nazi': [1, 1, 250],
+  biryani: [2, 3, 600], maharage: [12, 3, 450], 'maharage-nazi': [11, 3, 450], githeri: [10, 3, 400],
+  ndengu: [13, 4, 400], dengu: [16, 4, 400], mchicha: [3, 1, 250], sukuma: [3, 1, 250], cabbage: [3, 4, 250],
+  kachumbari: [1, 3, 150], 'nyama-choma': [0, 0, 450], mshikaki: [0, 1, 300], 'beef-stew': [2, 4, 600],
+  'goat-stew': [1, 3, 550], 'chicken-stew': [2, 4, 600], 'chicken-breast': [0, 0, 400], 'fried-fish': [0, 0, 450],
+  'grilled-fish': [0, 0, 400], 'fish-curry': [1, 3, 600], dagaa: [0, 0, 500], matoke: [3, 8, 400],
+  cassava: [2, 2, 20], 'sweet-potato': [4, 9, 70], potato: [3, 2, 10], chips: [4, 0, 300], 'chips-mayai': [4, 1, 550],
+  mandazi: [1, 6, 150], vitumbua: [1, 5, 40], kaimati: [1, 12, 80], samosa: [2, 1, 300], rolex: [2, 3, 650],
+  uji: [2, 14, 20], oats: [4, 1, 115], spaghetti: [3, 1, 5], 'egg-boiled': [0, 1, 62], 'egg-fried': [0, 0, 95],
+  omelette: [0, 1, 320], 'bread-white': [1, 2, 140], 'bread-brown': [2, 2, 140], milk: [0, 12, 105],
+  yoghurt: [0, 11, 115], cheese: [0, 0, 180], 'peanut-butter': [1, 1, 75], chai: [0, 12, 30], 'tea-black': [0, 0, 5],
+  'coffee-black': [0, 0, 5], 'coffee-milk': [0, 3, 25], juice: [0, 23, 10], soda: [0, 35, 40], banana: [3, 14, 1],
+  mango: [3, 23, 2], pineapple: [2, 16, 2], watermelon: [1, 10, 2], orange: [3, 12, 0], apple: [4, 19, 2],
+  avocado: [7, 1, 7], dates: [5, 48, 1], peanuts: [2, 1, 5], salad: [2, 2, 30], pizza: [2, 4, 640],
+  burger: [2, 8, 900], oil: [0, 0, 0], sugar: [0, 4, 0], honey: [0, 17, 1],
+};
+for (const f of FOODS) [f.fiber, f.sugar, f.sodium] = MICROS[f.id] ?? [0, 0, 0];
+
 const fold = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').trim();
 
 /** Foods whose name or alias matches `query`, best first. Every word typed must start a word in the name. */
@@ -123,8 +144,12 @@ export function itemFromFood(food, qty = 1) {
     protein: round1(food.protein * qty),
     carbs: round1(food.carbs * qty),
     fat: round1(food.fat * qty),
+    fiber: round1(food.fiber * qty),
+    sugar: round1(food.sugar * qty),
+    sodium: Math.round(food.sodium * qty),
     portion: `${qty === 1 ? '' : `${qty} × `}${food.portion}`,
     ref: food.id,
     qty,
+    source: 'builtin',
   };
 }

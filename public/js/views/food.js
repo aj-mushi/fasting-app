@@ -1,8 +1,11 @@
 import * as db from '../db.js';
 import { h, ring, sheet, field, toast, confirmSheet, icon } from '../ui.js';
 import { lastNDays, activeFast } from '../lib/stats.js';
-import { sumKcal, macros, mealsOn, recentMeals, fitSize, MEAL_TYPES, mealTypeAt } from '../lib/food.js';
-import { searchFoods, foodById, itemFromFood } from '../lib/foods.js';
+import { sumKcal, macros, mealsOn, recentMeals, fitSize, MEAL_TYPES, mealTypeAt, mealItems, hasMicros, toSaved, savedMatch } from '../lib/food.js';
+import { targetsFrom } from '../lib/nutrition.js';
+import { iconSvg } from '../icons.js';
+import { foodSearch, editItem, stepQty, scanBarcode, sayMeal, sourceTag, mini } from './food-add.js';
+import { macroBar, macroLegend } from './targets.js';
 import { formatTime, formatWhen, toLocalInput, fromLocalInput } from '../lib/time.js';
 import { serverStatus, estimateMeal } from '../server.js';
 import { viaHealth } from '../lib/health.js';
@@ -13,10 +16,12 @@ const fmt = (n) => Math.round(n).toLocaleString();
 
 export async function render(root) {
   const [meals, settings] = await Promise.all([db.all('meals'), db.getSettings()]);
-  const goal = settings.calorieGoalKcal;
+  const t = targetsFrom(settings);
+  const goal = t.kcal;
   const todays = mealsOn(meals, Date.now());
   const total = sumKcal(todays);
-  const m = macros(todays.flatMap((x) => x.items?.length ? x.items : [x]));
+  const m = macros(todays.flatMap(mealItems));
+  const saved = settings.savedMeals ?? [];
 
   const r = ring({ size: 220, stroke: 16, className: `food ${total > goal ? 'over' : ''}` });
   r.set(total / goal);
@@ -30,6 +35,7 @@ export async function render(root) {
   const week = lastNDays(meals, 'kcal', 7);
   const maxDay = Math.max(goal, ...week.map((d) => d.total));
   const recent = recentMeals(meals);
+  const act = (name, label, onclick) => h('button', { type: 'button', 'aria-label': label, onclick }, icon(name), h('span', {}, label));
 
   // Optional parts are null; filter them out because append() would print "null".
   root.append(...[
@@ -39,17 +45,27 @@ export async function render(root) {
           h('div', { class: 'ring-label' }, 'Today'),
           h('div', { class: 'ring-big' }, fmt(total)),
           h('div', { class: 'ring-sub' }, total > goal ? `${fmt(total - goal)} kcal over` : `of ${fmt(goal)} kcal`)))),
-    (m.protein || m.carbs || m.fat) ? h('div', { class: 'stats-row' },
-      stat('Protein', `${fmt(m.protein)} g`), stat('Carbs', `${fmt(m.carbs)} g`), stat('Fat', `${fmt(m.fat)} g`)) : null,
-    h('div', { class: 'log-actions' },
-      h('button', { class: 'round-btn primary', 'aria-label': 'Snap a meal', title: 'Snap a meal', onclick: () => cameraInput.click() }, icon('camera')),
-      h('button', { class: 'round-btn primary', 'aria-label': 'Upload a meal photo', title: 'Upload a meal photo', onclick: () => uploadInput.click() }, icon('gallery')),
-      h('button', { class: 'round-btn primary', 'aria-label': 'Add food by hand', title: 'Add food by hand', onclick: () => openEditor({ source: 'manual' }) }, icon('pencil'))),
+    caloriesMacrosCard(total, m, t, todays.flatMap(mealItems)),
+    h('div', { class: 'action-bar' },
+      act('camera', 'Snap', () => cameraInput.click()),
+      act('gallery', 'Upload', () => uploadInput.click()),
+      act('scan', 'Scan', async () => { const it = await scanBarcode(); if (it) openEditor({ source: 'barcode', items: [it] }); }),
+      act('mic', 'Say it', async () => { const est = await sayMeal(); if (est) openEditor({ source: 'voice', estimate: est }); }),
+      act('search', 'Search', () => openEditor({ source: 'manual', focusSearch: true }))),
     cameraInput, uploadInput,
-    recent.length ? h('div', { class: 'stack tight' },
-      h('span', { class: 'muted small' }, 'Log again'),
+    saved.length ? h('div', { class: 'sec-head' }, h('span', { class: 't' }, icon('bookmark'), 'Saved'),
+      h('button', { class: 'link small', onclick: () => manageSaved(saved) }, 'Edit')) : null,
+    saved.length ? h('div', { class: 'saved-row' }, saved.map((x) =>
+      h('button', { class: 'saved-chip', onclick: () => logSaved(x) },
+        h('span', { class: 't' }, icon('plate')), h('span', {}, h('strong', {}, x.name), h('small', {}, `${fmt(x.kcal)} kcal`))))) : null,
+    !saved.length && recent.length ? h('div', { class: 'stack tight' },
+      h('span', { class: 'muted small' }, 'Log again · tap the bookmark on a meal to keep it in Saved'),
       h('div', { class: 'chips left' }, recent.map((x) =>
         h('button', { class: 'chip', onclick: () => relog(x) }, `${x.name} · ${fmt(x.kcal)}`)))) : null,
+    h('h3', { class: 'section-title' }, 'Today'),
+    todays.length
+      ? h('div', { class: 'list' }, todays.map((x) => mealRow(x, saved)))
+      : h('p', { class: 'empty' }, 'Snap, scan, say or search what you ate, and the calories and macros fill in for you.'),
     h('div', { class: 'card' },
       h('div', { class: 'chart-head' }, h('span', { class: 'muted small' }, 'Last 7 days'), h('span', { class: 'muted small' }, `Goal ${fmt(goal)} kcal`)),
       h('div', { class: 'bars' }, week.map((d) =>
@@ -57,18 +73,76 @@ export async function render(root) {
           h('div', { class: 'bar-track' },
             h('div', { class: `bar food ${d.total > goal ? 'over' : ''}`, style: `height:${(d.total / maxDay) * 100}%` })),
           h('span', { class: 'muted tiny' }, new Date(d.ts).toLocaleDateString([], { weekday: 'narrow' })))))),
-    h('h3', { class: 'section-title' }, 'Today'),
-    todays.length
-      ? h('ul', { class: 'list' }, todays.map((x) =>
-          h('li', { class: 'row', onclick: () => openEditor({ meal: x }) },
-            x.photo ? h('img', { class: 'thumb', src: x.photo, alt: '' }) : h('span', { class: 'thumb none' }, icon('plate')),
-            h('div', { class: 'grow' }, h('strong', {}, x.name), h('div', { class: 'muted small' }, formatTime(x.at) + viaHealth(x))),
-            h('strong', {}, `${fmt(x.kcal)}`), h('span', { class: 'muted small' }, 'kcal'))))
-      : h('p', { class: 'empty' }, 'Snap or upload a photo of your meal to get a calorie estimate, or add one by hand.'),
   ].filter(Boolean));
 }
 
-const stat = (k, v) => h('div', { class: 'stat' }, h('strong', {}, v), h('span', {}, k));
+/** Today against the targets: calories, protein, carbs, fat, then fiber, sugar and sodium. */
+function caloriesMacrosCard(total, m, t, items) {
+  const left = t.kcal - total;
+  const macro = (k, label) => h('div', { class: 'm' },
+    h('div', { class: 'track-bar' }, h('b', { class: `m-${k}`, style: `width:${Math.min(100, (m[k] / t[k]) * 100 || 0)}%` })),
+    h('strong', { class: m[k] > t[k] * 1.1 ? 'over' : '' }, `${fmt(m[k])} / ${fmt(t[k])} g`), h('span', {}, label));
+  const micro = (k, label, unit, max) => h('span', { class: max && m[k] > t[k] ? 'over' : '' }, `${label} `, h('b', {}, unit === 'mg' ? (m[k] / 1000).toFixed(1) : fmt(m[k])), `/${unit === 'mg' ? (t[k] / 1000).toFixed(1) : fmt(t[k])} g`);
+  return h('a', { class: 'card cm-card plain', href: '#/targets' },
+    h('div', { class: 'cm-head' }, h('span', { class: 'cm-ico' }, icon('flame')),
+      h('div', { class: 'grow' }, h('strong', {}, 'Calories & Macros'),
+        h('div', { class: 'muted small' }, `${fmt(total)} of ${fmt(t.kcal)} kcal · ${left >= 0 ? `${fmt(left)} left` : `${fmt(-left)} over`}`)),
+      icon('forward', 'chev')),
+    h('div', { class: 'macro3' }, macro('protein', 'Protein'), macro('carbs', 'Carbs'), macro('fat', 'Fat')),
+    hasMicros(items) || !items.length
+      ? h('div', { class: 'micro-line' }, micro('fiber', 'Fiber', 'g'), micro('sugar', 'Sugar', 'g', true), micro('sodium', 'Sodium', 'mg', true))
+      : h('div', { class: 'micro-line' }, h('span', {}, 'Fiber, sugar and sodium show for foods that list them.')));
+}
+
+function mealRow(x, saved) {
+  const items = mealItems(x);
+  const isSaved = Boolean(savedMatch(saved, x));
+  const toggle = h('button', { type: 'button', class: `save-ic ${isSaved ? 'on' : ''}`, 'aria-label': isSaved ? 'Remove from Saved' : 'Keep in Saved',
+    onclick: (e) => { e.stopPropagation(); toggleSaved(x); } }, h('span', { class: 'ico', html: iconSvg(isSaved ? 'bookmarked' : 'bookmark') }));
+  return h('div', { class: 'meal', onclick: () => openEditor({ meal: x }) },
+    h('div', { class: 'meal-top' },
+      x.photo ? h('img', { class: 'thumb', src: x.photo, alt: '' }) : h('span', { class: 'thumb none' }, icon('plate')),
+      h('div', { class: 'grow' }, h('strong', {}, x.name),
+        h('div', { class: 'muted small' }, `${formatTime(x.at)}${viaHealth(x)}`, (x.protein || x.carbs || x.fat) ? ' · ' : '', (x.protein || x.carbs || x.fat) ? mini(x) : '')),
+      toggle, h('strong', {}, fmt(x.kcal))),
+    items.length > 1 || (items[0] && items[0] !== x && items[0].name !== x.name)
+      ? h('div', { class: 'items' }, items.slice(0, 6).map((it) => h('span', {}, `${it.name}${Number(it.qty) > 1 ? ` ×${fmtQty(Number(it.qty))}` : ''}`)))
+      : null);
+}
+
+async function toggleSaved(meal) {
+  const s = await db.getSettings();
+  const list = s.savedMeals ?? [];
+  const found = savedMatch(list, meal);
+  if (found) {
+    await db.setSetting('savedMeals', list.filter((x) => x !== found));
+    toast(`Removed ${found.name} from Saved.`);
+    return;
+  }
+  const rec = toSaved(meal, db.newId());
+  await db.setSetting('savedMeals', [rec, ...list].slice(0, 30));
+  if (!meal.savedId) await db.put('meals', { ...meal, savedId: rec.id });
+  toast(`Saved ${rec.name}. Tap it under Saved to log it again.`);
+}
+
+async function logSaved(x) {
+  const items = x.items.map(({ per, ...it }) => it);
+  const at = Date.now();
+  const rec = await db.put('meals', { at, name: mealTypeAt(at), kcal: sumKcal(items), items, ...macros(items), source: 'saved', savedId: x.id });
+  toast(`Logged ${x.name}.`, { action: 'Undo', onAction: () => db.remove('meals', rec.id) });
+  afterLog(rec, { quiet: true });
+}
+
+function manageSaved(list) {
+  const body = h('div', { class: 'list flat' });
+  let items = [...list];
+  const draw = () => body.replaceChildren(...items.map((x) =>
+    h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, x.name), h('div', { class: 'muted small' }, `${fmt(x.kcal)} kcal · ${x.items.length} ${x.items.length === 1 ? 'food' : 'foods'}`)),
+      h('button', { class: 'icon-btn', 'aria-label': `Remove ${x.name}`, onclick: () => { items = items.filter((y) => y !== x); draw(); } }, '✕'))));
+  draw();
+  sheet('Saved meals', body, [{ label: 'Cancel' }, { label: 'Done', kind: 'primary', onClick: () => db.setSetting('savedMeals', items) }]);
+}
+
 
 // ---------- Photos ----------
 
@@ -137,80 +211,22 @@ async function photoFlow(file) {
 const STEP = 0.5;
 const fmtQty = (q) => (q % 1 ? q.toFixed(1) : String(q));
 
-/** One editable item: food name with suggestions from the built-in list, calories, and portions when it came from the list. */
-function itemRow(it, i, { refresh, remove }) {
-  const nameIn = h('input', { type: 'text', value: it.name, placeholder: 'Food', 'aria-label': 'Food', autocomplete: 'off' });
-  const kcalIn = h('input', { type: 'number', inputmode: 'numeric', min: 0, value: it.kcal === '' ? '' : String(it.kcal), placeholder: 'kcal', 'aria-label': 'Calories' });
-  const meta = h('div', { class: 'item-meta' });
-  const hints = h('div', { class: 'food-hints', role: 'listbox' });
-
-  const forgetFood = () => { for (const k of ['ref', 'qty', 'portion', 'protein', 'carbs', 'fat']) delete it[k]; };
-  const drawMeta = () => {
-    const food = it.ref && foodById(it.ref);
-    if (food) {
-      const step = (d) => {
-        const qty = Math.min(10, Math.max(STEP, (it.qty ?? 1) + d));
-        Object.assign(it, itemFromFood(food, qty));
-        kcalIn.value = String(it.kcal);
-        drawMeta(); refresh();
-      };
-      meta.replaceChildren(
-        h('span', { class: 'muted tiny' }, `${food.portion} · about ${fmt(food.kcal)} kcal each`),
-        h('span', { class: 'qty' },
-          h('button', { type: 'button', class: 'qty-btn', 'aria-label': 'Fewer portions', onclick: () => step(-STEP) }, '−'),
-          h('span', { class: 'qty-n', 'aria-label': 'Portions' }, `× ${fmtQty(it.qty ?? 1)}`),
-          h('button', { type: 'button', class: 'qty-btn', 'aria-label': 'More portions', onclick: () => step(STEP) }, '+')));
-    } else {
-      meta.replaceChildren(it.portion ? h('span', { class: 'muted tiny' }, it.portion) : '');
-    }
-  };
-  const drawHints = (query) => {
-    const found = searchFoods(query);
-    hints.replaceChildren(...found.map((food) => h('button', {
-      type: 'button', class: 'food-hint', role: 'option',
-      onclick: () => {
-        Object.assign(it, itemFromFood(food, 1));
-        nameIn.value = it.name;
-        kcalIn.value = String(it.kcal);
-        hints.replaceChildren();
-        drawMeta(); refresh();
-      },
-    }, h('span', {}, h('strong', {}, food.name), h('span', { class: 'muted tiny' }, ` ${food.portion}`)), h('span', { class: 'muted small' }, `${fmt(food.kcal)} kcal`))));
-  };
-
-  nameIn.addEventListener('input', (e) => {
-    it.name = e.target.value;
-    const food = it.ref && foodById(it.ref);
-    if (food && it.name.trim().toLowerCase() !== food.name.toLowerCase()) { forgetFood(); drawMeta(); }
-    drawHints(it.name);
-  });
-  kcalIn.addEventListener('input', (e) => {
-    it.kcal = e.target.value === '' ? '' : Math.max(0, Math.round(Number(e.target.value)));
-    // Typed calories are the person's own number, so the list's portion and macros no longer apply.
-    if (it.ref) { const kcal = it.kcal; forgetFood(); it.kcal = kcal; drawMeta(); }
-    refresh();
-  });
-  drawMeta();
-
-  return h('div', { class: 'item' },
-    h('div', { class: 'item-row' }, nameIn, kcalIn,
-      remove && h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Remove', onclick: remove }, '✕')),
-    meta, hints);
-}
-
-function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.photo, estimate }) {
-  const items = (meal?.items ?? estimate?.items ?? []).map((it) => ({ ...it }));
-  if (!items.length) items.push({ name: meal?.name ?? '', kcal: meal?.kcal ?? '' });
+/**
+ * Add or edit a meal: its foods one per line with portions, a search box to add more, and the
+ * meal's total calories, macros and fiber/sugar/sodium.
+ */
+function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.photo, estimate, items: given, focusSearch = false }) {
+  const items = (meal ? mealItems(meal) : given ?? estimate?.items ?? []).map((it) => ({ ...it }));
 
   const openedAt = meal?.at ?? Date.now();
   const when = h('input', { type: 'datetime-local', value: toLocalInput(openedAt) });
   // Meal type is picked from a list; "Other" lets you type your own name.
-  const saved = meal?.name ?? '';
-  const isOther = Boolean(meal) && !MEAL_TYPES.includes(saved);
+  const savedName = meal?.name ?? '';
+  const isOther = Boolean(meal) && !MEAL_TYPES.includes(savedName);
   const mealType = h('select', { 'aria-label': 'Meal' },
     [...MEAL_TYPES, 'Other'].map((t) => h('option', { value: t }, t === 'Other' ? 'Other…' : t)));
-  mealType.value = isOther ? 'Other' : (saved || mealTypeAt(openedAt));
-  const name = h('input', { type: 'text', placeholder: 'Name this meal', value: isOther ? saved : '', hidden: !isOther });
+  mealType.value = isOther ? 'Other' : (savedName || mealTypeAt(openedAt));
+  const name = h('input', { type: 'text', placeholder: 'Name this meal', value: isOther ? savedName : '', hidden: !isOther });
   let picked = Boolean(meal);
   mealType.addEventListener('change', () => {
     picked = true;
@@ -222,26 +238,58 @@ function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.pho
     const at = fromLocalInput(when.value);
     if (!picked && Number.isFinite(at)) mealType.value = mealTypeAt(at);
   });
-  const totalEl = h('strong', {});
-  const list = h('div', { class: 'stack tight' });
 
-  const refresh = () => { totalEl.textContent = `${fmt(sumKcal(items))} kcal`; };
-  const drawItems = () => {
-    list.replaceChildren(...items.map((it, i) => itemRow(it, i, { refresh, remove: items.length > 1 && (() => { items.splice(i, 1); drawItems(); }) })));
-    refresh();
+  const list = h('div', {});
+  const totals = h('div', { class: 'card meal-total stack tight' });
+
+  const drawTotals = () => {
+    const sum = macros(items);
+    const kcal = sumKcal(items);
+    totals.replaceChildren(
+      h('div', { class: 'chart-head' }, h('strong', {}, 'Meal total'), h('strong', {}, `${fmt(kcal)} kcal`)),
+      macroBar(sum), macroLegend(sum),
+      hasMicros(items) ? h('div', { class: 'micro-line' },
+        h('span', {}, 'Fiber ', h('b', {}, fmt(sum.fiber)), ' g'), h('span', {}, 'Sugar ', h('b', {}, fmt(sum.sugar)), ' g'),
+        h('span', {}, 'Sodium ', h('b', {}, (sum.sodium / 1000).toFixed(1)), ' g')) : '');
+    totals.hidden = !items.length;
   };
-  drawItems();
+  const drawItems = () => {
+    list.replaceChildren(...(items.length ? items.map((it, i) => h('div', { class: 'irow' },
+      h('button', { type: 'button', class: 'nm', onclick: async () => {
+        const out = await editItem(it, { canRemove: true });
+        if (out === 'remove') items.splice(i, 1); else if (out) items[i] = out;
+        drawItems();
+      } }, it.name),
+      h('span', { class: 'kc' }, fmt(Number(it.kcal) || 0)),
+      h('span', { class: 'sub' }, sourceTag(it) ?? '', it.portion ? h('span', {}, it.portion.replace(/^[\d.]+ × /, '')) : '', mini(it)),
+      h('span', { class: 'qty' },
+        h('button', { type: 'button', class: 'qty-btn', 'aria-label': 'Less', onclick: () => {
+          if ((Number(it.qty) || 1) <= 0.5) { items.splice(i, 1); } else items[i] = stepQty(it, -STEP);
+          drawItems();
+        } }, '−'),
+        h('span', { class: 'qty-n' }, fmtQty(Number(it.qty) || 1)),
+        h('button', { type: 'button', class: 'qty-btn', 'aria-label': 'More', onclick: () => { items[i] = stepQty(it, STEP); drawItems(); } }, '+'))))
+      : [h('p', { class: 'muted small' }, 'Search above, scan a barcode, or add a food by hand.')]));
+    drawTotals();
+    headTitle.textContent = items.length ? `${mealType.value === 'Other' ? (name.value || 'Meal') : mealType.value} · ${fmt(sumKcal(items))} kcal` : (meal ? 'Edit meal' : 'Add meal');
+  };
+  const addItems = (more) => { items.push(...more.map((it) => ({ ...it }))); drawItems(); };
+
+  const search = foodSearch({
+    onPick: addItems,
+    onScan: async () => { const it = await scanBarcode(); if (it) addItems([it]); },
+  });
 
   const body = h('div', { class: 'stack' },
     photo && h('img', { class: 'preview', src: photo, alt: '' }),
-    estimate && h('p', { class: 'muted small' },
+    estimate?.said && h('p', { class: 'quote-said' }, `“${estimate.said}”`),
+    estimate && estimate.confidence && h('p', { class: 'muted small' },
       `Estimate confidence: ${estimate.confidence}.`, estimate.notes ? ` ${estimate.notes}` : '', ' Adjust anything that looks off.'),
+    search.el,
+    list,
+    h('button', { type: 'button', class: 'btn ghost small-btn', onclick: async () => { const it = await editItem({}); if (it) addItems([it]); } }, '+ Add a food by hand'),
+    totals,
     h('label', { class: 'field' }, h('span', {}, 'Meal'), h('div', { class: 'select-wrap' }, mealType), name),
-    h('div', { class: 'stack tight' }, h('span', { class: 'muted small' }, 'Items and calories'),
-      h('p', { class: 'muted tiny' }, 'Start typing a food to fill in its calories from the built-in list. Those values are approximate, so change them if your portion differs.'),
-      list,
-      h('button', { type: 'button', class: 'btn ghost small-btn', onclick: () => { items.push({ name: '', kcal: '' }); drawItems(); } }, '+ Add item')),
-    h('div', { class: 'total-row' }, h('span', { class: 'muted' }, 'Total'), totalEl),
     field('When', when));
 
   const actions = [];
@@ -259,11 +307,11 @@ function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.pho
   actions.push({
     label: 'Save', kind: 'primary',
     onClick: async () => {
-      const clean = items.filter((it) => it.name.trim() || Number(it.kcal) > 0)
-        .map((it) => ({ ...it, name: it.name.trim() || 'Food', kcal: Number(it.kcal) || 0 }));
+      const clean = items.filter((it) => it.name?.trim() || Number(it.kcal) > 0)
+        .map((it) => ({ ...it, name: it.name?.trim() || 'Food', kcal: Number(it.kcal) || 0 }));
       // The time field has no seconds; keep the exact time unless it was changed.
       const at = when.value === toLocalInput(openedAt) ? (meal?.at ?? Date.now()) : fromLocalInput(when.value);
-      if (!clean.length || !(sumKcal(clean) > 0)) { toast('Add at least one item with calories.'); return false; }
+      if (!clean.length || !(sumKcal(clean) > 0)) { toast('Add at least one food with calories.'); return false; }
       if (!Number.isFinite(at)) { toast('Pick a time.'); return false; }
       const record = {
         ...(meal ?? {}),
@@ -274,13 +322,17 @@ function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.pho
         ...macros(clean),
         source,
         ...(photo ? { photo } : {}),
-        ...(estimate ? { confidence: estimate.confidence } : {}),
+        ...(estimate?.confidence ? { confidence: estimate.confidence } : {}),
       };
       await db.put('meals', record);
       if (!meal) afterLog(record);
     },
   });
   sheet(meal ? 'Edit meal' : 'Add meal', body, actions);
+  const headTitle = body.closest('dialog').querySelector('header h2');
+  mealType.addEventListener('change', drawItems);
+  drawItems();
+  if (focusSearch) setTimeout(() => search.input.focus(), 60);
 }
 
 async function relog(x) {

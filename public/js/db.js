@@ -32,6 +32,8 @@ export const SYNCED_SETTINGS = [
   'weightUnit', 'waterUnit', 'waterGoalMl', 'fastGoalHours', 'goalWeightKg', 'calorieGoalKcal',
   'remindGoal', 'remindBeforeMin', 'dailyStartTime', 'challenge', 'profilePhoto',
   'stepsGoal', 'distanceGoalM', 'activeKcalGoal', 'exerciseGoalMin', 'moodPrompt',
+  'heightCm', 'waistCm', 'birthYear', 'sex', 'activityLevel', 'weightPace', 'bmiAdjusted',
+  'macroPreset', 'macroGoals', 'microGoals', 'savedMeals',
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -48,6 +50,19 @@ export const DEFAULT_SETTINGS = {
   challenge: null, // { id, startedAt } of the Explore challenge in progress
   profilePhoto: '', // small square JPEG data URL, or '' to show initials
   moodPrompt: true, // ask for a mood and energy check-in when a fast starts or ends
+  // Body and goal (You page), see js/lib/body.js.
+  heightCm: null,
+  waistCm: null,
+  birthYear: null,
+  sex: '', // 'male' or 'female', for the calorie equation
+  activityLevel: 'light',
+  weightPace: 0.5, // kg a week
+  bmiAdjusted: false, // NICE's lower BMI cut-offs (23 / 27.5)
+  // Nutrition targets, see js/lib/nutrition.js. Calories stay in calorieGoalKcal.
+  macroPreset: 'balanced',
+  macroGoals: null, // { protein, carbs, fat } in g, or null to follow the preset
+  microGoals: null, // { fiber, sugar (g), sodium (mg) }, or null for defaults
+  savedMeals: [], // [{ id, name, kcal, items, savedAt }] for one-tap logging
   // Daily activity targets (Activity tab), see js/lib/activity.js.
   stepsGoal: 10000,
   distanceGoalM: 8000,
