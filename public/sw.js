@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the app opens without a connection.
 // Bump VERSION whenever you change any file below so phones pick up the update.
-const VERSION = 'v28';
+const VERSION = 'v29';
 const CACHE = `fasting-${VERSION}`;
 const SHELL = [
   './',
@@ -46,6 +46,10 @@ const SHELL = [
   './js/views/mood.js',
   './js/views/analytics.js',
   './js/views/settings.js',
+  './js/views/targets.js',
+  './js/views/food-add.js',
+  './js/lib/body.js',
+  './js/lib/nutrition.js',
   './fonts/open-sans-latin.woff2',
   './fonts/manrope-latin.woff2',
   './icons/icon-192.png',

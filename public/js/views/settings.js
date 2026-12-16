@@ -11,6 +11,7 @@ import { weightOut, weightIn, waterOut, waterIn } from '../lib/units.js';
 import { formatWhen } from '../lib/time.js';
 import * as appLock from '../lock.js';
 import { LOCK_AFTER } from '../lib/lock.js';
+import { bodySection, nutritionSection } from './targets.js';
 
 // The "You" page: account and cloud backup, then preferences, reminders, server and data.
 export const title = 'You';
@@ -49,12 +50,6 @@ export async function render(root) {
     db.setSetting('goalWeightKg', v > 0 ? weightIn(v, s.weightUnit) : null);
   });
 
-  const calorieGoal = numberInput(s.calorieGoalKcal);
-  calorieGoal.addEventListener('change', () => {
-    const v = Math.round(parseNumber(calorieGoal.value));
-    if (v >= 500 && v <= 10000) db.setSetting('calorieGoalKcal', v);
-    else { toast('Pick a goal between 500 and 10,000 kcal.'); calorieGoal.value = groupDigits(s.calorieGoalKcal); }
-  });
 
   // Daily activity targets for the Activity tab. Distance is entered in km and kept in metres.
   const target = (key, { min, max, label, toInput = (v) => v, fromInput = (v) => v, decimal = false }) => {
@@ -82,6 +77,8 @@ export async function render(root) {
   const user = cloud.account();
   root.append(
     await accountCard(user, s),
+    ...(await bodySection(s)),
+    ...nutritionSection(s),
     h('h3', { class: 'section-title' }, 'Preferences'),
     h('div', { class: 'card settings' },
       row('Theme', themePicker()),
@@ -89,7 +86,6 @@ export async function render(root) {
       row(`Goal weight (${s.weightUnit})`, goalWeight),
       row('Water unit', seg('waterUnit', ['ml', 'oz'])),
       row(`Daily water goal (${s.waterUnit})`, waterGoal),
-      row('Daily calorie goal (kcal)', calorieGoal),
       row('Ask how I feel when a fast starts or ends', toggle('moodPrompt', s.moodPrompt !== false))),
     h('h3', { class: 'section-title' }, 'App lock'),
     await lockCard(),

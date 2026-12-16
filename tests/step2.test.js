@@ -39,7 +39,7 @@ test('daily start reminders skip the active fast and the past', () => {
 test('food helpers', () => {
   const items = [{ kcal: 300, protein: 10, carbs: 40, fat: 9 }, { kcal: 150, protein: 2 }];
   assert.equal(sumKcal(items), 450);
-  assert.deepEqual(macros(items), { protein: 12, carbs: 40, fat: 9 });
+  assert.deepEqual(macros(items), { protein: 12, carbs: 40, fat: 9, fiber: 0, sugar: 0, sodium: 0 });
   const meals = [
     { name: 'Chapati', at: 3, kcal: 300 }, { name: 'chapati ', at: 2, kcal: 280 }, { name: 'Tea', at: 1, kcal: 80 },
   ];
