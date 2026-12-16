@@ -1,18 +1,19 @@
 import * as db from './db.js';
-import { h, avatar } from './ui.js';
+import { h, avatar, toast } from './ui.js';
 import { initials } from './lib/initials.js';
-import { account } from './sync.js';
+import { account, syncNow as cloudSyncNow } from './sync.js';
 import * as fast from './views/fast.js';
 import * as activity from './views/activity.js';
 import * as log from './views/log.js';
 import * as explore from './views/explore.js';
 import * as analytics from './views/analytics.js';
 import * as settings from './views/settings.js';
-import { scheduleSync } from './server.js';
+import { scheduleSync, syncReminders } from './server.js';
 import { scheduleCloudSync } from './sync.js';
 import * as native from './native.js';
 import * as ticktick from './ticktick.js';
-import { scheduleHealthSync } from './health.js';
+import { scheduleHealthSync, syncNow as healthSyncNow } from './health.js';
+import { setupPullToRefresh, checkForUpdate, rememberVersion } from './refresh.js';
 import { iconSvg } from './icons.js';
 
 // To add a screen: write a view module exporting `title` and `render(root)`,
@@ -169,6 +170,20 @@ db.changes.addEventListener('change', (e) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { show(); scheduleSync(); scheduleCloudSync(300); scheduleHealthSync(800); } });
 
 show();
+
+// Pull down at the top of any tab: back up and fetch the account's data, bring in the newest
+// Apple Health numbers (iPhone app), and load a new version of the app if there is one.
+setupPullToRefresh(view, async () => {
+  const [cloud] = await Promise.allSettled([
+    cloudSyncNow(),
+    healthSyncNow(),
+    syncReminders(),
+  ]);
+  if (await checkForUpdate()) { location.reload(); return new Promise(() => {}); } // keep spinning until the reload
+  await show();
+  if (cloud.status === 'rejected') toast(`Couldn’t reach your backup. ${cloud.reason?.message ?? ''}`.trim());
+});
+rememberVersion();
 
 // Ask iOS to keep our data (installed home-screen apps are usually granted this).
 navigator.storage?.persist?.();
