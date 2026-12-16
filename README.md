@@ -18,11 +18,11 @@ for your account, backup and settings.
 - **Weight log** in kg or lb, with total change, last 7 days, an optional goal weight, a 90-day chart and
   editable history.
 - **Water log** with one-tap glasses, custom amounts, a daily goal ring and a 7-day chart.
-- **Food log**: snap a photo of a meal and get an item-by-item calorie and macro estimate from Claude,
+- **Food log**: snap a photo of a meal and get an item-by-item calorie and macro estimate from AI (free Cloudflare Workers AI, or Claude if you add a key),
   edit it, and save. Or add by hand, or re-log a recent meal in one tap. Daily calorie goal ring and
   a 7-day chart. Logging a meal during a fast offers to end the fast.
 - **AI insights** in Analytics: a plain-words summary card for the week, month, quarter or year, and
-  "Explain this" under each chart, written by Claude from rounded totals. Without the AI key it
+  "Explain this" under each chart, written by AI from rounded totals. Without AI on the server it
   shows quick takeaways worked out on the phone.
 - **Reminders** (push notifications): when your fast reaches its goal, a heads-up before that, and a
   daily "start your fast" nudge at a time you pick.
@@ -68,7 +68,7 @@ Layout:
 | `public/js/app.js` | Tab bar and screen switching |
 | `public/js/db.js` | On-device storage (IndexedDB), backup export and import |
 | `public/js/server.js` | Calls to the app's server: photo estimates, push subscription, reminder schedule |
-| `worker/` | Cloudflare Worker: API, Claude photo estimates, Web Push sender, minute cron |
+| `worker/` | Cloudflare Worker: API, AI photo estimates and insights (Workers AI or Claude), Web Push sender, minute cron |
 | `wrangler.jsonc` | Worker config (serves `public/`, KV storage, minute cron) |
 | `public/js/lib/` | Pure helpers (time, units, stats, analytics, reminders, food, challenges), unit tested |
 | `public/js/icons.js` | The app's one stroke icon set (tabs, buttons) |

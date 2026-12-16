@@ -3,6 +3,7 @@
 // Answers are cached in KV for a week by a hash of the request, so the same numbers never cost twice.
 import Anthropic from '@anthropic-ai/sdk';
 import { DEFAULT_MODEL } from './estimate.js';
+import { aiProvider, workersJson, WORKERS_TEXT_MODEL } from './ai.js';
 
 export const MAX_BODY = 24_000;
 const CACHE_TTL = 7 * 24 * 3600;
@@ -77,12 +78,22 @@ export function validRequest(body) {
 }
 
 export async function insight(env, body) {
-  const request = { kind: body.kind, chart: body.chart ?? null, help: body.help ?? null, facts: body.facts, model: env.CLAUDE_MODEL || DEFAULT_MODEL };
+  const workers = aiProvider(env) === 'workers-ai';
+  const model = workers ? env.WORKERS_AI_MODEL || WORKERS_TEXT_MODEL : env.CLAUDE_MODEL || DEFAULT_MODEL;
+  const request = { kind: body.kind, chart: body.chart ?? null, help: body.help ?? null, facts: body.facts, model };
   const key = env.REMINDERS ? await cacheKey(request) : null;
   if (key) {
     const hit = await env.REMINDERS.get(key, 'json').catch(() => null);
     if (hit) return { ...hit, cached: true };
   }
+  const result = workers
+    ? cleanInsight(await workersJson(env, model, { system: SYSTEM, schema: SCHEMA, content: prompt(request), maxTokens: 1200 }))
+    : await insightWithClaude(env, request);
+  if (key) await env.REMINDERS.put(key, JSON.stringify(result), { expirationTtl: CACHE_TTL }).catch(() => {});
+  return result;
+}
+
+async function insightWithClaude(env, request) {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined });
   const response = await client.beta.messages.create({
     model: request.model,
@@ -96,7 +107,5 @@ export async function insight(env, body) {
   if (response.stop_reason === 'refusal') throw new Error('No insight for this one. Try another period.');
   const block = response.content.find((b) => b.type === 'text');
   if (!block) throw new Error('No insight came back. Try again.');
-  const result = cleanInsight(JSON.parse(block.text));
-  if (key) await env.REMINDERS.put(key, JSON.stringify(result), { expirationTtl: CACHE_TTL }).catch(() => {});
-  return result;
+  return cleanInsight(JSON.parse(block.text));
 }

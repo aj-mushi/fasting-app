@@ -1,5 +1,6 @@
-// Food photo -> calorie estimate, using Claude's vision.
+// Food photo -> calorie estimate, using Workers AI's vision model (default) or Claude's.
 import Anthropic from '@anthropic-ai/sdk';
+import { aiProvider, workersJson, WORKERS_VISION_MODEL } from './ai.js';
 
 export const DEFAULT_MODEL = 'claude-opus-5-5';
 
@@ -60,10 +61,26 @@ export function cleanEstimate(raw) {
 }
 
 export async function estimateMeal(env, { image, mediaType = 'image/jpeg', note = '' }) {
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined });
   const text = note.trim()
     ? `Estimate this meal. The person's note: ${note.trim().slice(0, 300)}`
     : 'Estimate this meal.';
+  if (aiProvider(env) === 'workers-ai') {
+    const raw = await workersJson(env, env.WORKERS_AI_VISION_MODEL || WORKERS_VISION_MODEL, {
+      system: SYSTEM,
+      schema: SCHEMA,
+      maxTokens: 2000,
+      content: [
+        { type: 'text', text },
+        { type: 'image_url', image_url: { url: `data:${mediaType};base64,${image}` } },
+      ],
+    });
+    return cleanEstimate(raw);
+  }
+  return estimateWithClaude(env, { image, mediaType, text });
+}
+
+async function estimateWithClaude(env, { image, mediaType, text }) {
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined });
   const response = await client.beta.messages.create({
     model: env.CLAUDE_MODEL || DEFAULT_MODEL,
     max_tokens: 16000,

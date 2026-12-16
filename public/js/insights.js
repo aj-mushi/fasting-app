@@ -23,7 +23,7 @@ function remember(key, result) {
   } catch { /* storage full: just don't keep it */ }
 }
 
-/** 'ready' when the server can answer, 'setup' when the AI key isn't set, 'offline' when there's no server. */
+/** 'ready' when the server can answer, 'setup' when it has no AI set up, 'offline' when there's no server. */
 export async function aiState() {
   const s = await serverStatus();
   return !s.connected ? 'offline' : s.ai ? 'ready' : 'setup';

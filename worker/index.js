@@ -14,11 +14,13 @@
 // access code so strangers can't make accounts on your server.
 //
 // A cron trigger runs every minute and sends each job whose time fell in the last minute.
-// Secrets (set in the Cloudflare dashboard): APP_TOKEN, ANTHROPIC_API_KEY.
-// Optional: CLAUDE_MODEL, VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (made and kept in KV if not set), VAPID_SUBJECT.
+// Secrets (set in the Cloudflare dashboard): APP_TOKEN. AI uses the Workers AI binding (AI) by default;
+// an ANTHROPIC_API_KEY secret switches it to Claude (see ai.js).
+// Optional: AI_PROVIDER, WORKERS_AI_MODEL, WORKERS_AI_VISION_MODEL, CLAUDE_MODEL, VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (made and kept in KV if not set), VAPID_SUBJECT.
 
 import { estimateMeal } from './estimate.js';
 import { insight, validRequest } from './insights.js';
+import { aiProvider, aiError } from './ai.js';
 import { sendPush, generateVapidKeys } from './webpush.js';
 import { dueJobs, cleanJobs } from './jobs.js';
 import * as accounts from './accounts.js';
@@ -120,7 +122,8 @@ async function handleApi(request, env, url) {
       ok: true,
       accounts: accountsReady,
       ticktick: ticktick.configured(env),
-      ai: Boolean(env.ANTHROPIC_API_KEY),
+      ai: Boolean(aiProvider(env)),
+      aiProvider: aiProvider(env),
       push: pushReady(env),
       vapidPublicKey: pushReady(env) ? (await vapidKeyPair(env)).publicKey : null,
     });
@@ -130,7 +133,7 @@ async function handleApi(request, env, url) {
   if (!body) return json({ error: 'Expected a JSON body.' }, 400);
 
   if (route === 'POST /api/estimate') {
-    if (!env.ANTHROPIC_API_KEY) return json({ error: 'Photo estimates are not set up on the server yet.' }, 503);
+    if (!aiProvider(env)) return json({ error: 'Photo estimates are not set up on the server yet.' }, 503);
     if (typeof body.image !== 'string' || !body.image || body.image.length > MAX_IMAGE_B64) {
       return json({ error: 'Photo missing or too large.' }, 400);
     }
@@ -139,19 +142,19 @@ async function handleApi(request, env, url) {
       return json(await estimateMeal(env, { image: body.image, mediaType, note: String(body.note ?? '') }));
     } catch (err) {
       console.error('estimate failed', err);
-      return json({ error: err?.status === 429 ? 'Too many requests. Try again in a minute.' : (err?.message || 'Estimate failed.') }, 502);
+      return json({ error: aiError(err, 'Estimate failed.') }, 502);
     }
   }
 
   if (route === 'POST /api/insights') {
-    if (!env.ANTHROPIC_API_KEY) return json({ error: 'AI insights are not set up on the server yet.', setup: true }, 503);
+    if (!aiProvider(env)) return json({ error: 'AI insights are not set up on the server yet.', setup: true }, 503);
     const problem = validRequest(body);
     if (problem) return json({ error: problem }, 400);
     try {
       return json(await insight(env, body));
     } catch (err) {
       console.error('insight failed', err);
-      return json({ error: err?.status === 429 ? 'Too many requests. Try again in a minute.' : (err?.message || 'Insight failed.') }, 502);
+      return json({ error: aiError(err, 'Insight failed.') }, 502);
     }
   }
 
