@@ -21,13 +21,16 @@ In the Worker go to **Settings → Variables and Secrets → Add**, choose type 
 | Name | Value |
 | --- | --- |
 | `APP_TOKEN` | An access code you make up, e.g. a long passphrase. The app asks for it once. It stops strangers from using your server. |
-| `ANTHROPIC_API_KEY` | An API key from [platform.claude.com](https://platform.claude.com) → API keys. Needed only for photo estimates. |
+| `ANTHROPIC_API_KEY` | An API key from [platform.claude.com](https://platform.claude.com) → API keys. Needed for photo estimates and AI insights in Analytics. |
 | `TICKTICK_CLIENT_ID`, `TICKTICK_CLIENT_SECRET` | Optional, for TickTick. See [TICKTICK.md](TICKTICK.md). |
 
 Optional plain-text variables:
 
 - `CLAUDE_MODEL`: defaults to `claude-opus-5-5`, the most accurate, at roughly 3 to 5 US cents per
   photo. `claude-haiku-5-5` costs well under 1 cent per photo but is less accurate on portions.
+  AI insights use the same model. They send only rounded totals (no photos, notes or raw entries),
+  cost far less than a photo, and each answer is cached for a week on the server and on the phone,
+  so the same numbers are never paid for twice.
 - `VAPID_SUBJECT`: a `mailto:` address or https link identifying you to Apple's push service.
   Defaults to the app's own link, which works.
 

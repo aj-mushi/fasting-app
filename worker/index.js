@@ -2,6 +2,7 @@
 //
 //   GET    /api/status            which features are set up (also checks the access code)
 //   POST   /api/estimate          { image (base64 JPEG), note? } -> calorie estimate
+//   POST   /api/insights          { kind: 'summary'|'chart', chart?, help?, facts } -> { headline, points, tip }
 //   PUT    /api/reminders         { deviceId, subscription, jobs: [{ at, title, body, tag, url }] }
 //   DELETE /api/reminders         { deviceId }
 //   POST   /api/reminders/test    { deviceId } -> sends a test notification now
@@ -17,6 +18,7 @@
 // Optional: CLAUDE_MODEL, VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (made and kept in KV if not set), VAPID_SUBJECT.
 
 import { estimateMeal } from './estimate.js';
+import { insight, validRequest } from './insights.js';
 import { sendPush, generateVapidKeys } from './webpush.js';
 import { dueJobs, cleanJobs } from './jobs.js';
 import * as accounts from './accounts.js';
@@ -138,6 +140,18 @@ async function handleApi(request, env, url) {
     } catch (err) {
       console.error('estimate failed', err);
       return json({ error: err?.status === 429 ? 'Too many requests. Try again in a minute.' : (err?.message || 'Estimate failed.') }, 502);
+    }
+  }
+
+  if (route === 'POST /api/insights') {
+    if (!env.ANTHROPIC_API_KEY) return json({ error: 'AI insights are not set up on the server yet.', setup: true }, 503);
+    const problem = validRequest(body);
+    if (problem) return json({ error: problem }, 400);
+    try {
+      return json(await insight(env, body));
+    } catch (err) {
+      console.error('insight failed', err);
+      return json({ error: err?.status === 429 ? 'Too many requests. Try again in a minute.' : (err?.message || 'Insight failed.') }, 502);
     }
   }
 

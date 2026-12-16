@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the app opens without a connection.
 // Bump VERSION whenever you change any file below so phones pick up the update.
-const VERSION = 'v22';
+const VERSION = 'v23';
 const CACHE = `fasting-${VERSION}`;
 const SHELL = [
   './',
@@ -30,6 +30,8 @@ const SHELL = [
   './js/lib/health.js',
   './js/lib/activity.js',
   './js/lib/pull.js',
+  './js/lib/insights.js',
+  './js/insights.js',
   './js/views/fast.js',
   './js/views/activity.js',
   './js/views/log.js',
