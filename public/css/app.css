@@ -170,6 +170,7 @@ button { cursor: pointer; }
 .ring-label { color: var(--muted); font-size: 15px; font-weight: 600; }
 .ring-big { font-family: Manrope, 'Open Sans', system-ui, sans-serif; font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .ring.fasting + .ring-center .ring-big, .ring.eating + .ring-center .ring-big { font-size: 54px; line-height: 1.1; }
+.ring.fasting + .ring-center .ring-big.long { font-size: 44px; }
 .ring-sub { color: var(--muted); font-size: 14px; }
 
 .fast-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

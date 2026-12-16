@@ -62,6 +62,8 @@ export async function render(root) {
       r.el.classList.toggle('reached', p.reached);
       label.textContent = p.reached ? 'Goal reached' : 'Fasting';
       big.textContent = formatClock(p.elapsed);
+      // 100 hours and up adds a third hour digit, so the clock steps down a size to stay inside the ring.
+      big.classList.toggle('long', big.textContent.length > 8);
       sub.textContent = p.reached ? `+${formatHM(p.over)} past goal` : `${formatHM(p.remaining)} to go`;
       startedTime.textContent = formatTime(current.start);
       startedDay.textContent = formatDay(current.start);
