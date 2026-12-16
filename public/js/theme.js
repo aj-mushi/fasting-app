@@ -45,3 +45,16 @@
   window.appTheme = { get: get, set: set, resolved: resolved, choices: CHOICES };
   apply();
 })();
+
+// TEMPORARY, preview only: ?lap=gold|indigo|fuchsia|darkgreen tries a colour for the past-goal lap. Remove before merge.
+{
+  const LAPS = { gold: ['#f5c400', '#d9a400'], indigo: ['#7c7cff', '#4f46e5'], fuchsia: ['#e879f9', '#c026d3'], darkgreen: ['#2a9567', '#0f704a'] };
+  const pick = new URLSearchParams(location.search).get('lap');
+  if (pick) sessionStorage.setItem('lap', pick);
+  const lap = LAPS[sessionStorage.getItem('lap')];
+  if (lap) {
+    const style = document.createElement('style');
+    style.textContent = `:root{--lap:${lap[0]} !important}[data-theme=light]{--lap:${lap[1]} !important}@media (prefers-color-scheme: light){:root:not([data-theme=dark]){--lap:${lap[1]} !important}}`;
+    document.head.append(style);
+  }
+}
