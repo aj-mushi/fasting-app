@@ -1,7 +1,7 @@
 # Setting up reminders and food-photo estimates
 
 Reminders and photo estimates need a small server, because an iPhone web app can't schedule
-notifications by itself and the AI key must not live on the phone. The server is the Cloudflare
+notifications by itself and the AI must run somewhere other than the phone. The server is the Cloudflare
 Worker in `worker/`. It also serves the app, so it replaces the Cloudflare Pages / Netlify site
 from step 1. The free Cloudflare plan is enough.
 
@@ -21,18 +21,36 @@ In the Worker go to **Settings → Variables and Secrets → Add**, choose type 
 | Name | Value |
 | --- | --- |
 | `APP_TOKEN` | An access code you make up, e.g. a long passphrase. The app asks for it once. It stops strangers from using your server. |
-| `ANTHROPIC_API_KEY` | An API key from [platform.claude.com](https://platform.claude.com) → API keys. Needed for photo estimates and AI insights in Analytics. |
+| `ANTHROPIC_API_KEY` | Optional. Only if you'd rather use Claude than the free Workers AI (see below). An API key from [platform.claude.com](https://platform.claude.com) → API keys. |
 | `TICKTICK_CLIENT_ID`, `TICKTICK_CLIENT_SECRET` | Optional, for TickTick. See [TICKTICK.md](TICKTICK.md). |
 
 Optional plain-text variables:
 
-- `CLAUDE_MODEL`: defaults to `claude-opus-5-5`, the most accurate, at roughly 3 to 5 US cents per
-  photo. `claude-haiku-5-5` costs well under 1 cent per photo but is less accurate on portions.
-  AI insights use the same model. They send only rounded totals (no photos, notes or raw entries),
-  cost far less than a photo, and each answer is cached for a week on the server and on the phone,
-  so the same numbers are never paid for twice.
+- `AI_PROVIDER`: `workers-ai` or `claude`, to pick one when both are available (see below).
+- `WORKERS_AI_MODEL` / `WORKERS_AI_VISION_MODEL`: other [Workers AI models](https://developers.cloudflare.com/workers-ai/models/)
+  for insights / food photos.
+- `CLAUDE_MODEL`: defaults to `claude-opus-5-5`. `claude-haiku-5-5` is cheaper but less accurate on portions.
 - `VAPID_SUBJECT`: a `mailto:` address or https link identifying you to Apple's push service.
   Defaults to the app's own link, which works.
+
+## AI: food photo estimates and insights
+
+AI runs on **Cloudflare Workers AI** by default, through the `AI` binding in `wrangler.jsonc`.
+There's nothing to set up: no key, no sign-up, and it is on as soon as the Worker deploys.
+
+- Food photos use `@cf/meta/llama-4-scout-17b-16e-instruct`, which can see images.
+- AI insights in Analytics use `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
+- Cost: free. Every Cloudflare account, including the free plan, gets 10,000 "neurons" a day,
+  reset at midnight UTC. One insight or photo uses roughly 50 to 250, so at least 40 a day, usually far more.
+  On the free plan, going over just pauses AI until the reset (the app says so); nothing is charged.
+  See [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+- Insights send only rounded totals (no photos, notes or raw entries), and each answer is cached
+  for a week on the server and on the phone, so the same numbers are never asked for twice.
+- Usage shows in the Cloudflare dashboard under **AI → Workers AI**.
+
+To use **Claude** instead (more accurate portions, a few US cents per photo), add the
+`ANTHROPIC_API_KEY` secret. Claude is used whenever that key is set; set `AI_PROVIDER` to
+`workers-ai` to keep the free option while leaving the key in place.
 
 ## 3. Use it on your iPhone
 
@@ -71,7 +89,8 @@ long as you open it at least once every two weeks.
 
 ```sh
 npm install
-printf 'APP_TOKEN=dev\nANTHROPIC_API_KEY=sk-ant-...\n' > .dev.vars
-npm run dev          # app + API on http://localhost:8787
+printf 'APP_TOKEN=dev\n' > .dev.vars
+npm run dev          # app + API on http://localhost:8787 (Workers AI calls go to your Cloudflare account,
+                     # so run `npx wrangler login` first)
 npm test
 ```

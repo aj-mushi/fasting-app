@@ -166,7 +166,7 @@ function insightCard(f) {
   });
   return card;
 }
-const AI_OFF = 'AI insights switch on once the AI key is added to the server.';
+const AI_OFF = 'AI insights switch on once the server has AI turned on (see docs/SERVER.md).';
 const AI_NO_SERVER = 'Connect to your server on the You page to get AI insights.';
 
 /** "Explain this" under a chart: how to read it, then (with AI) what it says about this period. */
