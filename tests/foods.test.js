@@ -43,9 +43,9 @@ test('portions scale calories and macros', () => {
 
 test('greeting follows the time of day and uses the first name', () => {
   const at = (h) => new Date(2026, 11, 15, h, 30).getTime();
-  assert.equal(greeting(at(8)), 'Good morning');
-  assert.equal(greeting(at(13), 'Alvin Mushi'), 'Good afternoon, Alvin');
-  assert.equal(greeting(at(19), '  '), 'Good evening');
-  assert.equal(greeting(at(0), 'Alvin'), 'Good morning, Alvin');
-  assert.equal(greeting(at(17), null), 'Good evening');
+  assert.equal(greeting(at(8)), 'Good morning 👋');
+  assert.equal(greeting(at(13), 'Alvin Mushi'), 'Good afternoon, Alvin 👋');
+  assert.equal(greeting(at(19), '  '), 'Good evening 👋');
+  assert.equal(greeting(at(0), 'Alvin'), 'Good morning, Alvin 👋');
+  assert.equal(greeting(at(17), null), 'Good evening 👋');
 });

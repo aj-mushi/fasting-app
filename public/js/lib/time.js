@@ -72,10 +72,10 @@ export function formatWhen(ts, now = Date.now()) {
   return `${formatDate(ts)}, ${formatTime(ts)}`;
 }
 
-/** "Good morning", "Good afternoon" or "Good evening", by the hour of `ts`, plus ", Name" when a name is given. */
+/** "Good morning", "Good afternoon" or "Good evening", by the hour of `ts`, plus ", Name" when a name is given, and a waving hand. */
 export function greeting(ts = Date.now(), name = '') {
   const hour = new Date(ts).getHours();
   const part = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const first = String(name ?? '').trim().split(/\s+/)[0];
-  return first ? `${part}, ${first}` : part;
+  return `${first ? `${part}, ${first}` : part} 👋`;
 }
