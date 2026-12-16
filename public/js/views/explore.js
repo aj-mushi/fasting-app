@@ -2,10 +2,27 @@ import * as db from '../db.js';
 import { h, icon, toast, confirmSheet } from '../ui.js';
 import { CHALLENGES, DOCTOR_NOTE, byId, challengeProgress } from '../lib/challenges.js';
 
-// Challenges to join. One at a time; progress comes from the fasts and water you already log.
+import * as grocery from './grocery.js';
+
+// Explore has two parts, switched at the top: Challenges (join one at a time; progress comes from
+// the fasts and water you already log) and the Grocery list. #/explore?tab=grocery opens the list.
 export const title = 'Explore';
 
+let last = 'challenges';
+
 export async function render(root) {
+  const asked = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab');
+  const part = ['challenges', 'grocery'].includes(asked) ? asked : last;
+  last = part;
+  const count = ((await db.getSettings()).groceryList ?? []).filter((x) => !x.done).length;
+  root.append(h('div', { class: 'seg wide log-seg' },
+    h('a', { href: '#/explore?tab=challenges', class: part === 'challenges' ? 'on' : '' }, icon('trophy', 'seg-ico'), 'Challenges'),
+    h('a', { href: '#/explore?tab=grocery', class: part === 'grocery' ? 'on' : '' }, icon('cart', 'seg-ico'), 'Grocery list',
+      count ? h('span', { class: 'seg-count' }, String(count)) : null)));
+  return part === 'grocery' ? grocery.render(root) : challenges(root);
+}
+
+async function challenges(root) {
   const [fasts, water, settings] = await Promise.all([db.all('fasts'), db.all('water'), db.getSettings()]);
   const active = settings.challenge && byId(settings.challenge.id);
   const data = { fasts, water, waterGoalMl: settings.waterGoalMl };

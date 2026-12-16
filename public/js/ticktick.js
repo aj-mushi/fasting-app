@@ -49,3 +49,16 @@ export function scheduleSync(delay = 2000) {
   clearTimeout(timer);
   timer = setTimeout(() => syncNow().catch((err) => console.warn('TickTick update failed:', err)), delay);
 }
+
+/** Send grocery lines to TickTick as one checklist task. */
+export async function sendGroceries(items, title) {
+  try {
+    return await api('ticktick/groceries', {
+      method: 'POST',
+      body: { items, title, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+    });
+  } catch (err) {
+    if (err.status === 409) setOn(false);
+    throw err;
+  }
+}

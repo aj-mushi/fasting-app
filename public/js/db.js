@@ -33,7 +33,7 @@ export const SYNCED_SETTINGS = [
   'remindGoal', 'remindBeforeMin', 'dailyStartTime', 'challenge', 'profilePhoto',
   'stepsGoal', 'distanceGoalM', 'activeKcalGoal', 'exerciseGoalMin', 'moodPrompt',
   'heightCm', 'waistCm', 'birthYear', 'sex', 'activityLevel', 'weightPace', 'bmiAdjusted',
-  'macroPreset', 'macroGoals', 'microGoals', 'savedMeals',
+  'macroPreset', 'macroGoals', 'microGoals', 'savedMeals', 'foodPrefs', 'groceryList', 'mealIdeaCard',
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -63,6 +63,9 @@ export const DEFAULT_SETTINGS = {
   macroGoals: null, // { protein, carbs, fat } in g, or null to follow the preset
   microGoals: null, // { fiber, sugar (g), sodium (mg) }, or null for defaults
   savedMeals: [], // [{ id, name, kcal, items, savedAt }] for one-tap logging
+  foodPrefs: null, // { likes, dislikes, allergies, budget, notes } for meal ideas, see js/lib/ideas.js
+  groceryList: [], // see js/lib/grocery.js
+  mealIdeaCard: true, // show "Break your fast with…" on the Fast tab
   // Daily activity targets (Activity tab), see js/lib/activity.js.
   stepsGoal: 10000,
   distanceGoalM: 8000,

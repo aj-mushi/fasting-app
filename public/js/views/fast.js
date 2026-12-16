@@ -8,6 +8,7 @@ import { formatWater, waterPresets } from '../lib/units.js';
 import { DOCTOR_NOTE } from '../lib/challenges.js';
 import { personalLine } from '../lib/greetings.js';
 import { checkIn } from './mood.js';
+import { ideaCard } from './idea.js';
 
 export const PRESETS = [13, 16, 18, 20, 24, 36];
 const PRESET_NAMES = {
@@ -33,8 +34,8 @@ let lineData = null;
 export const subheading = () => (lineData ? personalLine({ now: Date.now(), ...lineData }).text : '');
 
 export async function render(root) {
-  const [fasts, settings, weights, waterLog, moods] = await Promise.all([
-    db.all('fasts'), db.getSettings(), db.all('weights'), db.all('water'), db.all('moods')]);
+  const [fasts, settings, weights, waterLog, moods, meals] = await Promise.all([
+    db.all('fasts'), db.getSettings(), db.all('weights'), db.all('water'), db.all('moods'), db.all('meals')]);
   lineData = { fasts, weights, water: waterLog, moods, settings };
   askMood = settings.moodPrompt !== false;
   const current = activeFast(fasts);
@@ -134,6 +135,7 @@ export async function render(root) {
       h('div', { class: 'ring-wrap' }, r.el, h('div', { class: 'ring-center' }, label, big, sub))),
     milestone,
     times,
+    ideaCard({ settings, meals, current, lastEnd: done[0]?.end }),
     water,
     h('div', { class: 'stats-row' },
       stat('Streak', `${streak} day${streak === 1 ? '' : 's'}`),
