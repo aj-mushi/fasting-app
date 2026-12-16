@@ -13,6 +13,7 @@ import { activitySummary, bucketSteps } from '../lib/health.js';
 import { activityData, sample, METRICS, activityTotals, bucketMetric, workoutBreakdown, formatMetric } from '../lib/activity.js';
 import { buildFacts, enoughData, quickTakeaways, chartHelp, SAMPLE_INSIGHT } from '../lib/insights.js';
 import { aiState, getInsight, cached } from '../insights.js';
+import { shareButton } from './share.js';
 
 export const title = 'Analytics';
 
@@ -32,7 +33,7 @@ export async function render(root) {
     onPick: (k) => { Object.assign(state, { kind: k, offset: 0 }); periods.setValue(k); draw(); },
     haptic: () => native.send({ type: 'haptic' }),
   });
-  root.append(periods, body);
+  root.append(shareButton(), periods, body);
   draw();
 }
 
