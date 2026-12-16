@@ -6,8 +6,11 @@ import * as server from '../server.js';
 import * as cloud from '../sync.js';
 import * as ticktick from '../ticktick.js';
 import * as health from '../health.js';
+import * as native from '../native.js';
 import { weightOut, weightIn, waterOut, waterIn } from '../lib/units.js';
 import { formatWhen } from '../lib/time.js';
+import * as appLock from '../lock.js';
+import { LOCK_AFTER } from '../lib/lock.js';
 
 // The "You" page: account and cloud backup, then preferences, reminders, server and data.
 export const title = 'You';
@@ -87,6 +90,8 @@ export async function render(root) {
       row('Water unit', seg('waterUnit', ['ml', 'oz'])),
       row(`Daily water goal (${s.waterUnit})`, waterGoal),
       row('Daily calorie goal (kcal)', calorieGoal)),
+    h('h3', { class: 'section-title' }, 'App lock'),
+    await lockCard(),
     h('h3', { class: 'section-title' }, 'Activity targets'),
     h('p', { class: 'muted small section-note' }, 'What the Activity tab measures your day against. Numbers come from Apple Health in the iPhone app.'),
     targets,
@@ -239,6 +244,40 @@ async function serverCard() {
     status.connected
       ? h('ul', { class: 'checks' }, tick(true, 'Connected'), tick(status.ai, 'Food photo estimates'), tick(status.push, 'Reminder notifications'))
       : h('p', { class: 'muted small' }, status.error));
+}
+
+// ---------- App lock (kept on this phone only; js/lock.js) ----------
+
+async function lockCard() {
+  const bio = await appLock.biometrics();
+  const s = appLock.settings();
+  if (!s?.hash) {
+    const on = h('button', { class: 'btn primary' }, 'Turn on app lock');
+    on.addEventListener('click', async () => {
+      if (await appLock.setUpPin()) toast(bio.available ? `App lock on. Unlock with ${bio.kind} or your PIN.` : 'App lock on.');
+    });
+    return h('div', { class: 'card stack' },
+      h('p', { class: 'muted small' }, bio.available
+        ? `Ask for ${bio.kind} or a 4-digit PIN when you open the app, so nobody else can see your fasts, weight and meals.`
+        : 'Ask for a 4-digit PIN when you open the app, so nobody else can see your fasts, weight and meals.'),
+      on,
+      !bio.available && h('p', { class: 'muted tiny' }, native.isNative()
+        ? 'Face ID isn’t set up on this iPhone, so the app will use your PIN.'
+        : 'Face ID works in the iPhone app. Here you’ll use your PIN.'));
+  }
+  const after = h('select', { 'aria-label': 'Lock', onchange: (e) => appLock.update({ after: Number(e.target.value) }) },
+    LOCK_AFTER.map(([v, label]) => h('option', { value: String(v), selected: v === Number(s.after ?? 0) }, label)));
+  const bioOn = Boolean(s.biometrics);
+  return h('div', { class: 'card settings' },
+    bio.available && row(`Unlock with ${bio.kind}`,
+      h('button', { class: `switch ${bioOn ? 'on' : ''}`, role: 'switch', 'aria-checked': String(bioOn), onclick: () => appLock.update({ biometrics: !bioOn }) }, h('span', {}))),
+    row('Lock the app', after),
+    h('div', { class: 'stack pad' },
+      h('p', { class: 'muted tiny' }, 'The PIN is kept on this phone only, as a scrambled code that can’t be read back.'),
+      h('button', { class: 'btn', onclick: async () => {
+        if (await appLock.confirmPin('Enter your current PIN first.') && await appLock.setUpPin({ change: true })) toast('PIN changed.');
+      } }, 'Change PIN'),
+      h('button', { class: 'btn ghost', onclick: async () => { if (await appLock.turnOff()) toast('App lock off.'); } }, 'Turn off app lock')));
 }
 
 // ---------- Account and cloud backup ----------

@@ -6,6 +6,8 @@
 //   { type: 'pendingActions' } -> [{ type: 'endFast', id, at }]               taps made while the app was closed
 //   { type: 'health', action: 'status' | 'connect' | 'write' | 'read', ... }  Apple Health (js/health.js)
 //   { type: 'haptic' }                                                       selection tick (dock glide)
+//   { type: 'biometrics', action: 'status' | 'unlock', reason }              Face ID for the app lock (js/lock.js)
+//   { type: 'appLock', on }                                                  hide the app switcher preview
 // Native -> web: a 'native-action' event on window with the same action objects.
 import * as db from './db.js';
 import { activeFast, completedFasts } from './lib/stats.js';

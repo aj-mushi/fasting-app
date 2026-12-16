@@ -59,6 +59,7 @@ targets:
         NSCameraUsageDescription: Take a photo of your meal to estimate its calories.
         NSPhotoLibraryUsageDescription: Pick a photo of your meal to estimate its calories.
         NSHealthShareUsageDescription: Bring in weigh-ins, water and calories from other apps and devices, and show your steps and workouts next to your fasts.
+        NSFaceIDUsageDescription: Unlock the app with Face ID instead of typing your PIN.
         NSHealthUpdateUsageDescription: Save the weigh-ins, water and meals you log to Apple Health.
         CFBundleURLTypes:
           - CFBundleURLName: fasting

@@ -45,3 +45,12 @@
   window.appTheme = { get: get, set: set, resolved: resolved, choices: CHOICES };
   apply();
 })();
+
+// App lock (js/lock.js): hide the app before its first paint when a PIN is set, so nothing
+// shows before the lock screen does.
+(function () {
+  try {
+    var lock = JSON.parse(localStorage.getItem('appLock') || 'null');
+    if (lock && lock.hash) document.documentElement.classList.add('app-locked');
+  } catch (e) {}
+})();
