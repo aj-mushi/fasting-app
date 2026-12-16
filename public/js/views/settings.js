@@ -274,6 +274,7 @@ async function lockCard() {
     row('Lock the app', after),
     h('div', { class: 'stack pad' },
       h('p', { class: 'muted tiny' }, 'The PIN is kept on this phone only, as a scrambled code that can’t be read back.'),
+      h('button', { class: 'btn primary', onclick: () => appLock.lockImmediately() }, 'Lock now'),
       h('button', { class: 'btn', onclick: async () => {
         if (await appLock.confirmPin('Enter your current PIN first.') && await appLock.setUpPin({ change: true })) toast('PIN changed.');
       } }, 'Change PIN'),

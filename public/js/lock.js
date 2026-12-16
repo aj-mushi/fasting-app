@@ -281,21 +281,51 @@ export function update(values) {
 export function start() {
   native.send({ type: 'appLock', on: enabled() });
   if (enabled()) lockNow();
-  document.addEventListener('visibilitychange', () => {
+
+  // iPhone Safari and Home Screen apps don't always say they were left (locking the phone,
+  // or iOS pausing the page), so several signals are used, plus a heartbeat: if the page
+  // wasn't running for longer than the chosen time, it was away and locks.
+  let lastSeen = Date.now();
+  setInterval(() => {
+    const now = Date.now();
+    if (!document.hidden && enabled() && !current && now - lastSeen > 4000) {
+      write(LEFT_KEY, read(LEFT_KEY) ?? lastSeen); // the page was frozen meanwhile
+      back();
+    }
+    lastSeen = now;
+  }, 1000);
+
+  const away = () => {
     const s = settings();
     if (!s?.hash || bioPrompting) return;
-    if (document.hidden) {
-      if (!current) write(LEFT_KEY, Date.now());
-      // "Immediately": cover the screen now, so the app switcher doesn't show your data.
-      if (!s.after) lockNow();
-    } else if (current) {
+    if (!current && read(LEFT_KEY) == null) write(LEFT_KEY, Date.now());
+    // "Immediately": cover the screen now, so the app switcher doesn't show your data.
+    if (!s.after) lockNow();
+  };
+  const back = () => {
+    lastSeen = Date.now();
+    const s = settings();
+    if (!s?.hash || bioPrompting || document.hidden) return;
+    if (current) {
       if (!read(TRIES_KEY)?.until) current.tryBio?.(); // back to a locked app: ask for Face ID
     } else if (shouldLock(read(LEFT_KEY), Date.now(), s.after ?? 0)) {
       lockNow();
     } else {
       write(LEFT_KEY, null);
     }
-  });
+  };
+  document.addEventListener('visibilitychange', () => (document.hidden ? away() : back()));
+  addEventListener('pagehide', away);
+  document.addEventListener('freeze', away);
+  addEventListener('pageshow', (e) => { if (e.persisted) back(); });
+  addEventListener('focus', back);
+}
+
+/** Lock straight away (the "Lock now" button on the You page). */
+export function lockImmediately() {
+  if (!enabled()) return;
+  write(LEFT_KEY, Date.now());
+  lockNow();
 }
 
 const lockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2"/></svg>';
