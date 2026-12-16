@@ -7,6 +7,7 @@ import {
   daySegments, typicalTimes, goalTrend, lengthDistribution, bucketCalories, waterDays,
 } from '../lib/analytics.js';
 import { formatHM, HOUR } from '../lib/time.js';
+import { bucketMood, moodVsFasting, startVsEnd } from '../lib/mood.js';
 import { weightOut, formatWeight } from '../lib/units.js';
 import { activitySummary, bucketSteps } from '../lib/health.js';
 import { activityData, sample, METRICS, activityTotals, bucketMetric, workoutBreakdown, formatMetric } from '../lib/activity.js';
@@ -18,11 +19,11 @@ const state = { kind: 'month', offset: 0, metric: 'steps' };
 const LABELS = { week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' };
 
 export async function render(root) {
-  const [fasts, weights, meals, water, settings] = await Promise.all(
-    ['fasts', 'weights', 'meals', 'water'].map((s) => db.all(s)).concat(db.getSettings()));
+  const [fasts, weights, meals, water, moods, settings] = await Promise.all(
+    ['fasts', 'weights', 'meals', 'water', 'moods'].map((s) => db.all(s)).concat(db.getSettings()));
   // The period switcher stays put between redraws so its highlight can slide to the new choice.
   const body = h('div', { class: 'stack' });
-  const draw = () => body.replaceChildren(...build({ fasts, weights, meals, water }, settings, draw));
+  const draw = () => body.replaceChildren(...build({ fasts, weights, meals, water, moods }, settings, draw));
   const periods = glideSeg({
     options: PERIODS.map((k) => ({ label: LABELS[k], value: k })),
     value: state.kind,
@@ -33,7 +34,7 @@ export async function render(root) {
   draw();
 }
 
-function build({ fasts, weights, meals, water }, settings, redraw) {
+function build({ fasts, weights, meals, water, moods }, settings, redraw) {
   sectionCount = 0;
   const now = Date.now();
   const r = periodRange(state.kind, state.offset, now);
@@ -71,6 +72,7 @@ function build({ fasts, weights, meals, water }, settings, redraw) {
       weightNote(weightChange(weights, r), settings.weightUnit)),
     section('Calories, water and fasting', caloriesChart(bucketCalories(meals, r), bucketHours(fasts, r, now), settings.calorieGoalKcal),
       waterNote(waterDays(water, r, settings.waterGoalMl, now))),
+    section('Mood, energy and fasting', moodChart(bucketMood(moods, r), bucketHours(fasts, r, now)), moodNote(moods, fasts, r)),
     section('Streaks and records', recordsList(fasts, now)),
     ...activityPart(settings, r, prev, now, redraw),
     activitySection(activityData(settings, now).activity, r, bucketHours(fasts, r, now)),
@@ -308,6 +310,51 @@ function caloriesChart(cal, fastBuckets, goalKcal) {
       h('span', {}, h('i', { class: 'key kcal' }), 'Avg calories per logged day'),
       h('span', {}, h('i', { class: 'key kcal-goal' }), `${goalKcal.toLocaleString()} kcal goal`),
       h('span', {}, h('i', { class: 'key fast' }), 'Avg hours fasted per day')));
+}
+
+/** Average mood and energy (1-5) per bucket as two lines, over faint bars of fasting hours. */
+function moodChart(buckets, fastBuckets) {
+  if (!buckets.some((b) => b.count)) return h('p', { class: 'empty small' }, 'Check in from the Log tab, or when you start or end a fast, to see your mood and energy here.');
+  const W = 340, H = 150, top = 12, bottom = 18, left = 22;
+  const maxH = Math.max(1, ...fastBuckets.map((b) => b.value ?? 0));
+  const bw = (W - left - 4) / buckets.length;
+  const cx = (i) => left + i * bw + bw / 2;
+  const y5 = (v) => top + (1 - (v - 1) / 4) * (H - top - bottom);
+  const yh = (v) => top + (1 - v / maxH) * (H - top - bottom);
+  const line = (key, cls, pt) => {
+    const pts = buckets.map((b, i) => (b[key] == null ? null : [cx(i), y5(b[key])]));
+    const d = pts.reduce((s, p, i) => (p ? `${s}${s && pts[i - 1] ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}` : s), '');
+    return [svg('path', { class: cls, d }), pts.filter(Boolean).map(([x, y]) => svg('circle', { class: pt, cx: x, cy: y, r: 3 }))];
+  };
+  return h('div', {},
+    svg('svg', { class: 'chart bars-svg', viewBox: `0 0 ${W} ${H}` },
+      [1, 3, 5].map((v) => [
+        svg('line', { class: 'grid', x1: left, x2: W, y1: y5(v), y2: y5(v) }),
+        svg('text', { class: 'axis', x: 4, y: y5(v) + 3 }, String(v)),
+      ]),
+      fastBuckets.map((b, i) => [
+        b.value != null && svg('rect', { class: 'hbar faint', x: cx(i) - bw * 0.35, width: bw * 0.7, y: yh(b.value), height: Math.max(0, yh(0) - yh(b.value)), rx: 3 }),
+        svg('text', { class: 'axis', x: cx(i), y: H - 4, 'text-anchor': 'middle' }, b.label),
+      ]),
+      line('energy', 'eline', 'ept'),
+      line('mood', 'mline', 'mpt')),
+    h('div', { class: 'legend-row muted tiny' },
+      h('span', {}, h('i', { class: 'key mood' }), 'Mood (1–5)'),
+      h('span', {}, h('i', { class: 'key energy' }), 'Energy (1–5)'),
+      h('span', {}, h('i', { class: 'key bar' }), 'Avg hours fasted per day')));
+}
+
+/** What the check-ins show, in plain numbers: goal days against other days, and start against end. */
+function moodNote(moods, fasts, r) {
+  const v = moodVsFasting(moods, fasts, r);
+  if (!v.count) return null;
+  const f = (n) => (n == null ? '–' : n.toFixed(1));
+  const parts = [];
+  const g = v.goalDays, o = v.otherDays;
+  if (g.days && o.days) parts.push(`Days you reached your fasting goal: mood ${f(g.mood)}, energy ${f(g.energy)}. Other days: mood ${f(o.mood)}, energy ${f(o.energy)}.`);
+  const se = startVsEnd(moods, r);
+  if (se.start.count && se.end.count) parts.push(`Energy at the start of fasts ${f(se.start.energy)}, at the end ${f(se.end.energy)}.`);
+  return parts.join(' ') || `${v.count} check-in${v.count === 1 ? '' : 's'} this period.`;
 }
 
 function waterNote({ met, logged }) {
