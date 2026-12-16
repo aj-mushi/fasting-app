@@ -11,6 +11,8 @@ import { bucketMood, moodVsFasting, startVsEnd } from '../lib/mood.js';
 import { weightOut, formatWeight } from '../lib/units.js';
 import { activitySummary, bucketSteps } from '../lib/health.js';
 import { activityData, sample, METRICS, activityTotals, bucketMetric, workoutBreakdown, formatMetric } from '../lib/activity.js';
+import { buildFacts, enoughData, quickTakeaways, chartHelp, SAMPLE_INSIGHT } from '../lib/insights.js';
+import { aiState, getInsight, cached } from '../insights.js';
 
 export const title = 'Analytics';
 
@@ -43,6 +45,7 @@ function build({ fasts, weights, meals, water, moods }, settings, redraw) {
   const p = summary(fasts, prev, now);
   const goal = settings.fastGoalHours;
   const set = (patch) => { Object.assign(state, patch); redraw(); };
+  facts = buildFacts({ fasts, weights, meals, water, moods }, settings, r, prev, activityData(settings, now).activity, now);
 
   return [
     h('div', { class: 'period-nav' },
@@ -58,6 +61,7 @@ function build({ fasts, weights, meals, water, moods }, settings, redraw) {
       card('Longest fast', s.longestHours ? formatHM(s.longestHours * HOUR) : '–', change(s.longestHours, p.longestHours)),
       card('Days fasted', `${dailyHours(fasts, r, now).filter((d) => d.hours > 0).length} / ${s.days}`, null)),
     h('p', { class: 'muted tiny center' }, `Compared with ${prev.label}`),
+    insightCard(facts),
     h('h3', { class: 'section-title' }, 'Details'),
 
     section(state.kind === 'week' ? 'Hours fasted per day' : `Average hours fasted per day, by ${state.kind === 'year' ? 'month' : 'week'}`,
@@ -99,10 +103,99 @@ function section(heading, body, foot) {
   const el = h('details', { class: 'card fold', open: opened.has(key) },
     h('summary', { class: 'chart-head' }, h('span', { class: 'small strong' }, heading), h('span', { class: 'fold-ico', html: CHEVRON })),
     body,
-    foot ? h('p', { class: 'muted tiny chart-foot' }, foot) : null);
+    foot ? h('p', { class: 'muted tiny chart-foot' }, foot) : null,
+    explainPart(heading));
   el.addEventListener('toggle', () => (el.open ? opened.add(key) : opened.delete(key)));
   return el;
 }
+// ---------- AI insights ----------
+
+let facts = null; // the numbers for the period on screen, sent to the AI
+const sampleShown = { on: false };
+const sparkle = () => icon('sparkle', 'ai-ico');
+
+/** Headline, points and tip, as the AI (or the example) wrote them. */
+function insightBody(result, { example = false } = {}) {
+  return [
+    h('strong', { class: 'ai-headline' }, result.headline),
+    h('ul', { class: 'ai-points' }, result.points.map((p) => h('li', {}, p))),
+    result.tip ? h('p', { class: 'ai-tip small' }, h('span', { class: 'strong' }, 'Try this: '), result.tip) : null,
+    h('p', { class: 'muted tiny ai-note' }, example
+      ? 'Example of what you\'ll see. Not your data.'
+      : 'Written by AI from your numbers. Patterns, not medical advice.'),
+  ].filter(Boolean);
+}
+
+const loadingLines = () => h('div', { class: 'ai-loading', 'aria-label': 'Loading' }, h('i'), h('i'), h('i'));
+
+/** The summary card under the headline numbers: AI when it's set up, quick takeaways otherwise. */
+function insightCard(f) {
+  const word = LABELS[f.period.kind].toLowerCase();
+  const title = h('div', { class: 'ai-title' }, sparkle(), h('span', {}, `Your ${word} in plain words`));
+  const box = h('div', { class: 'ai-body' });
+  const card = h('section', { class: 'card ai-card' }, title, box);
+  if (!enoughData(f)) {
+    box.append(h('p', { class: 'muted small' }, `Log a few fasts and weigh-ins this ${word} and you'll get a plain-words read on how it's going here.`));
+    return card;
+  }
+  const request = { kind: 'summary', facts: f };
+  const fallback = (why) => {
+    const q = quickTakeaways(f);
+    box.replaceChildren(...[
+      q ? h('strong', { class: 'ai-headline' }, q.headline) : null,
+      q ? h('ul', { class: 'ai-points' }, q.points.map((p) => h('li', {}, p))) : null,
+      h('p', { class: 'muted tiny ai-note' }, why, ' ',
+        h('button', { class: 'link tiny', onclick: () => { sampleShown.on = !sampleShown.on; fallback(why); } },
+          sampleShown.on ? 'Hide the example' : 'See an example')),
+      sampleShown.on ? h('div', { class: 'ai-example' }, insightBody(SAMPLE_INSIGHT, { example: true })) : null,
+    ].filter(Boolean));
+  };
+  const ask = () => {
+    box.replaceChildren(loadingLines());
+    getInsight(request)
+      .then((res) => box.replaceChildren(...insightBody(res)))
+      .catch((err) => {
+        if (err.status === 503) { fallback(AI_OFF); return; }
+        box.replaceChildren(h('p', { class: 'muted small' }, err.message, ' ', h('button', { class: 'link', onclick: ask }, 'Try again')));
+      });
+  };
+  box.append(loadingLines());
+  cached(request).then((hit) => {
+    if (hit) { box.replaceChildren(...insightBody(hit)); return; }
+    aiState().then((s) => (s === 'ready' ? ask() : fallback(s === 'setup' ? AI_OFF : AI_NO_SERVER)));
+  });
+  return card;
+}
+const AI_OFF = 'AI insights switch on once the AI key is added to the server.';
+const AI_NO_SERVER = 'Connect to your server on the You page to get AI insights.';
+
+/** "Explain this" under a chart: how to read it, then (with AI) what it says about this period. */
+function explainPart(heading) {
+  const help = chartHelp(heading);
+  if (!help || !facts) return null;
+  const f = facts;
+  const out = h('div', { class: 'ai-explain', hidden: true });
+  const btn = h('button', { class: 'link tiny explain-btn', onclick: () => {
+    out.hidden = !out.hidden;
+    btn.replaceChildren(sparkle(), out.hidden ? 'Explain this' : 'Hide explanation');
+    if (out.hidden || out.childElementCount) return;
+    const ai = h('div', {}, loadingLines());
+    out.append(h('p', { class: 'small' }, h('span', { class: 'strong' }, 'How to read it: '), help), ai);
+    const request = { kind: 'chart', chart: heading, help, facts: f };
+    const show = (res) => ai.replaceChildren(...[
+      h('p', { class: 'small ai-headline' }, res.headline),
+      h('ul', { class: 'ai-points small' }, res.points.map((p) => h('li', {}, p))),
+      res.tip ? h('p', { class: 'ai-tip small' }, h('span', { class: 'strong' }, 'Try this: '), res.tip) : null,
+    ].filter(Boolean));
+    aiState().then((s) => {
+      if (s !== 'ready' || !enoughData(f)) { ai.replaceChildren(); return; }
+      getInsight(request).then(show).catch((err) => ai.replaceChildren(
+        h('p', { class: 'muted tiny' }, err.status === 503 ? AI_OFF : err.message)));
+    });
+  } }, sparkle(), 'Explain this');
+  return h('div', { class: 'explain-wrap' }, btn, out);
+}
+
 const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
 
 /** Bars of average hours per day, with the goal as a dashed line. */

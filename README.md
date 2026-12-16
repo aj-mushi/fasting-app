@@ -21,6 +21,9 @@ for your account, backup and settings.
 - **Food log**: snap a photo of a meal and get an item-by-item calorie and macro estimate from Claude,
   edit it, and save. Or add by hand, or re-log a recent meal in one tap. Daily calorie goal ring and
   a 7-day chart. Logging a meal during a fast offers to end the fast.
+- **AI insights** in Analytics: a plain-words summary card for the week, month, quarter or year, and
+  "Explain this" under each chart, written by Claude from rounded totals. Without the AI key it
+  shows quick takeaways worked out on the phone.
 - **Reminders** (push notifications): when your fast reaches its goal, a heads-up before that, and a
   daily "start your fast" nudge at a time you pick.
 - **Analytics**: pick a week, month, quarter or year (and step back in time) to see fasts, hours,

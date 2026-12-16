@@ -716,3 +716,29 @@ html.app-locked .view, html.app-locked .topbar, html.app-locked .tabs { visibili
   .pin-key { width: 66px; height: 66px; }
   .pin-lockicon { margin-bottom: 8px; }
 }
+
+/* ---------- AI insights (Analytics) ---------- */
+.ai-card { border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background:
+  linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card) 60%); }
+.ai-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-bottom: 8px; color: var(--accent); }
+.ai-ico svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.ai-headline { display: block; font-size: 16px; line-height: 1.35; margin: 2px 0 6px; }
+.ai-points { margin: 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.4; }
+.ai-points li::marker { color: var(--accent); }
+.ai-tip { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--card-2); line-height: 1.4; }
+.ai-note { margin: 10px 0 0; }
+.ai-example { margin-top: 10px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; }
+.ai-loading { display: grid; gap: 8px; padding: 4px 0; }
+.ai-loading i { display: block; height: 12px; border-radius: 6px; background: var(--card-2); animation: ai-pulse 1.2s ease-in-out infinite; }
+.ai-loading i:nth-child(1) { width: 70%; height: 16px; }
+.ai-loading i:nth-child(3) { width: 55%; }
+@keyframes ai-pulse { 50% { opacity: 0.45; } }
+.explain-wrap { margin-top: 8px; }
+.explain-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; }
+.explain-btn .ai-ico svg { width: 14px; height: 14px; }
+.ai-explain { margin-top: 6px; padding: 10px 12px; border-radius: 12px; background: var(--card-2); }
+.ai-explain p { margin: 0 0 6px; line-height: 1.4; }
+.ai-explain .ai-points { font-size: 14px; }
+.ai-explain .ai-headline { font-weight: 700; font-size: 15px; margin: 8px 0 6px; }
+.ai-explain .ai-tip { background: var(--card); }
+.ai-note .link { padding: 0; }
