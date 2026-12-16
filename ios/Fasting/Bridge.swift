@@ -29,6 +29,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             // Light tick as a finger slides across the tab bar.
             UISelectionFeedbackGenerator().selectionChanged()
             return (["ok": true], nil)
+        case "biometrics":
+            return (await Biometrics.handle(body), nil)
+        case "appLock":
+            PrivacyCover.enabled = body["on"] as? Bool ?? false
+            return (["ok": true], nil)
         case "theme":
             Appearance.set(body["value"] as? String)
             return (["ok": true], nil)
