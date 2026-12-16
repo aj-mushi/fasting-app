@@ -6,6 +6,7 @@ import WebKit
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var web = WebController()
+    @State private var covered = false
 
     var body: some View {
         ZStack {
@@ -25,9 +26,17 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(Theme.appBackground))
             }
+            // With the app lock on, the app switcher shows this instead of your data.
+            if covered {
+                ZStack {
+                    Color(Theme.appBackground).ignoresSafeArea()
+                    Image(systemName: "lock.fill").font(.system(size: 40, weight: .semibold)).foregroundStyle(Theme.accent)
+                }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { web.deliverPendingActions() }
+            covered = PrivacyCover.enabled && (phase == .background || (phase == .inactive && !Biometrics.isPrompting))
         }
         .onOpenURL { url in web.open(url) }
         .onAppear { Appearance.applySaved() }

@@ -36,6 +36,7 @@ under **Identifiers**:
 2. Click **+**, choose **App IDs → App**, enter the description `Fasting` and the bundle ID
    `com.ajmushi.fasting`. Under capabilities, tick **App Groups**, then click **Configure** and
    pick the group from step 1. Also tick **HealthKit** (for Apple Health sync). Save.
+   Face ID for the app lock needs no capability: it only uses the `NSFaceIDUsageDescription` text in `ios/project.yml`.
 3. Do the same again for `com.ajmushi.fasting.widgets` (description `Fasting widgets`), with the
    same App Group.
 
