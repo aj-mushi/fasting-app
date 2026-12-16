@@ -134,7 +134,7 @@ function insightCard(f) {
   const word = LABELS[f.period.kind].toLowerCase();
   const title = h('div', { class: 'ai-title' }, sparkle(), h('span', {}, `Your ${word} in plain words`));
   const box = h('div', { class: 'ai-body' });
-  const card = h('section', { class: 'card ai-card' }, title, box);
+  const card = h('section', { class: 'card insight-card' }, title, box);
   if (!enoughData(f)) {
     box.append(h('p', { class: 'muted small' }, `Log a few fasts and weigh-ins this ${word} and you'll get a plain-words read on how it's going here.`));
     return card;
