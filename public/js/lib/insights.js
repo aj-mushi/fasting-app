@@ -131,6 +131,7 @@ export const CHART_HELP = {
   'Fast lengths': 'How many fasts fell into each length band. Most of your fasts should sit around your goal.',
   'Weight and fasting': 'Your latest weight in each bar, drawn against the hours you fasted. Look for weight easing down as fasting hours go up.',
   'Calories, water and fasting': 'Bars are average calories on days you logged food; the line is hours fasted. Below the dashed line means under your calorie goal.',
+  'Mood, energy and fasting': 'Your average mood and energy check-ins (1 to 5) in each day, week or month, next to the hours you fasted. Look for the fast lengths that leave you feeling best.',
   'Streaks and records': 'Your best runs and longest fasts across all time.',
   'Activity and fasting': 'Bars are average daily steps from Apple Health; the line is hours fasted.',
   'Activity per': 'Bars show one activity target per day, week or month against your daily target (dashed line). Press and slide across them for exact numbers.',

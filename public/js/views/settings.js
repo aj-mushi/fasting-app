@@ -89,7 +89,8 @@ export async function render(root) {
       row(`Goal weight (${s.weightUnit})`, goalWeight),
       row('Water unit', seg('waterUnit', ['ml', 'oz'])),
       row(`Daily water goal (${s.waterUnit})`, waterGoal),
-      row('Daily calorie goal (kcal)', calorieGoal)),
+      row('Daily calorie goal (kcal)', calorieGoal),
+      row('Ask how I feel when a fast starts or ends', toggle('moodPrompt', s.moodPrompt !== false))),
     h('h3', { class: 'section-title' }, 'App lock'),
     await lockCard(),
     h('h3', { class: 'section-title' }, 'Activity targets'),
@@ -106,7 +107,7 @@ export async function render(root) {
     h('h3', { class: 'section-title' }, 'Your data'),
     h('div', { class: 'card stack' },
       h('p', { class: 'muted small' },
-        `On this phone: ${plural(n.fasts, 'fast')}, ${plural(n.weights, 'weigh-in')}, ${plural(n.water, 'water log')}, ${plural(n.meals, 'meal')}. ` +
+        `On this phone: ${plural(n.fasts, 'fast')}, ${plural(n.weights, 'weigh-in')}, ${plural(n.water, 'water log')}, ${plural(n.meals, 'meal')}, ${plural(n.moods, 'check-in')}. ` +
         (user
           ? 'It is also backed up to your account, so you can sign in on another phone to get it back.'
           : 'It is stored on this phone only. Sign in above for automatic backup, or save a backup file now and then, because deleting the app from your home screen deletes its data.')),
