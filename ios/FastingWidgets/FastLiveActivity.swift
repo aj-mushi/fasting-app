@@ -134,9 +134,9 @@ private struct LiveZoneBar: View {
                     .tint(Theme.accent)
                     .background(Theme.track, in: Capsule())
                     ForEach(zones.dropFirst(), id: \.name) { z in
-                        Rectangle().fill(Theme.bg).frame(width: 3, height: 10).offset(x: z.from / scale * w - 1.5)
+                        Rectangle().fill(Theme.bg).frame(width: 3, height: 10).offset(x: CGFloat(z.from / scale) * w - 1.5)
                     }
-                    Capsule().fill(.white.opacity(0.8)).frame(width: 2, height: 14).offset(x: min(goalHours, scale) / scale * w - 1)
+                    Capsule().fill(.white.opacity(0.8)).frame(width: 2, height: 14).offset(x: CGFloat(min(goalHours, scale) / scale) * w - 1)
                 }
                 .frame(height: 14)
             }
@@ -145,7 +145,7 @@ private struct LiveZoneBar: View {
                 ZStack(alignment: .leading) {
                     ForEach(zones, id: \.name) { z in
                         Text(z.short).font(Theme.font(9, .bold)).foregroundStyle(Theme.muted).fixedSize()
-                            .offset(x: z.from / scale * geo.size.width)
+                            .offset(x: CGFloat(z.from / scale) * geo.size.width)
                     }
                 }
             }

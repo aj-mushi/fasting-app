@@ -112,8 +112,9 @@ struct ZoneBar: View {
                 let w = geo.size.width
                 ZStack(alignment: .leading) {
                     ForEach(zones, id: \.name) { z in
-                        let a = z.from / scale * w, b = min(z.to, scale) / scale * w
-                        let fill = max(0, min(1, (hours - z.from) / (min(z.to, scale) - z.from)))
+                        let a: CGFloat = CGFloat(z.from / scale) * w
+                        let b: CGFloat = CGFloat(min(z.to, scale) / scale) * w
+                        let fill: CGFloat = CGFloat(max(0, min(1, (hours - z.from) / (min(z.to, scale) - z.from))))
                         ZStack(alignment: .leading) {
                             Capsule().fill(off)
                             Capsule().fill(color(z)).frame(width: max(0, (b - a - 3) * fill))
@@ -124,12 +125,12 @@ struct ZoneBar: View {
                     }
                     Capsule().fill(tick.opacity(0.6))
                         .frame(width: 2, height: height + 10)
-                        .offset(x: min(goal, scale) / scale * w - 1)
+                        .offset(x: CGFloat(min(goal, scale) / scale) * w - 1)
                     Circle().fill(.white)
                         .frame(width: height * 2, height: height * 2)
                         .shadow(color: Theme.accent2, radius: 5)
                         .overlay(Circle().stroke(Theme.accent.opacity(0.35), lineWidth: 3))
-                        .offset(x: min(hours, scale) / scale * w - height)
+                        .offset(x: CGFloat(min(hours, scale) / scale) * w - height)
                 }
                 .frame(height: height * 2)
             }
@@ -143,7 +144,7 @@ struct ZoneBar: View {
                                 .foregroundStyle(z == current ? activeLabel : labelColor)
                                 .lineLimit(1)
                                 .fixedSize()
-                                .offset(x: z.from / scale * geo.size.width)
+                                .offset(x: CGFloat(z.from / scale) * geo.size.width)
                         }
                     }
                 }

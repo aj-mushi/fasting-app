@@ -130,8 +130,8 @@ struct LockZoneBar: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.white.opacity(0.25))
-                        Capsule().fill(.white).frame(width: geo.size.width * min(1, entry.hours / scale)).widgetAccentable()
-                        Capsule().fill(.white).frame(width: 2, height: 12).offset(x: geo.size.width * min(1, f.goalHours / scale) - 1)
+                        Capsule().fill(.white).frame(width: geo.size.width * CGFloat(min(1, entry.hours / scale))).widgetAccentable()
+                        Capsule().fill(.white).frame(width: 2, height: 12).offset(x: geo.size.width * CGFloat(min(1, f.goalHours / scale)) - 1)
                     }
                 }
                 .frame(height: 6)

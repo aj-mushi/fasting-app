@@ -168,7 +168,7 @@ private struct Glass: View {
                     .stroke(Theme.water.opacity(0.45), lineWidth: 2)
                 Wave()
                     .fill(Theme.water)
-                    .frame(height: max(4, (geo.size.height - 4) * fraction))
+                    .frame(height: max(4, (geo.size.height - 4) * CGFloat(fraction)))
                     .clipShape(UnevenRoundedRectangle(topLeadingRadius: 2, bottomLeadingRadius: 8, bottomTrailingRadius: 8, topTrailingRadius: 2))
                     .padding(2)
             }
@@ -342,8 +342,8 @@ private struct WeightChart: View {
             let w = geo.size.width, h = geo.size.height
             let all = points + (goal.map { [$0] } ?? [])
             let lo = (all.min() ?? 0) - 0.5, hi = (all.max() ?? 1) + 0.5
-            let y = { (v: Double) in h - CGFloat((v - lo) / max(0.1, hi - lo)) * h }
-            let pts = points.enumerated().map { i, v in CGPoint(x: points.count > 1 ? w * CGFloat(i) / CGFloat(points.count - 1) : w, y: y(v)) }
+            let y: (Double) -> CGFloat = { v in h - CGFloat((v - lo) / max(0.1, hi - lo)) * h }
+            let pts: [CGPoint] = points.enumerated().map { i, v in CGPoint(x: points.count > 1 ? w * CGFloat(i) / CGFloat(points.count - 1) : w, y: y(v)) }
             ZStack(alignment: .topLeading) {
                 if let goal {
                     Path { p in p.move(to: CGPoint(x: 0, y: y(goal))); p.addLine(to: CGPoint(x: w, y: y(goal))) }
