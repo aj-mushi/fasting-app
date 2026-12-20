@@ -2,9 +2,18 @@
 
 The native app (in `ios/`) shows the same screens as the web app, plus things only a real app can do:
 
-- **Lock Screen Live Activity** while a fast runs: the timer, a progress bar to your goal and an
-  **End fast** button. It also shows in the Dynamic Island.
-- **Lock Screen widget** (round or rectangular) and a small Home Screen widget with your timer.
+- **Lock Screen Live Activity** while a fast runs: a ring, the timer, a bar through the fasting
+  stages (Fed, Settling, Fat burning, Ketosis) and **+1h**, **Water** and **End fast** buttons.
+  It also shows in the Dynamic Island (long press for the bar and buttons).
+- **Home Screen widgets**: Fast ring (small, also good in StandBy), Fasting zones (medium, with
+  End fast / +1h, or Start fast between fasts), Water (small, with a one-tap glass), Today rings
+  (medium: fast, water, steps or calories), Your journey (large: weight trend, five weeks of fasts,
+  streak), Streak (small) and Break your fast (small meal idea). They follow Light / Dark.
+- **Lock Screen widgets**: fast ring, water ring, zone bar and the timer above the clock.
+- **Control Center** (iOS 18): Start / end fast, Add water and Log weight. These can also go on
+  the Lock Screen's bottom buttons or the Action button.
+- Taps on widgets work without opening the app; the app records them the next time it opens.
+  The fasting stages are rough, commonly quoted times, not exact for everyone.
 - **Reminders** as normal iPhone notifications, without the server.
 - **Apple Health sync**: weigh-ins, water and meals you log are saved to Health (edits and
   deletes follow), and weigh-ins, water and calories from other apps and devices, like a smart
@@ -94,8 +103,12 @@ Run the workflow again whenever something in `ios/` changes. TestFlight builds l
 4. For Apple Health, tap the gear, then **Connect Apple Health** and pick what to share. The first
    sync brings in up to two years of weigh-ins, water and calories from Health. To change what
    the app may see later, open the Health app → your picture → **Apps → Fasting**.
-5. To add the Lock Screen widget, touch and hold the Lock Screen, tap **Customize → Lock Screen**,
-   tap the widget area and pick **Fasting**.
+5. To add the Lock Screen widgets, touch and hold the Lock Screen, tap **Customize → Lock Screen**,
+   tap the widget area and pick **Fasting**. For Home Screen widgets, touch and hold the Home
+   Screen, tap **Edit → Add Widget** and search for **Fasting**. Open the app once first so the
+   widgets have your numbers.
+6. For Control Center (iOS 18), swipe down from the top right, tap **+ → Add a Control** and
+   search for **Fasting**.
 
 ## Working on it with a Mac
 

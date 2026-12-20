@@ -17,10 +17,17 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         }
         switch type {
         case "state":
+            // Taps on widgets that the web app hasn't recorded yet win: hand them over first,
+            // and the web app sends its state again once it has applied them.
+            if !SharedStore.pendingActions.isEmpty { deliverPendingActions(); return (["ok": true, "deferred": true], nil) }
             await updateFast(body)
             return (["ok": true], nil)
         case "reminders":
             return (await Reminders.schedule(body), nil)
+        case "widgets":
+            if !SharedStore.pendingActions.isEmpty { deliverPendingActions(); return (["ok": true, "deferred": true], nil) }
+            updateWidgets(body["data"])
+            return (["ok": true], nil)
         case "pendingActions":
             return (takePendingActions(), nil)
         case "health":
@@ -57,16 +64,40 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         }
         SharedStore.activeFast = fast
         SharedStore.lastEnd = (body["lastEnd"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
-        if previous != fast { WidgetCenter.shared.reloadAllTimelines() }
+        if previous != fast {
+            WidgetCenter.shared.reloadAllTimelines()
+            if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
+        }
         await LiveActivities.sync(with: fast)
     }
 
-    // MARK: Lock Screen taps -> web app
+    // MARK: Today's numbers -> Home Screen widgets
+
+    private func updateWidgets(_ raw: Any?) {
+        guard let raw, JSONSerialization.isValidJSONObject(raw),
+              let json = try? JSONSerialization.data(withJSONObject: raw),
+              let data = try? JSONDecoder().decode(WidgetData.self, from: json) else { return }
+        // updatedAt changes every time, so compare without it.
+        var old = SharedStore.widgetData
+        old?.updatedAt = data.updatedAt
+        SharedStore.widgetData = data
+        if old != data {
+            WidgetCenter.shared.reloadAllTimelines()
+            if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
+        }
+    }
+
+    // MARK: Widget, Lock Screen and Control Center taps -> web app
 
     private func takePendingActions() -> [[String: Any]] {
         let actions = SharedStore.pendingActions
         SharedStore.pendingActions = []
-        return actions.map { ["type": $0.type, "id": $0.id, "at": $0.at.timeIntervalSince1970 * 1000] }
+        return actions.map { a in
+            var out: [String: Any] = ["type": a.type, "id": a.id, "at": a.at.timeIntervalSince1970 * 1000]
+            if let ml = a.ml { out["ml"] = ml }
+            if let hours = a.hours { out["hours"] = hours }
+            return out
+        }
     }
 
     func deliverPendingActions() {
