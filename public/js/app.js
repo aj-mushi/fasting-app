@@ -164,6 +164,8 @@ db.changes.addEventListener('change', (e) => {
   if (['fasts', 'settings', '*', 'remote'].includes(e.detail.store)) scheduleSync();
   // In the iPhone app, keep the Lock Screen timer and widget in step.
   if (['fasts', '*', 'remote'].includes(e.detail.store)) { native.pushState(); ticktick.scheduleSync(); }
+  // And the Home Screen widgets (water, calories, weight, streak, meal idea).
+  native.pushWidgets();
   // In the iPhone app, send weigh-ins, water and meals to Apple Health (not ones that came from it).
   if (['weights', 'water', 'meals', '*', 'remote'].includes(e.detail.store)) scheduleHealthSync();
   // Back up local changes (not ones that just came from the backup).
@@ -173,7 +175,7 @@ db.changes.addEventListener('change', (e) => {
 // Also re-send the push subscription then, since iOS can drop it after a while.
 // Also fetch changes made on other phones.
 // And bring in what other apps saved to Apple Health meanwhile.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { show(); scheduleSync(); scheduleCloudSync(300); scheduleHealthSync(800); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { show(); native.pushWidgets(); scheduleSync(); scheduleCloudSync(300); scheduleHealthSync(800); } });
 
 // Ask for the PIN / Face ID on opening and after time away, before anything is shown.
 appLock.start();

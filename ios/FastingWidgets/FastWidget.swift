@@ -1,45 +1,18 @@
 import SwiftUI
 import WidgetKit
 
-/// Lock Screen widget (circular and rectangular) plus a small Home Screen widget.
-/// Shows the running fast's elapsed time and progress, or time since the last fast.
-struct FastEntry: TimelineEntry {
-    let date: Date
-    let fast: SharedStore.ActiveFast?
-    let lastEnd: Date?
-}
-
-struct FastProvider: TimelineProvider {
-    func placeholder(in context: Context) -> FastEntry {
-        FastEntry(date: .now, fast: .init(id: "x", start: .now.addingTimeInterval(-10 * 3600), goalHours: 16), lastEnd: nil)
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (FastEntry) -> Void) {
-        completion(context.isPreview ? placeholder(in: context) : current(at: .now))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<FastEntry>) -> Void) {
-        // Text timers update by themselves; extra entries every 15 minutes move the gauges.
-        let now = Date()
-        let entries = (0..<16).map { current(at: now.addingTimeInterval(Double($0) * 15 * 60)) }
-        completion(Timeline(entries: entries, policy: .atEnd))
-    }
-
-    private func current(at date: Date) -> FastEntry {
-        FastEntry(date: date, fast: SharedStore.activeFast, lastEnd: SharedStore.lastEnd)
-    }
-}
-
+/// Fast ring (small Home Screen widget, also great in StandBy) and the Lock Screen fast widgets:
+/// a ring with hours, a zone bar, and the timer above the clock.
 struct FastWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "FastWidget", provider: FastProvider()) { entry in
             FastWidgetView(entry: entry)
-                .containerBackground(Theme.bg, for: .widget)
+                .containerBackground(for: .widget) { WidgetBackground() }
                 .widgetURL(URL(string: "fasting://fast"))
         }
-        .configurationDisplayName("Fast timer")
-        .description("Your fasting timer and progress.")
-        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .systemSmall])
+        .configurationDisplayName("Fast ring")
+        .description("Your fasting timer, progress and fasting stage.")
+        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -47,26 +20,88 @@ struct FastWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: FastEntry
 
-    private var progress: Double {
-        guard let f = entry.fast else { return 0 }
-        return min(1, max(0, entry.date.timeIntervalSince(f.start) / (f.goalHours * 3600)))
-    }
-
     var body: some View {
         switch family {
-        case .accessoryCircular: circular
-        case .accessoryRectangular: rectangular
+        case .accessoryCircular: LockFastCircle(entry: entry)
+        case .accessoryRectangular: LockZoneBar(entry: entry)
         case .accessoryInline: inline
-        default: small
+        default: FastRingSmall(entry: entry)
         }
     }
 
-    private var circular: some View {
-        Gauge(value: progress) {
-            Image(systemName: "timer")
+    @ViewBuilder private var inline: some View {
+        if let f = entry.fast {
+            Text("\(Image(systemName: "flame.fill")) ") + Text(timerInterval: f.start...Date.distantFuture, countsDown: false) + Text(" · \(entry.zone.name)")
+        } else if let end = entry.lastEnd {
+            Text("\(Image(systemName: "fork.knife")) Eating · ") + Text(end, style: .relative)
+        } else {
+            Text("\(Image(systemName: "timer")) No fast running")
+        }
+    }
+}
+
+struct FastRingSmall: View {
+    let entry: FastEntry
+
+    var body: some View {
+        ZStack {
+            FastRing(progress: entry.fast == nil ? 0 : entry.progress, lineWidth: 11)
+                .padding(-4)
+            VStack(spacing: 1) {
+                if let f = entry.fast {
+                    HStack(spacing: 3) {
+                        Image(systemName: entry.progress >= 1 ? "checkmark.seal.fill" : "flame.fill").font(.system(size: 9, weight: .heavy))
+                        Text(entry.progress >= 1 ? "GOAL" : entry.zone.short).font(Theme.font(9, .heavy)).kerning(0.5)
+                    }
+                    .foregroundStyle(Theme.wAccentText)
+                    .lineLimit(1)
+                    Text(timerInterval: f.start...Date.distantFuture, countsDown: false)
+                        .font(Theme.font(21, .bold)).monospacedDigit()
+                        .foregroundStyle(Theme.wText)
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                        .frame(maxWidth: 96)
+                    Text("of \(goalLabel(f.goalHours)) · \(Int(entry.progress * 100))%")
+                        .font(Theme.font(10.5, .semibold)).foregroundStyle(Theme.wMuted)
+                } else {
+                    Image(systemName: "fork.knife").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.eat)
+                    Text("EATING").font(Theme.font(9, .heavy)).kerning(0.5).foregroundStyle(Theme.wMuted)
+                    if let end = entry.lastEnd {
+                        Text(timerInterval: end...Date.distantFuture, countsDown: false)
+                            .font(Theme.font(19, .bold)).monospacedDigit().foregroundStyle(Theme.wText)
+                            .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 96)
+                    }
+                    Button(intent: StartFastIntent()) {
+                        HStack(spacing: 3) {
+                            Image(systemName: "play.fill").font(.system(size: 8, weight: .heavy))
+                            Text("Start").font(Theme.font(11, .bold))
+                        }
+                        .padding(.horizontal, 10).frame(height: 22)
+                        .foregroundStyle(Theme.onAccent)
+                        .background(Theme.accent, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 2)
+                }
+            }
+        }
+    }
+}
+
+// MARK: Lock Screen (iOS tints these to match the clock)
+
+struct LockFastCircle: View {
+    let entry: FastEntry
+    var body: some View {
+        Gauge(value: min(1, entry.progress)) {
+            Image(systemName: "flame.fill")
         } currentValueLabel: {
-            if let f = entry.fast {
-                Text("\(Int(entry.date.timeIntervalSince(f.start) / 3600))h")
+            if entry.fast != nil {
+                VStack(spacing: 0) {
+                    Image(systemName: "flame.fill").font(.system(size: 9))
+                    Text("\(Int(entry.hours))h").font(Theme.font(15, .bold))
+                }
             } else {
                 Image(systemName: "fork.knife")
             }
@@ -74,49 +109,39 @@ struct FastWidgetView: View {
         .gaugeStyle(.accessoryCircularCapacity)
         .widgetAccentable()
     }
+}
 
-    private var rectangular: some View {
+struct LockZoneBar: View {
+    let entry: FastEntry
+    var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let f = entry.fast {
-                Text(entry.date >= f.goal ? "Goal reached" : "Fasting · \(goalLabel(f.goalHours))").font(Theme.font(13, .semibold))
-                Text(timerInterval: f.start...Date.distantFuture, countsDown: false).font(Theme.font(20, .bold)).monospacedDigit()
-                ProgressView(timerInterval: f.start...f.goal, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-                    .widgetAccentable()
+                HStack(spacing: 4) {
+                    Image(systemName: entry.progress >= 1 ? "checkmark.seal.fill" : "flame.fill")
+                    Text(entry.progress >= 1 ? "Goal reached" : entry.zone.name)
+                }
+                .font(Theme.font(13, .bold))
+                if let next = FastZone.next(after: entry.hours) {
+                    Text("\(next.name) in \(durationLabel(next.from * 3600 - entry.elapsed))").font(Theme.font(12, .semibold)).opacity(0.8)
+                } else {
+                    Text(timerInterval: f.start...Date.distantFuture, countsDown: false).font(Theme.font(12, .semibold)).opacity(0.8)
+                }
+                let scale = FastZone.scale(hours: entry.hours, goal: f.goalHours)
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.25))
+                        Capsule().fill(.white).frame(width: geo.size.width * CGFloat(min(1, entry.hours / scale))).widgetAccentable()
+                        Capsule().fill(.white).frame(width: 2, height: 12).offset(x: geo.size.width * CGFloat(min(1, f.goalHours / scale)) - 1)
+                    }
+                }
+                .frame(height: 6)
+                .padding(.top, 4)
             } else if let end = entry.lastEnd {
-                Text("Eating window").font(Theme.font(13, .semibold))
+                Text("Eating window").font(Theme.font(13, .bold))
                 Text(timerInterval: end...Date.distantFuture, countsDown: false).font(Theme.font(20, .bold)).monospacedDigit()
             } else {
                 Text("No fast running").font(Theme.font(14, .semibold))
             }
-        }
-    }
-
-    @ViewBuilder private var inline: some View {
-        if let f = entry.fast {
-            Text(timerInterval: f.start...Date.distantFuture, countsDown: false)
-        } else {
-            Text("No fast running")
-        }
-    }
-
-    private var small: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(entry.fast == nil ? "EATING" : "FASTING")
-                .font(Theme.font(12, .semibold)).foregroundStyle(Theme.muted)
-            if let f = entry.fast {
-                Text(timerInterval: f.start...Date.distantFuture, countsDown: false)
-                    .font(Theme.font(24, .bold)).monospacedDigit().foregroundStyle(Theme.text)
-                ProgressView(timerInterval: f.start...f.goal, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-                    .tint(Theme.accent)
-                Text("\(goalLabel(f.goalHours)) goal").font(Theme.font(12)).foregroundStyle(Theme.accent2)
-            } else if let end = entry.lastEnd {
-                Text(timerInterval: end...Date.distantFuture, countsDown: false)
-                    .font(Theme.font(24, .bold)).monospacedDigit().foregroundStyle(Theme.text)
-                Text("since your last fast").font(Theme.font(12)).foregroundStyle(Theme.muted)
-            } else {
-                Text("Tap to start").font(Theme.font(16, .semibold)).foregroundStyle(Theme.accent2)
-            }
-            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

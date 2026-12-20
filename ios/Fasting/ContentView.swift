@@ -83,7 +83,7 @@ final class WebController: NSObject, ObservableObject, WKNavigationDelegate, WKU
         webView.isInspectable = true
         #endif
         webView.load(URLRequest(url: appURL))
-        NotificationCenter.default.addObserver(forName: .fastEndedFromLockScreen, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: .pendingActionAdded, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.deliverPendingActions() }
         }
     }
@@ -95,10 +95,12 @@ final class WebController: NSObject, ObservableObject, WKNavigationDelegate, WKU
 
     func deliverPendingActions() { bridge.deliverPendingActions() }
 
-    /// fasting://fast, fasting://food ... open that tab.
+    /// fasting://fast, fasting://analytics ... open that tab; fasting://log/weight opens Log > Weight.
     func open(_ url: URL) {
         guard url.scheme == "fasting", let tab = url.host, tab.allSatisfy({ $0.isLetter }) else { return }
-        webView.evaluateJavaScript("location.hash = '#/\(tab)'")
+        let sub = url.pathComponents.dropFirst().first ?? ""
+        let hash = sub.isEmpty || !sub.allSatisfy({ $0.isLetter }) ? "#/\(tab)" : "#/\(tab)?tab=\(sub)"
+        webView.evaluateJavaScript("location.hash = '\(hash)'")
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
