@@ -180,7 +180,7 @@ enum Appearance {
         let style: UIUserInterfaceStyle
         switch UserDefaults.standard.string(forKey: key) {
         case "light": style = .light
-        case "dark": style = .dark
+        case "dark", "dim": style = .dark
         default: style = .unspecified
         }
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {

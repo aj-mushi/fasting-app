@@ -139,9 +139,10 @@ export async function render(root) {
   }
 }
 
-// Light / Dark / Match system, saved on this phone only (public/js/theme.js).
+// System / Light / Dim / Dark, saved on this phone only (public/js/theme.js). Also on the
+// theme button next to the bell (public/js/themebtn.js).
 function themePicker() {
-  const labels = { system: 'System', light: 'Light', dark: 'Dark' };
+  const labels = { system: 'System', light: 'Light', dim: 'Dim', dark: 'Dark' };
   const theme = window.appTheme;
   const picker = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Theme' });
   const paint = () => {
@@ -152,8 +153,11 @@ function themePicker() {
     }
   };
   picker.append(...theme.choices.map((c) =>
-    h('button', { 'data-value': c, role: 'radio', onclick: () => { theme.set(c); paint(); } }, labels[c])));
+    h('button', { 'data-value': c, role: 'radio', onclick: () => theme.set(c) }, labels[c])));
   paint();
+  // The top button changes it too.
+  const onChange = () => (picker.isConnected ? paint() : removeEventListener('themechange', onChange));
+  addEventListener('themechange', onChange);
   return picker;
 }
 
