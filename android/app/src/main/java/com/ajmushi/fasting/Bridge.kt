@@ -40,6 +40,7 @@ class Bridge(private val activity: MainActivity) {
                 JSONObject().put("ok", true).put("deferred", true)
             } else {
                 body.optJSONObject("data")?.let { Store.setWidgetData(ctx, it) }
+                Widgets.refreshAll(ctx)
                 JSONObject().put("ok", true)
             }
         }
@@ -76,6 +77,8 @@ class Bridge(private val activity: MainActivity) {
             activity.ensurePermission(Manifest.permission.POST_NOTIFICATIONS)
         }
         FastNotification.update(ctx)
+        Widgets.refreshAll(ctx)
+        Tiles.refresh(ctx)
     }
 
     private suspend fun reminders(body: JSONObject): JSONObject {

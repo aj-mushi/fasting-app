@@ -48,6 +48,82 @@
             </intent-filter>
         </receiver>
 
+        <!-- Home screen widgets (Widgets.kt). -->
+        <receiver android:name=".FastRingWidget" android:exported="false" android:label="@string/w_fast_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fast_info" />
+        </receiver>
+        <receiver android:name=".ZonesWidget" android:exported="false" android:label="@string/w_zones_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_zones_info" />
+        </receiver>
+        <receiver android:name=".WaterWidget" android:exported="false" android:label="@string/w_water_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_water_info" />
+        </receiver>
+        <receiver android:name=".TodayWidget" android:exported="false" android:label="@string/w_today_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info" />
+        </receiver>
+        <receiver android:name=".StreakWidget" android:exported="false" android:label="@string/w_streak_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_streak_info" />
+        </receiver>
+        <receiver android:name=".JourneyWidget" android:exported="false" android:label="@string/w_journey_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_journey_info" />
+        </receiver>
+        <receiver android:name=".IdeaWidget" android:exported="false" android:label="@string/w_idea_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_idea_info" />
+        </receiver>
+
+        <!-- Quick Settings tiles (Tiles.kt). -->
+        <service
+            android:name=".FastTile"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_fast"
+            android:label="@string/tile_fast"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".WaterTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_water"
+            android:label="@string/tile_water"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".WeightTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_weight"
+            android:label="@string/tile_weight"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

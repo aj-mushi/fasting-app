@@ -3,4 +3,13 @@
     <color name="app_background">#0A1416</color>
     <color name="accent">#2DD4BF</color>
     <color name="ink">#E6F2F0</color>
+    <color name="w_bg">#12211F</color>
+    <color name="w_ink">#E6F2F0</color>
+    <color name="w_muted">#93A8A6</color>
+    <color name="w_track">#26E6F2F0</color>
+    <color name="w_fast">#2DD4BF</color>
+    <color name="w_on_fast">#06201D</color>
+    <color name="w_water">#60A5FA</color>
+    <color name="w_steps">#FB7F75</color>
+    <color name="w_lap">#818CF8</color>
 </resources>

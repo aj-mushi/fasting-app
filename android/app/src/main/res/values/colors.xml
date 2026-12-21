@@ -4,4 +4,14 @@
     <color name="app_background">#F3F7F6</color>
     <color name="accent">#0D9488</color>
     <color name="ink">#0F1F22</color>
+    <!-- Widgets (same palette as the iPhone widgets, ios/Shared/Theme.swift). -->
+    <color name="w_bg">#FFFFFF</color>
+    <color name="w_ink">#0F1F22</color>
+    <color name="w_muted">#5B6E71</color>
+    <color name="w_track">#1A0F1F22</color>
+    <color name="w_fast">#0D9488</color>
+    <color name="w_on_fast">#FFFFFF</color>
+    <color name="w_water">#2563EB</color>
+    <color name="w_steps">#F0645A</color>
+    <color name="w_lap">#6366F1</color>
 </resources>

@@ -13,4 +13,21 @@
     <string name="share">Share</string>
     <string name="unlock_title">Unlock Funga</string>
     <string name="use_pin">Use PIN</string>
+    <string name="w_fast_name">Fast ring</string>
+    <string name="w_fast_desc">Your running fast, or a button to start one.</string>
+    <string name="w_zones_name">Fasting zones</string>
+    <string name="w_zones_desc">The stage you are in, with End fast and +1 hour buttons.</string>
+    <string name="w_water_name">Water</string>
+    <string name="w_water_desc">Today\'s water with a one-tap glass.</string>
+    <string name="w_today_name">Today</string>
+    <string name="w_today_desc">Fasting, water and steps (or calories) at a glance.</string>
+    <string name="w_streak_name">Streak</string>
+    <string name="w_streak_desc">Days in a row you reached your fasting goal, and this week.</string>
+    <string name="w_journey_name">Your journey</string>
+    <string name="w_journey_desc">Weight trend against your goal, and five weeks of fasts.</string>
+    <string name="w_idea_name">Meal idea</string>
+    <string name="w_idea_desc">A meal that fits what is left of your day.</string>
+    <string name="tile_fast">Fast</string>
+    <string name="tile_water">Water</string>
+    <string name="tile_weight">Log weight</string>
 </resources>
