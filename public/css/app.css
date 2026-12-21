@@ -1129,3 +1129,16 @@ button.prefs-card { width: 100%; text-align: left; color: inherit; font: inherit
 @media (prefers-reduced-motion: reduce) { .theme-btn * { animation: none !important; } }
 /* Colours fade across when the theme changes */
 html.theme-fade, html.theme-fade * { transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, fill 0.4s ease, stroke 0.4s ease !important; }
+
+/* Selected segment: a capsule inside the capsule track, kept above the glass rim.
+   Light mode uses a deeper teal with white text so the label stays readable. */
+:root { --sel-bg: var(--accent); --sel-ink: var(--on-accent); }
+:root[data-theme="light"] { --sel-bg: #0f766e; --sel-ink: #ffffff; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]):not([data-theme="dim"]) { --sel-bg: #0f766e; --sel-ink: #ffffff; } }
+.seg button.on, .seg.glide:not(.placed) button.on { background: var(--sel-bg); color: var(--sel-ink); }
+.seg.glide.placed button.on { background: none; color: var(--sel-ink); }
+.seg.glide button.hover { color: var(--sel-ink); }
+.seg.glide::after { z-index: 0; }
+.seg-pill { z-index: 1; top: 3px; bottom: 3px; border-radius: 999px; background: var(--sel-bg);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.35), 0 2px 8px rgba(0, 0, 0, 0.12); }
+.seg.glide button { z-index: 2; }
