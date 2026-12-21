@@ -131,6 +131,20 @@ export async function render(root) {
         h('button', { class: 'btn', onclick: exportBackup }, 'Save backup file'),
         h('button', { class: 'btn ghost', onclick: () => fileInput.click() }, 'Restore from backup…'),
         fileInput)],
+    appearance: async () => [
+      h('h3', { class: 'section-title' }, 'Theme'),
+      h('div', { class: 'card' }, h('p', { class: 'muted small' },
+        'Dark, Dim, Light or match your phone: tap the theme button at the top of any page, beside the bell.')),
+      h('h3', { class: 'section-title' }, 'Accent colour'),
+      h('p', { class: 'muted small section-note' }, 'Buttons, rings and highlights. Saved on this phone.'),
+      accentPicker()],
+    help: async () => [
+      h('h3', { class: 'section-title' }, 'Questions'),
+      h('div', { class: 'card faq' }, FAQ.map(([q, a]) => h('details', {}, h('summary', {}, q), h('p', { class: 'muted small' }, a)))),
+      h('h3', { class: 'section-title' }, 'Feedback'),
+      h('div', { class: 'card stack' },
+        h('p', { class: 'muted small' }, 'Found a bug or have an idea? Share a note with the app version attached, to yourself, a chat or wherever you keep your to-do list.'),
+        h('button', { class: 'btn', onclick: shareFeedback }, 'Share feedback'))],
     about: async () => [
       h('div', { class: 'card stack about-card' },
         h('strong', {}, 'Funga'),
@@ -144,7 +158,7 @@ export async function render(root) {
     root.append(...[
       // Signed in, your profile heads the page; signed out, sign-in lives under Account.
       user ? await accountCard(user, s) : null,
-      h('nav', { class: 'card settings-menu' }, Object.entries(PAGES).map(([k, p]) =>
+      h('nav', { class: 'card settings-menu' }, ORDER.map((k) => [k, PAGES[k]]).map(([k, p]) =>
         h('a', { class: 'menu-row', href: `#/settings?page=${k}` },
           h('span', { class: `menu-ico ${k}`, html: iconSvg(p.icon) }),
           h('span', { class: 'grow menu-text' }, h('strong', {}, p.title), h('small', { class: 'muted' }, k === 'account' && !user ? 'Sign in to back up and sync' : p.sub)),
@@ -164,8 +178,47 @@ const PAGES = {
   notifications: { title: 'Notifications', sub: 'Reminders, nudges and check-ins', icon: 'bell' },
   integrations: { title: 'Integrations', sub: 'Apple Health, Siri and TickTick', icon: 'link' },
   privacy: { title: 'Privacy & Data', sub: 'App lock, export, backup and restore', icon: 'lock' },
+  appearance: { title: 'Appearance', sub: 'Theme and accent colour', icon: 'palette' },
+  help: { title: 'Help & Support', sub: 'Questions and feedback', icon: 'help' },
   about: { title: 'About', sub: 'Version and how your data is used', icon: 'info' },
 };
+// Menu order follows the list the user picked: Account, Personalization, Appearance, Notifications,
+// Integrations, Privacy & Data, Help & Support, About.
+const ORDER = ['account', 'personal', 'appearance', 'notifications', 'integrations', 'privacy', 'help', 'about'];
+const FAQ = [
+  ['Why do the calories look rough?', 'Photo and voice estimates and the built-in food list are averages. Oil, sugar and portion size change them a lot, so edit an item if you know better.'],
+  ['Can I search in Swahili?', 'Yes. Try wali maharage, chipsi kuku, kisamvu or urojo. Portions show the local serving too, like sahani 1 or kikombe 1.'],
+  ['Do coffee, tea and electrolytes count as water?', 'No. Log them under Fasting extras on the Water page. They show with their own icon and never add to your water total.'],
+  ['Where is my data kept?', 'On this phone. Sign in under Account to back it up and get it back on another phone. Save a backup file under Privacy & Data now and then if you don’t sign in.'],
+  ['Why didn’t a reminder come?', 'On iPhone, web notifications only work when the app is opened from its Home Screen icon. In the iPhone app, check Notifications in the phone’s Settings.'],
+  ['How do I change the theme?', 'Tap the round button beside the bell at the top. Each tap moves to the next theme. Accent colours are under Appearance.'],
+];
+
+async function shareFeedback() {
+  const text = `Funga feedback\n\nVersion 0.5 · ${navigator.userAgent}\n\nWhat happened or what would help:\n`;
+  if (navigator.share) { try { await navigator.share({ title: 'Funga feedback', text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast('Copied. Paste it wherever you keep notes.'); } catch { toast('Sharing isn’t available here.'); }
+}
+
+/** Five accent colours as round swatches. */
+function accentPicker() {
+  const theme = window.appTheme;
+  const NAMES = { teal: 'Teal', ocean: 'Ocean', emerald: 'Emerald', violet: 'Violet', rose: 'Rose' };
+  const SWATCH = { teal: '#14b8a6', ocean: '#3b8fe8', emerald: '#22c55e', violet: '#8b5cf6', rose: '#f43f5e' };
+  const row = h('div', { class: 'card accent-row', role: 'radiogroup', 'aria-label': 'Accent colour' });
+  const paint = () => {
+    for (const b of row.children) {
+      const on = b.dataset.value === theme.accent();
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', String(on));
+    }
+  };
+  row.append(...theme.accents.map((a) => h('button', { type: 'button', class: 'accent-swatch', role: 'radio', 'data-value': a, onclick: () => { theme.setAccent(a); paint(); } },
+    h('i', { style: `background:${SWATCH[a]}` }), NAMES[a])));
+  paint();
+  return row;
+}
+
 const SECTION_PAGE = { schedule: 'personal', targets: 'personal', nudges: 'notifications', reminders: 'notifications' };
 let pageName = null;
 /** Sub-pages put their own name in the header. */

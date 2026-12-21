@@ -48,9 +48,33 @@
     try { window.dispatchEvent(new CustomEvent('themechange', { detail: choice })); } catch (e) {}
   }
 
+  // Accent colour (You > Appearance): teal unless you pick another. Saved on this phone.
+  var ACCENTS = ['teal', 'ocean', 'emerald', 'violet', 'rose'];
+  function accent() {
+    var v = null;
+    try { v = localStorage.getItem('accent'); } catch (e) {}
+    return ACCENTS.indexOf(v) >= 0 ? v : 'teal';
+  }
+  function applyAccent() {
+    var a = accent();
+    if (a === 'teal') document.documentElement.removeAttribute('data-accent');
+    else document.documentElement.setAttribute('data-accent', a);
+  }
+  function setAccent(a) {
+    if (ACCENTS.indexOf(a) < 0) return;
+    var root = document.documentElement;
+    root.classList.add('theme-fade');
+    clearTimeout(set.t);
+    set.t = setTimeout(function () { root.classList.remove('theme-fade'); }, 450);
+    try { if (a === 'teal') localStorage.removeItem('accent'); else localStorage.setItem('accent', a); } catch (e) {}
+    applyAccent();
+    try { window.dispatchEvent(new CustomEvent('themechange', { detail: get() })); } catch (e) {}
+  }
+
   if (media.addEventListener) media.addEventListener('change', apply);
-  window.appTheme = { get: get, set: set, resolved: resolved, choices: CHOICES };
+  window.appTheme = { get: get, set: set, resolved: resolved, choices: CHOICES, accent: accent, setAccent: setAccent, accents: ACCENTS };
   apply();
+  applyAccent();
 })();
 
 // App lock (js/lock.js): hide the app before its first paint when a PIN is set, so nothing
