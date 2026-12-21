@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as the web app's light theme (public/js/theme.js BAR and app.css). -->
+    <color name="app_background">#F3F7F6</color>
+    <color name="accent">#0D9488</color>
+    <color name="ink">#0F1F22</color>
+</resources>

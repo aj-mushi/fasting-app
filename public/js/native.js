@@ -1,4 +1,6 @@
-// Bridge to the native iPhone app (ios/). In a normal browser nothing here does anything.
+// Bridge to the native iPhone app (ios/) and Android app (android/). In a normal browser nothing
+// here does anything. The Android app adds the same window.webkit.messageHandlers.native object
+// (android/.../MainActivity.kt), so both apps get the same messages.
 //
 // Web -> native (window.webkit.messageHandlers.native.postMessage, which returns a promise):
 //   { type: 'state', activeFast: { id, start, goalHours } | null, lastEnd }  Live Activity + widget
@@ -12,6 +14,7 @@
 //   { type: 'appLock', on }                                                  hide the app switcher preview
 //   { type: 'shareImage', png } -> { ok, shared }                            iOS share sheet for Share your day
 //   { type: 'shareFile', name, text | html } -> { ok, shared }               share a CSV, or a PDF made from html
+//   { type: 'shareText', title, text, url }                                  Android only: navigator.share() for text
 // Native -> web: a 'native-action' event on window with the same action objects.
 import * as db from './db.js';
 import { activeFast, completedFasts } from './lib/stats.js';
@@ -19,6 +22,8 @@ import { widgetData } from './lib/widgets.js';
 
 const handler = () => window.webkit?.messageHandlers?.native;
 export const isNative = () => Boolean(handler());
+/** 'ios', 'android' or 'web'. Android's bridge object is FungaNative (see android/). */
+export const platform = () => (!handler() ? 'web' : window.FungaNative ? 'android' : 'ios');
 
 export function send(message) {
   const h = handler();

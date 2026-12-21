@@ -26,10 +26,10 @@
     else root.setAttribute('data-theme', c);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', BAR[resolved()]);
-    // iPhone app (ios/): match the status bar and the app around the web view.
+    // iPhone and Android apps: match the status bar and the app around the web view.
     var native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native;
     if (native) {
-      try { Promise.resolve(native.postMessage({ type: 'theme', value: c })).catch(function () {}); } catch (e) {}
+      try { Promise.resolve(native.postMessage({ type: 'theme', value: c, bar: BAR[resolved()] })).catch(function () {}); } catch (e) {}
     }
   }
 
