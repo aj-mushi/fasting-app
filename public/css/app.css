@@ -1016,3 +1016,59 @@ button.prefs-card { width: 100%; text-align: left; color: inherit; font: inherit
 .year-link { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid rgba(var(--heat), 0.35); color: var(--text); text-decoration: none; }
 .year-link .grow { display: flex; flex-direction: column; }
 .yl-emoji { font-size: 24px; }
+
+/* Liquid Glass (Balanced, the user's pick). Only the floating controls get glass: dock, top buttons,
+   sheets, toasts, segmented switches and the End fast button. Content cards stay solid, as Apple
+   advises (no glass in the content layer). Safari can't bend light like iOS does, so blur, extra
+   saturation and a light-catching rim stand in for it. Reduce Transparency turns it off. */
+:root {
+  --g-blur: 18px; --g-sat: 1.8; --g-tint: 0.36; --g-hl: 0.14; --g-edge: 0.2; --g-spec: 0.45; --g-shadow: 0.28; --g-rim: 0.5;
+  --g-base: 16, 28, 30; --g-ink: 255, 255, 255;
+}
+[data-theme=light] { --g-base: 250, 253, 252; --g-ink: 255, 255, 255; }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) { --g-base: 250, 253, 252; } }
+
+.tabs, .top-btn, .sheet, .toast, .seg, .action-dock .btn.end, .action-dock .link {
+  background:
+    linear-gradient(180deg, rgba(var(--g-ink), var(--g-hl)) 0%, rgba(var(--g-ink), 0) 55%),
+    rgba(var(--g-base), var(--g-tint));
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  border: 1px solid rgba(var(--g-ink), var(--g-edge));
+  box-shadow:
+    inset 0 1px 0.5px rgba(var(--g-ink), var(--g-spec)),
+    inset 0 -1px 1px rgba(var(--g-ink), calc(var(--g-spec) * 0.25)),
+    0 10px 30px rgba(0, 0, 0, var(--g-shadow));
+}
+.top-btn.has-avatar { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* Dock: a capsule with a glass lens for the open tab */
+.tabs { border-radius: 999px; }
+.tab-pill {
+  background: linear-gradient(180deg, rgba(var(--g-ink), calc(var(--g-hl) + 0.06)), rgba(var(--heat), 0.12));
+  box-shadow: inset 0 1px 0.5px rgba(var(--g-ink), var(--g-spec)), inset 0 0 0 1px rgba(var(--g-ink), calc(var(--g-edge) * 0.8));
+}
+.tabs.gliding .tab-pill { transform: scale(1.18); box-shadow: inset 0 1px 1px rgba(var(--g-ink), 0.8), 0 6px 18px rgba(0,0,0,0.25); }
+
+/* Sheets float off the edges with fully round corners */
+.sheet { margin: auto 8px 8px; width: calc(100% - 16px); max-width: calc(100% - 16px); border-radius: 34px; padding-bottom: 0; }
+.sheet::backdrop { background: rgba(0, 0, 0, 0.32); }
+.toast { border-radius: 999px; color: var(--text); }
+.seg { border-radius: 999px; }
+.seg a, .seg button { border-radius: 999px; }
+.action-dock .btn.end { color: var(--text); }
+.action-dock .link { border-radius: 999px; padding: 6px 14px; }
+@media (prefers-reduced-transparency: reduce) {
+  .tabs, .top-btn, .sheet, .toast, .seg, .action-dock .btn.end { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--card); }
+}
+
+/* Light catching the rim: brighter at the top-left and bottom-right corners */
+.top-btn { position: relative; }
+.tabs::after, .top-btn::after, .sheet::after, .toast::after, .seg::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,var(--g-rim)) 0%, rgba(255,255,255,0.04) 35%, rgba(255,255,255,0.02) 65%, rgba(255,255,255,calc(var(--g-rim) * 0.7)) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.seg, .toast { position: relative; }
+.toast { position: fixed; }
