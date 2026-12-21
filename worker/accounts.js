@@ -5,7 +5,7 @@
 //   GET    /api/account                                                              -> { user }
 //   PATCH  /api/account           { name?, email?, password (current), newPassword? } -> { user }
 //   POST   /api/account/logout
-//   DELETE /api/account           { password }   deletes the account and all its backed-up data
+//   DELETE /api/account           { password }   deletes the account, all its backed-up data and its TickTick link
 //   POST   /api/sync              { cursor, changes: [{ store, id, data, updatedAt, deleted }] }
 //                                 -> { cursor, changes: [...], more }
 //
@@ -13,6 +13,8 @@
 // Sign-in returns a random session token; only its SHA-256 hash is stored.
 // Backed-up records keep the newest version by updatedAt. Each write gets a per-user revision
 // number (rev), so a phone asks only for what changed since the last revision it saw.
+
+import { ensureSchema as ensureTickTickTables } from './ticktick.js';
 
 const enc = new TextEncoder();
 const PBKDF2_ROUNDS = 100_000;
@@ -204,7 +206,12 @@ export async function deleteAccount(env, user, body) {
   if (!(typeof body.password === 'string' && (await verifyPassword(body.password, user)))) {
     return [403, { error: 'Your password is not right.' }];
   }
+  // TickTick tables are made by ticktick.js on first use; make sure they exist so the batch can't fail.
+  await ensureTickTickTables(env.DB);
   await env.DB.batch([
+    env.DB.prepare('DELETE FROM ticktick WHERE user_id = ?').bind(user.id),
+    env.DB.prepare('DELETE FROM ticktick_tasks WHERE user_id = ?').bind(user.id),
+    env.DB.prepare('DELETE FROM ticktick_weeks WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM records WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),

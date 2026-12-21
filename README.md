@@ -59,7 +59,10 @@ A SwiftUI shell around the web app (`ios/`) adds Home Screen and Lock Screen wid
 zones, water, today, journey, streak, meal idea, and the Funga logo whose ring fills as your fast
 goes on), a Live Activity with Dynamic Island, Control Center controls, Siri and Shortcuts, Apple
 Health sync, Face ID and native notifications. It is built in GitHub Actions and sent to TestFlight,
-so no Mac is needed. See [docs/IOS.md](docs/IOS.md).
+so no Mac is needed. See [docs/IOS.md](docs/IOS.md). The App Store launch checklist (TestFlight beta,
+listing, privacy answers, screenshots) is [docs/LAUNCH.md](docs/LAUNCH.md).
+
+The server also hosts the public pages Apple asks for: `/privacy`, `/support` and `/health`.
 
 ## Try it
 

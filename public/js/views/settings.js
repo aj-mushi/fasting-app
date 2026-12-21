@@ -16,6 +16,7 @@ import * as appLock from '../lock.js';
 import { LOCK_AFTER } from '../lib/lock.js';
 import { bodySection, nutritionSection } from './targets.js';
 import { prefsSection } from './prefs.js';
+import { healthNoticeBody } from '../onboarding.js';
 
 // The "You" page: account and cloud backup, then preferences, reminders, server and data.
 export const title = 'You';
@@ -135,7 +136,14 @@ export async function render(root) {
       h('h3', { class: 'section-title' }, 'Bring your history'),
       h('div', { class: 'card stack' },
         h('p', { class: 'muted small' }, 'Moving from Zero, Fastic, BodyFast or a spreadsheet? Export your fasts as a CSV file there, then pick it here. You see what was found before anything is added, and fasts you already have are left out.'),
-        h('button', { class: 'btn', onclick: () => pickImportFile(() => location.reload()) }, 'Import from another app…'))],
+        h('button', { class: 'btn', onclick: () => pickImportFile(() => location.reload()) }, 'Import from another app…')),
+      h('h3', { class: 'section-title', id: 'section-delete' }, user ? 'Delete your account' : 'Erase your data'),
+      h('div', { class: 'card stack' },
+        h('p', { class: 'muted small' }, user
+          ? 'Deletes your account and everything backed up to it, including your TickTick link, for good. You can also erase what’s on this phone at the same time.'
+          : 'Deletes everything Funga has stored on this phone, for good. Data in Apple Health and in backup files you saved is not touched.'),
+        h('button', { class: 'btn danger', onclick: user ? deleteAccount : erasePhone }, user ? 'Delete account…' : 'Erase all data on this phone…')),
+      legalLinks()],
     appearance: async () => [
       h('h3', { class: 'section-title' }, 'Theme'),
       h('div', { class: 'card' }, h('p', { class: 'muted small' },
@@ -146,15 +154,21 @@ export async function render(root) {
     help: async () => [
       h('h3', { class: 'section-title' }, 'Questions'),
       h('div', { class: 'card faq' }, FAQ.map(([q, a]) => h('details', {}, h('summary', {}, q), h('p', { class: 'muted small' }, a)))),
+      h('h3', { class: 'section-title', id: 'section-health' }, 'Health and safety'),
+      h('div', { class: 'card' }, healthNoticeBody()),
       h('h3', { class: 'section-title' }, 'Feedback'),
       h('div', { class: 'card stack' },
         h('p', { class: 'muted small' }, 'Found a bug or have an idea? Share a note with the app version attached, to yourself, a chat or wherever you keep your to-do list.'),
-        h('button', { class: 'btn', onclick: shareFeedback }, 'Share feedback'))],
+        h('button', { class: 'btn', onclick: shareFeedback }, 'Share feedback')),
+      h('h3', { class: 'section-title' }, 'Support and policies'),
+      legalLinks()],
     about: async () => [
       h('div', { class: 'card stack about-card' },
         h('strong', {}, 'Funga'),
         h('p', { class: 'muted small' }, 'Version 0.5. Funga means “to fast” in Swahili. A personal fasting, food, water and weight tracker.'),
-        h('p', { class: 'muted small' }, 'Your data stays on this phone unless you sign in for backup. Food photos are sent to an AI service only when you ask for an estimate.'))],
+        h('p', { class: 'muted small' }, 'Your data stays on this phone unless you sign in for backup. Food photos are sent to an AI service only when you ask for an estimate.'),
+        h('p', { class: 'muted small' }, 'Funga is not a medical device and doesn’t give medical advice.')),
+      legalLinks()],
   };
 
   if (page) {
@@ -182,9 +196,9 @@ const PAGES = {
   personal: { title: 'Personalization', sub: 'Body, nutrition, food, units, schedule and targets', icon: 'sliders' },
   notifications: { title: 'Notifications', sub: 'Reminders, nudges and check-ins', icon: 'bell' },
   integrations: { title: 'Integrations', sub: 'Apple Health, Siri and TickTick', icon: 'link' },
-  privacy: { title: 'Privacy & Data', sub: 'App lock, export, backup and restore', icon: 'lock' },
+  privacy: { title: 'Privacy & Data', sub: 'App lock, export, backup, delete account', icon: 'lock' },
   appearance: { title: 'Appearance', sub: 'Theme and accent colour', icon: 'palette' },
-  help: { title: 'Help & Support', sub: 'Questions and feedback', icon: 'help' },
+  help: { title: 'Help & Support', sub: 'Questions, health and safety, feedback', icon: 'help' },
   about: { title: 'About', sub: 'Version and how your data is used', icon: 'info' },
 };
 // Menu order follows the list the user picked: Account, Personalization, Appearance, Notifications,
@@ -226,7 +240,7 @@ function accentPicker() {
   return row;
 }
 
-const SECTION_PAGE = { schedule: 'personal', targets: 'personal', nudges: 'notifications', reminders: 'notifications' };
+const SECTION_PAGE = { schedule: 'personal', targets: 'personal', nudges: 'notifications', reminders: 'notifications', delete: 'privacy', health: 'help' };
 let pageName = null;
 /** Sub-pages put their own name in the header. */
 export const pageTitle = () => (pageName ? PAGES[pageName].title : title);
@@ -617,17 +631,42 @@ async function signOut() {
 
 function deleteAccount() {
   const password = input({ type: 'password', autocomplete: 'current-password' });
+  const wipe = h('input', { type: 'checkbox' });
   sheet('Delete account?', h('div', { class: 'stack' },
-    h('p', { class: 'muted' }, 'This deletes your account and its cloud backup for good. Data on this phone stays.'),
-    field('Password', password)), [
+    h('p', { class: 'muted' }, 'This deletes your account, its cloud backup and your TickTick link for good. It can’t be undone.'),
+    field('Password', password),
+    h('label', { class: 'check-row' }, wipe, h('span', {}, 'Also erase Funga’s data on this phone'))), [
     { label: 'Cancel' },
     { label: 'Delete', kind: 'danger', onClick: async () => {
       try { await cloud.deleteAccount(password.value); } catch (err) { toast(err.message); return false; }
-      toast('Account deleted.');
+      if (wipe.checked) { await eraseLocal(); return; }
+      toast('Account deleted. Your data on this phone stays.');
       rerender();
     } },
   ]);
 }
+
+/** Signed out: erase everything stored on this phone (after a confirm). */
+async function erasePhone() {
+  if (!(await confirmSheet('Erase all data on this phone?', 'Your fasts, weigh-ins, water, meals, check-ins and settings here are deleted for good.', 'Erase'))) return;
+  await eraseLocal();
+}
+
+// Clear the database and this phone's saved keys (lock, session, theme), cancel reminders,
+// then reload so the first-run setup starts again.
+async function eraseLocal() {
+  await server.disableReminders().catch(() => {});
+  await db.importAll({ app: 'fasting-app' });
+  try { localStorage.clear(); } catch { /* private mode */ }
+  location.hash = '#/fast';
+  location.reload();
+}
+
+/** Links to the pages the server hosts: privacy policy, support, health and safety. */
+const legalLinks = () => h('nav', { class: 'card legal-links', 'aria-label': 'Policies' },
+  h('a', { href: '/privacy', target: '_blank', rel: 'noopener' }, 'Privacy policy'),
+  h('a', { href: '/support', target: '_blank', rel: 'noopener' }, 'Support'),
+  h('a', { href: '/health', target: '_blank', rel: 'noopener' }, 'Health and safety'));
 
 // ---------- TickTick ----------
 
