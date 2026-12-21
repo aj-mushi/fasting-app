@@ -11,7 +11,7 @@ export function cleanJobs(jobs, now) {
     .slice(0, MAX_JOBS)
     .map((j) => ({
       at: Math.round(j.at),
-      title: String(j.title ?? 'Fasting').slice(0, 80),
+      title: String(j.title ?? 'Funga').slice(0, 80),
       body: String(j.body ?? '').slice(0, 200),
       tag: String(j.tag ?? 'fast').slice(0, 40),
       url: typeof j.url === 'string' && j.url.startsWith('./') ? j.url.slice(0, 80) : './#/fast',

@@ -21,7 +21,7 @@ without reminders or photo estimates.
 
 1. Open the link in **Safari** on your iPhone.
 2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
-3. Open it from the new "Fasting" icon. It runs full screen and works offline.
+3. Open it from the new "Funga" icon. It runs full screen and works offline.
 
 ## Keeping your data safe
 
