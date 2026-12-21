@@ -12,6 +12,8 @@ import { ideaCard } from './idea.js';
 import { goalForToday, nextPlanned } from '../lib/schedule.js';
 import { zoneBar } from '../lib/zones.js';
 import { reviewYearToShow } from '../lib/review.js';
+import { dayOverview } from '../lib/today.js';
+import { activityData } from '../lib/activity.js';
 
 export const PRESETS = [13, 16, 18, 20, 24, 36];
 const PRESET_NAMES = {
@@ -27,7 +29,7 @@ const MILESTONES = [
   { hours: 18, note: '18 hours. Keep drinking water, and stop if you feel unwell.' },
 ];
 
-export const title = 'Fast';
+export const title = 'Today';
 
 /** The top of the Fast screen greets you by the time of day, with your name when you are signed in. */
 export const heading = () => greeting(Date.now(), account()?.name);
@@ -46,7 +48,7 @@ export async function render(root) {
   const streak = fastStreak(fasts);
   const goalHours = current ? current.goalHours : goalForToday(settings);
 
-  const r = ring({ size: 300, stroke: 20 });
+  const r = ring({ size: 300, stroke: 20, className: 'fast-ring' });
   const big = h('div', { class: 'ring-big' });
   const sub = h('div', { class: 'ring-sub' });
   const label = h('div', { class: 'ring-label' });
@@ -141,6 +143,7 @@ export async function render(root) {
     zones?.el,
     milestone,
     times,
+    overviewCard({ water: waterLog, meals, moods, activity: activityData(settings).activity, settings }),
     !current && planLine(settings),
     yearLink(fasts),
     ideaCard({ settings, meals, current, lastEnd: done[0]?.end }),
@@ -155,6 +158,21 @@ export async function render(root) {
   root.classList.add('has-dock');
 
   return () => clearInterval(timer);
+}
+
+/** Your day at a glance: water, meals, mood and steps. Each tile opens where you log it. */
+function overviewCard(data) {
+  const o = dayOverview(data);
+  const tile = (cls, href, ico, value, label, pct) => h('a', { class: `ov-tile ${cls}`, href },
+    ico.startsWith('<') ? h('span', { class: 'ov-ico', html: ico }) : h('span', { class: 'ov-ico' }, ico),
+    h('strong', {}, value), h('span', { class: 'muted tiny' }, label),
+    pct == null ? null : h('span', { class: 'ov-bar' }, h('span', { style: `width:${Math.round(pct * 100)}%` })));
+  return h('div', { class: 'card overview' },
+    h('div', { class: 'ov-grid' },
+      tile('water', '#/log?tab=water', iconSvg('water'), formatWater(o.water.ml, data.settings.waterUnit), 'Water', o.water.pct),
+      tile('meals', '#/log?tab=food', iconSvg('food'), o.meals.count ? `${Math.round(o.meals.kcal).toLocaleString()}` : '0', o.meals.count ? `kcal · ${o.meals.count} meal${o.meals.count === 1 ? '' : 's'}` : 'Meals', null),
+      tile('mood', '#/log?tab=mood', o.mood ? o.mood.emoji : iconSvg('mood'), o.mood ? o.mood.label : 'Log', 'Mood', null),
+      tile('steps', '#/activity', iconSvg('steps'), o.steps ? o.steps.count.toLocaleString() : '–', 'Steps', o.steps?.pct ?? null)));
 }
 
 /** Recent fasts start folded so they don't fill the screen; tap the heading to open them. */

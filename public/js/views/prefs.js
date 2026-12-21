@@ -72,7 +72,7 @@ export function editPrefs(s) {
     likes.el, dislikes.el, allergies.el,
     h('div', { class: 'field' }, h('span', {}, 'Budget'), budgetRow),
     field('Anything else', notes),
-    h('div', { class: 'row-line' }, h('span', { class: 'grow' }, 'Meal ideas on the Fast tab'), sw),
+    h('div', { class: 'row-line' }, h('span', { class: 'grow' }, 'Meal ideas on the Today tab'), sw),
     h('p', { class: 'muted tiny' }, 'Ideas skip anything you don’t like or are allergic to. Always check labels if an allergy is serious.')), [
     { label: 'Cancel' },
     {

@@ -78,65 +78,98 @@ export async function render(root) {
   const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: importBackup });
 
   const user = cloud.account();
-  root.append(
-    await accountCard(user, s),
-    ...(await bodySection(s)),
-    ...nutritionSection(s),
-    ...prefsSection(s),
-    h('h3', { class: 'section-title' }, 'Preferences'),
-    h('div', { class: 'card settings' },
-      row('Weight unit', seg('weightUnit', ['kg', 'lb'])),
-      row(`Goal weight (${s.weightUnit})`, goalWeight),
-      row('Water unit', seg('waterUnit', ['ml', 'oz'])),
-      row(`Daily water goal (${s.waterUnit})`, waterGoal),
-      row('Ask how I feel when a fast starts or ends', toggle('moodPrompt', s.moodPrompt !== false))),
-    h('h3', { class: 'section-title' }, 'App lock'),
-    await lockCard(),
-    h('h3', { class: 'section-title' }, 'Activity targets'),
-    h('p', { class: 'muted small section-note' }, 'What the Activity tab measures your day against. Numbers come from Apple Health in the iPhone app.'),
-    targets,
-    h('h3', { class: 'section-title' }, 'Apple Health'),
-    await healthCard(s),
-    h('h3', { class: 'section-title' }, 'TickTick'),
-    await tickTickCard(user),
-    h('h3', { class: 'section-title', id: 'section-schedule' }, 'Fasting schedule'),
-    h('p', { class: 'muted small section-note' }, 'Your usual fast for each day. The Fast tab offers that day’s goal, and reminders tell you when to start.'),
-    scheduleCard(s),
-    h('h3', { class: 'section-title', id: 'section-nudges' }, 'Daily nudges'),
-    h('p', { class: 'muted small section-note' }, 'Shown under the bell at the top, and sent as notifications when reminders are on. Water nudges come at 11 AM, 3 PM and 7 PM only when you’re behind. Each nudge goes away once you log. The Sunday report sums up your week.'),
-    nudgesCard(s),
-    h('h3', { class: 'section-title', id: 'section-reminders' }, 'Reminders'),
-    await remindersCard(s),
-    h('h3', { class: 'section-title' }, 'Siri and Shortcuts'),
-    siriCard(),
-    h('h3', { class: 'section-title' }, 'Server'),
-    await serverCard(),
-    h('h3', { class: 'section-title' }, 'Your data'),
-    h('div', { class: 'card stack' },
-      h('p', { class: 'muted small' },
-        `On this phone: ${plural(n.fasts, 'fast')}, ${plural(n.weights, 'weigh-in')}, ${plural(n.water, 'water log')}, ${plural(n.meals, 'meal')}, ${plural(n.moods, 'check-in')}. ` +
-        (user
-          ? 'It is also backed up to your account, so you can sign in on another phone to get it back.'
-          : 'It is stored on this phone only. Sign in above for automatic backup, or save a backup file now and then, because deleting the app from your home screen deletes its data.')),
-      h('button', { class: 'btn', onclick: openDoctorExport }, 'Export for your doctor'),
-      h('button', { class: 'btn', onclick: exportBackup }, 'Save backup file'),
-      h('button', { class: 'btn ghost', onclick: () => fileInput.click() }, 'Restore from backup…'),
-      fileInput),
-    h('p', { class: 'muted tiny center' }, 'Funga · v0.5'),
-  );
-  // "Edit targets" on the Activity tab opens this page at the targets.
-  if (/[?&]focus=targets/.test(location.hash)) {
-    requestAnimationFrame(() => targets.scrollIntoView({ block: 'center' }));
-    history.replaceState(null, '', '#/settings');
+  // The You page is a short menu; each group opens as its own page (#/settings?page=...).
+  // Old links (?section=..., ?focus=targets) land on the page that now holds that part.
+  const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const jump = q.get('section') ?? (q.get('focus') === 'targets' ? 'targets' : null);
+  const page = PAGES[q.get('page')] ? q.get('page') : (jump && SECTION_PAGE[jump]) || null;
+  pageName = page;
+
+  const parts = {
+    account: async () => [await accountCard(user, s),
+      h('h3', { class: 'section-title' }, 'Server'), await serverCard()],
+    personal: async () => [
+      ...(await bodySection(s)),
+      ...nutritionSection(s),
+      ...prefsSection(s),
+      h('h3', { class: 'section-title' }, 'Units and goals'),
+      h('div', { class: 'card settings' },
+        row('Weight unit', seg('weightUnit', ['kg', 'lb'])),
+        row(`Goal weight (${s.weightUnit})`, goalWeight),
+        row('Water unit', seg('waterUnit', ['ml', 'oz'])),
+        row(`Daily water goal (${s.waterUnit})`, waterGoal)),
+      h('h3', { class: 'section-title', id: 'section-schedule' }, 'Fasting schedule'),
+      h('p', { class: 'muted small section-note' }, 'Your usual fast for each day. The Today tab offers that day’s goal, and reminders tell you when to start.'),
+      scheduleCard(s),
+      h('h3', { class: 'section-title', id: 'section-targets' }, 'Activity targets'),
+      h('p', { class: 'muted small section-note' }, 'What the Activity tab measures your day against. Numbers come from Apple Health in the iPhone app.'),
+      targets],
+    notifications: async () => [
+      h('h3', { class: 'section-title', id: 'section-reminders' }, 'Reminders'),
+      await remindersCard(s),
+      h('h3', { class: 'section-title', id: 'section-nudges' }, 'Daily nudges'),
+      h('p', { class: 'muted small section-note' }, 'Shown under the bell at the top, and sent as notifications when reminders are on. Water nudges come at 11 AM, 3 PM and 7 PM only when you’re behind. Each nudge goes away once you log. The Sunday report sums up your week.'),
+      nudgesCard(s),
+      h('h3', { class: 'section-title' }, 'Check-ins'),
+      h('div', { class: 'card settings' },
+        row('Ask how I feel when a fast starts or ends', toggle('moodPrompt', s.moodPrompt !== false)))],
+    integrations: async () => [
+      h('h3', { class: 'section-title' }, 'Apple Health'), await healthCard(s),
+      h('h3', { class: 'section-title' }, 'Siri and Shortcuts'), siriCard(),
+      h('h3', { class: 'section-title' }, 'TickTick'), await tickTickCard(user)],
+    privacy: async () => [
+      h('h3', { class: 'section-title' }, 'App lock'),
+      await lockCard(),
+      h('h3', { class: 'section-title' }, 'Your data'),
+      h('div', { class: 'card stack' },
+        h('p', { class: 'muted small' },
+          `On this phone: ${plural(n.fasts, 'fast')}, ${plural(n.weights, 'weigh-in')}, ${plural(n.water, 'water log')}, ${plural(n.meals, 'meal')}, ${plural(n.moods, 'check-in')}. ` +
+          (user
+            ? 'It is also backed up to your account, so you can sign in on another phone to get it back.'
+            : 'It is stored on this phone only. Sign in under Account for automatic backup, or save a backup file now and then, because deleting the app from your home screen deletes its data.')),
+        h('button', { class: 'btn', onclick: openDoctorExport }, 'Export for your doctor'),
+        h('button', { class: 'btn', onclick: exportBackup }, 'Save backup file'),
+        h('button', { class: 'btn ghost', onclick: () => fileInput.click() }, 'Restore from backup…'),
+        fileInput)],
+    about: async () => [
+      h('div', { class: 'card stack about-card' },
+        h('strong', {}, 'Funga'),
+        h('p', { class: 'muted small' }, 'Version 0.5. Funga means “to fast” in Swahili. A personal fasting, food, water and weight tracker.'),
+        h('p', { class: 'muted small' }, 'Your data stays on this phone unless you sign in for backup. Food photos are sent to an AI service only when you ask for an estimate.'))],
+  };
+
+  if (page) {
+    root.append(h('a', { class: 'back-link', href: '#/settings' }, '‹ You'), ...(await parts[page]()));
+  } else {
+    root.append(...[
+      // Signed in, your profile heads the page; signed out, sign-in lives under Account.
+      user ? await accountCard(user, s) : null,
+      h('nav', { class: 'card settings-menu' }, Object.entries(PAGES).map(([k, p]) =>
+        h('a', { class: 'menu-row', href: `#/settings?page=${k}` },
+          h('span', { class: `menu-ico ${k}`, html: iconSvg(p.icon) }),
+          h('span', { class: 'grow menu-text' }, h('strong', {}, p.title), h('small', { class: 'muted' }, k === 'account' && !user ? 'Sign in to back up and sync' : p.sub)),
+          h('span', { class: 'menu-chev', 'aria-hidden': 'true', html: iconSvg('forward') })))),
+      h('p', { class: 'muted tiny center' }, 'Funga · v0.5'),
+    ].filter(Boolean));
   }
-  // The bell and the Fast tab link straight to the schedule, nudges or reminders.
-  const section = /[?&]section=(\w+)/.exec(location.hash)?.[1];
-  const anchor = section && root.querySelector(`#section-${section}`);
-  if (anchor) {
-    requestAnimationFrame(() => anchor.scrollIntoView({ block: 'start' }));
-    history.replaceState(null, '', '#/settings');
-  }
+  // Scroll to the part a link asked for, then tidy the address.
+  const anchor = jump && root.querySelector(`#section-${jump}`);
+  if (anchor) requestAnimationFrame(() => anchor.scrollIntoView({ block: 'start' }));
+  if (jump && page) history.replaceState(null, '', `#/settings?page=${page}`);
 }
+
+const PAGES = {
+  account: { title: 'Account', sub: 'Profile, sign-in, backup and server', icon: 'user' },
+  personal: { title: 'Personalization', sub: 'Body, nutrition, food, units, schedule and targets', icon: 'sliders' },
+  notifications: { title: 'Notifications', sub: 'Reminders, nudges and check-ins', icon: 'bell' },
+  integrations: { title: 'Integrations', sub: 'Apple Health, Siri and TickTick', icon: 'link' },
+  privacy: { title: 'Privacy & Data', sub: 'App lock, export, backup and restore', icon: 'lock' },
+  about: { title: 'About', sub: 'Version and how your data is used', icon: 'info' },
+};
+const SECTION_PAGE = { schedule: 'personal', targets: 'personal', nudges: 'notifications', reminders: 'notifications' };
+let pageName = null;
+/** Sub-pages put their own name in the header. */
+export const pageTitle = () => (pageName ? PAGES[pageName].title : title);
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const row = (label, control) => h('div', { class: 'setting-row' }, h('span', {}, label), control);

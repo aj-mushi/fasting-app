@@ -60,8 +60,9 @@ async function show() {
   view.dataset.route = name;
   view.scrollTop = sameScreen ? scroll : 0;
   // A screen can set its own heading (the Fast screen greets you); the tab keeps its short title.
-  heading.textContent = mod.heading?.() ?? mod.title;
+  heading.textContent = mod.heading?.() ?? mod.pageTitle?.() ?? mod.title;
   heading.classList.toggle('greet', Boolean(mod.heading));
+  heading.classList.toggle('sub', !mod.heading && Boolean(mod.pageTitle) && mod.pageTitle() !== mod.title);
   subheading.textContent = mod.subheading?.() ?? '';
   subheading.hidden = !subheading.textContent;
   brand.hidden = name !== 'fast'; // the Funga logo sits above the greeting on the Fast page

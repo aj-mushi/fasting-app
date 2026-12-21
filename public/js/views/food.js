@@ -46,12 +46,14 @@ export async function render(root) {
           h('div', { class: 'ring-big' }, fmt(total)),
           h('div', { class: 'ring-sub' }, total > goal ? `${fmt(total - goal)} kcal over` : `of ${fmt(goal)} kcal`)))),
     caloriesMacrosCard(total, m, t, todays.flatMap(mealItems)),
-    h('div', { class: 'action-bar' },
-      act('camera', 'Snap', () => cameraInput.click()),
-      act('gallery', 'Upload', () => uploadInput.click()),
-      act('scan', 'Scan', async () => { const it = await scanBarcode(); if (it) openEditor({ source: 'barcode', items: [it] }); }),
-      act('mic', 'Say it', async () => { const est = await sayMeal(); if (est) openEditor({ source: 'voice', estimate: est }); }),
-      act('search', 'Search', () => openEditor({ source: 'manual', focusSearch: true }))),
+    // Search is the main way in; photo, barcode and voice sit beside it.
+    h('div', { class: 'food-entry' },
+      h('button', { type: 'button', class: 'food-search-btn', onclick: () => openEditor({ source: 'manual', focusSearch: true }) },
+        icon('search'), h('span', {}, 'Search foods, e.g. ugali, chips mayai')),
+      h('div', { class: 'action-bar' },
+        act('camera', 'Photo', () => photoMenu(cameraInput, uploadInput)),
+        act('scan', 'Scan', async () => { const it = await scanBarcode(); if (it) openEditor({ source: 'barcode', items: [it] }); }),
+        act('mic', 'Say it', async () => { const est = await sayMeal(); if (est) openEditor({ source: 'voice', estimate: est }); }))),
     cameraInput, uploadInput,
     saved.length ? h('div', { class: 'sec-head' }, h('span', { class: 't' }, icon('bookmark'), 'Saved'),
       h('button', { class: 'link small', onclick: () => manageSaved(saved) }, 'Edit')) : null,
@@ -65,7 +67,7 @@ export async function render(root) {
     h('h3', { class: 'section-title' }, 'Today'),
     todays.length
       ? h('div', { class: 'list' }, todays.map((x) => mealRow(x, saved)))
-      : h('p', { class: 'empty' }, 'Snap, scan, say or search what you ate, and the calories and macros fill in for you.'),
+      : h('p', { class: 'empty' }, 'Search, snap a photo, scan or say what you ate, and the calories and macros fill in for you.'),
     h('div', { class: 'card' },
       h('div', { class: 'chart-head' }, h('span', { class: 'muted small' }, 'Last 7 days'), h('span', { class: 'muted small' }, `Goal ${fmt(goal)} kcal`)),
       h('div', { class: 'bars' }, week.map((d) =>
@@ -215,6 +217,14 @@ const fmtQty = (q) => (q % 1 ? q.toFixed(1) : String(q));
  * Add or edit a meal: its foods one per line with portions, a search box to add more, and the
  * meal's total calories, macros and fiber/sugar/sodium.
  */
+/** One camera button: take a photo now or pick one you already have. */
+function photoMenu(cameraInput, uploadInput) {
+  const pick = (input) => () => { dlg.close(); input.click(); };
+  const dlg = sheet('Add a meal photo', h('div', { class: 'photo-menu' },
+    h('button', { type: 'button', class: 'btn tile', onclick: pick(cameraInput) }, icon('camera'), h('span', {}, 'Take photo')),
+    h('button', { type: 'button', class: 'btn tile', onclick: pick(uploadInput) }, icon('gallery'), h('span', {}, 'Choose from library'))));
+}
+
 export function openEditor({ meal, source = meal?.source ?? 'manual', photo = meal?.photo, estimate, items: given, focusSearch = false }) {
   const items = (meal ? mealItems(meal) : given ?? estimate?.items ?? []).map((it) => ({ ...it }));
 
