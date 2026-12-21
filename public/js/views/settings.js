@@ -8,6 +8,7 @@ import * as cloud from '../sync.js';
 import * as ticktick from '../ticktick.js';
 import * as health from '../health.js';
 import * as native from '../native.js';
+import { openDoctorExport } from './export.js';
 import { weightOut, weightIn, waterOut, waterIn } from '../lib/units.js';
 import { formatWhen } from '../lib/time.js';
 import * as appLock from '../lock.js';
@@ -103,7 +104,7 @@ export async function render(root) {
     h('p', { class: 'muted small section-note' }, 'Your usual fast for each day. The Fast tab offers that day’s goal, and reminders tell you when to start.'),
     scheduleCard(s),
     h('h3', { class: 'section-title', id: 'section-nudges' }, 'Daily nudges'),
-    h('p', { class: 'muted small section-note' }, 'Shown under the bell at the top, and sent as notifications when reminders are on. Water nudges come at 11 AM, 3 PM and 7 PM only when you’re behind. Each nudge goes away once you log.'),
+    h('p', { class: 'muted small section-note' }, 'Shown under the bell at the top, and sent as notifications when reminders are on. Water nudges come at 11 AM, 3 PM and 7 PM only when you’re behind. Each nudge goes away once you log. The Sunday report sums up your week.'),
     nudgesCard(s),
     h('h3', { class: 'section-title', id: 'section-reminders' }, 'Reminders'),
     await remindersCard(s),
@@ -118,6 +119,7 @@ export async function render(root) {
         (user
           ? 'It is also backed up to your account, so you can sign in on another phone to get it back.'
           : 'It is stored on this phone only. Sign in above for automatic backup, or save a backup file now and then, because deleting the app from your home screen deletes its data.')),
+      h('button', { class: 'btn', onclick: openDoctorExport }, 'Export for your doctor'),
       h('button', { class: 'btn', onclick: exportBackup }, 'Save backup file'),
       h('button', { class: 'btn ghost', onclick: () => fileInput.click() }, 'Restore from backup…'),
       fileInput),
@@ -238,12 +240,15 @@ function nudgesCard(s) {
     [[-1, 'Off'], ...[1, 2, 3, 4, 5, 6, 0].map((i) => [i, WEEKDAYS[i]])].map(([v, label]) =>
       h('option', { value: String(v), selected: v === Number(s.weighInDay) }, label)));
   const weighTime = h('input', { type: 'time', value: s.weighInTime || '07:30', 'aria-label': 'Weigh-in time' });
+  const reportTime = h('input', { type: 'time', value: s.weeklyReportTime || '18:00', 'aria-label': 'Sunday report time' });
+  reportTime.addEventListener('change', () => { if (reportTime.value) db.setSetting('weeklyReportTime', reportTime.value); });
   weighTime.addEventListener('change', () => { if (weighTime.value) db.setSetting('weighInTime', weighTime.value); });
   return h('div', { class: 'card settings' },
     row('Water nudges', toggle('waterNudges', Boolean(s.waterNudges))),
     row('Meals by', h('div', { class: 'inline' }, mealTime,
       s.mealNudgeTime && h('button', { class: 'icon-btn', 'aria-label': 'Turn off meal nudge', onclick: () => db.setSetting('mealNudgeTime', '') }, '✕'))),
-    row('Weigh-in', h('div', { class: 'inline' }, weighDay, Number(s.weighInDay) >= 0 && weighTime)));
+    row('Weigh-in', h('div', { class: 'inline' }, weighDay, Number(s.weighInDay) >= 0 && weighTime)),
+    row('Sunday report', h('div', { class: 'inline' }, s.weeklyReport !== false && reportTime, toggle('weeklyReport', s.weeklyReport !== false))));
 }
 
 function siriCard() {

@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the app opens without a connection.
 // Bump VERSION whenever you change any file below so phones pick up the update.
-const VERSION = 'v39';
+const VERSION = 'v40';
 const CACHE = `fasting-${VERSION}`;
 const SHELL = [
   './',
@@ -14,6 +14,9 @@ const SHELL = [
   './js/lib/nudges.js',
   './js/lib/zones.js',
   './js/lib/extras.js',
+  './js/lib/badges.js',
+  './js/lib/review.js',
+  './js/lib/report.js',
   './js/theme.js',
   './js/db.js',
   './js/server.js',
@@ -58,6 +61,8 @@ const SHELL = [
   './js/views/prefs.js',
   './js/views/grocery.js',
   './js/views/share.js',
+  './js/views/review.js',
+  './js/views/export.js',
   './js/lib/day.js',
   './js/lib/widgets.js',
   './js/lib/ideas.js',

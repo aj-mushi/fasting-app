@@ -3,6 +3,7 @@ import { HOUR, MINUTE, DAY, startOfDay, formatHM } from './time.js';
 import { activeFast, fastProgress } from './stats.js';
 import { planFor } from './schedule.js';
 import { dayNudges } from './nudges.js';
+import { weeklyReport, reportTimeFor } from './review.js';
 
 export const DAYS_AHEAD = 14;
 /** Nudges are planned a few days ahead only (the plan is refreshed whenever the app opens or you log),
@@ -66,6 +67,18 @@ export function planReminders(fasts, settings, now = Date.now(), data = {}) {
         jobs.push({ ...job, tag: `nudge-${n.id}`, url: n.url });
       }
     }
+  }
+
+  // Sunday report: this week's with the numbers so far (re-planned whenever you log), next week's
+  // with a general line in case the app isn't opened before then.
+  if (settings.weeklyReport) {
+    const thisWeek = reportTimeFor(now, settings.weeklyReportTime);
+    if (thisWeek > now) {
+      const rep = weeklyReport({ fasts, weights: data.weights ?? [], water: data.water ?? [] }, settings, now);
+      jobs.push({ at: thisWeek, title: rep.title, body: rep.body, tag: 'weekly-report', url: './#/analytics?period=week' });
+    }
+    const nextWeek = reportTimeFor(now + 7 * DAY, settings.weeklyReportTime);
+    jobs.push({ at: nextWeek, title: 'Your week in Funga 📊', body: 'Tap to see how your week went.', tag: 'weekly-report', url: './#/analytics?period=week' });
   }
 
   return jobs.sort((a, b) => a.at - b.at);
