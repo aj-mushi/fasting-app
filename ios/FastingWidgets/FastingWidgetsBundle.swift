@@ -6,6 +6,7 @@ struct FastingWidgetsBundle: WidgetBundle {
     var body: some Widget {
         FastLiveActivity()
         FastWidget()
+        FungaWidget()
         ZonesWidget()
         WaterWidget()
         TodayWidget()

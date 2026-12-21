@@ -85,3 +85,28 @@ export function yearReview({ fasts = [], weights = [], water = [], meals = [], m
     checkIns: moods.filter((m) => inYear(m.at)).length,
   };
 }
+
+/**
+ * The Sunday report that is due to go to TickTick at `now`, or null: the most recent Sunday
+ * report time that has passed, unless that week was already sent (`sentKey`). Sent from the
+ * phone the next time the app opens, so a closed app sends it later rather than never.
+ */
+export function dueWeekReport(now, settings = {}, sentKey = null) {
+  if (settings.weeklyReport === false || settings.weeklyReportTickTick === false) return null;
+  let at = reportTimeFor(now, settings.weeklyReportTime);
+  if (at > now) at = reportTimeFor(now - 7 * DAY, settings.weeklyReportTime);
+  const d = new Date(at);
+  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return key === sentKey ? null : { key, at };
+}
+
+/** The TickTick task for a week's report: title with the dates, the summary and a link back. */
+export function weekReportTask(report, weekEnd) {
+  const r = periodRange('week', 0, weekEnd);
+  const f = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const st = report.stats ?? {};
+  const lines = [report.body];
+  if (st.fasts) lines.push('', `Average fast: ${round1(st.avgHours)}h`, `Goal reached: ${st.goalHit} of ${st.fasts}`);
+  lines.push('', 'Open Funga > Analytics > Week for the charts.');
+  return { title: `Funga week: ${f(r.start)} – ${f(r.end - 1)}`, content: lines.join('\n') };
+}

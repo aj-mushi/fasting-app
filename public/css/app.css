@@ -1251,3 +1251,8 @@ svg .tipped { outline: none; }
 .faq p { margin: 6px 0 0; }
 .menu-ico.appearance { background: rgba(var(--heat), 0.14); color: var(--accent); }
 .menu-ico.help { background: rgba(22, 160, 106, 0.15); color: var(--ok); }
+
+/* Import from another app */
+.import-count { font-size: 1.1rem; margin: 0; }
+.import-count strong { font-size: 2rem; color: var(--accent); margin-right: .25rem; }
+.import-facts { margin: 0; padding-left: 1.1rem; color: var(--muted); display: grid; gap: .25rem; }

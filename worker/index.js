@@ -119,6 +119,7 @@ async function handleApi(request, env, url, ctx) {
       : route === 'POST /api/ticktick/connect' ? await ticktick.connect(env, user, url.origin)
       : route === 'POST /api/ticktick/fasts' ? await ticktick.syncFasts(env, user, body)
       : route === 'POST /api/ticktick/groceries' ? await ticktick.sendGroceries(env, user, body)
+      : route === 'POST /api/ticktick/weekly' ? await ticktick.sendWeekly(env, user, body)
       : route === 'DELETE /api/ticktick' ? await ticktick.disconnect(env, user)
       : [404, { error: 'Not found.' }];
     return json(...result.reverse());
