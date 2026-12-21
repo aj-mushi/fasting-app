@@ -932,3 +932,29 @@ button.prefs-card { width: 100%; text-align: left; color: inherit; font: inherit
 .brand-row { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--text); }
 .brand-row svg { height: 34px; width: auto; display: block; }
 .brand-name { font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
+
+/* Bell (today's nudges), left of You */
+.top-actions { display: flex; align-items: center; gap: 10px; }
+.bell-btn { position: relative; border: 0; padding: 0; }
+.bell-btn .ico svg { width: 22px; height: 22px; }
+.bell-count { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg); }
+.bell-count[hidden] { display: none; }
+.nudge-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nudge-row { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--card-2); border: 0; border-radius: 14px; padding: 12px; color: var(--text); }
+.nudge-row .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nudge-row.done strong, .nudge-row.skipped strong { color: var(--muted); }
+.nudge-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--card); }
+.nudge-ico .ico svg { width: 19px; height: 19px; }
+.nudge-ico.k-water { color: var(--water); } .nudge-ico.k-food { color: var(--food); }
+.nudge-ico.k-weight { color: var(--accent); } .nudge-ico.k-fast { color: var(--accent); }
+.nudge-ok svg { width: 20px; height: 20px; color: var(--ok); stroke-width: 2.4; }
+.nudge-due { font-size: 12px; font-weight: 700; color: var(--danger); white-space: nowrap; }
+
+/* Weekly schedule (You page) and the plan line on the Fast tab */
+.sched-row .sched-day { width: 40px; font-weight: 700; }
+.sched-row .inline { flex: 1; justify-content: flex-start; gap: 8px; }
+.sched-row input[type="time"] { width: auto; }
+.plan-line { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--muted); font-size: 14px; background: var(--card); border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow); }
+.plan-line > span:not(.ico) { flex: 1; text-align: left; }
+.plan-line > .ico { flex: none; display: grid; }
+.plan-line .ico svg { width: 18px; height: 18px; color: var(--accent); }

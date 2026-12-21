@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import { h, ring, sheet, field, toast, confirmSheet, icon } from '../ui.js';
 import { fastProgress, activeFast, completedFasts, fastStreak } from '../lib/stats.js';
-import { formatClock, formatHM, formatWhen, formatTime, formatDay, toLocalInput, fromLocalInput, greeting, HOUR } from '../lib/time.js';
+import { formatClock, formatHM, formatWhen, formatTime, formatDay, toLocalInput, fromLocalInput, greeting, startOfDay, HOUR } from '../lib/time.js';
 import { account } from '../sync.js';
 import { iconSvg } from '../icons.js';
 import { formatWater, waterPresets } from '../lib/units.js';
@@ -9,6 +9,7 @@ import { DOCTOR_NOTE } from '../lib/challenges.js';
 import { personalLine } from '../lib/greetings.js';
 import { checkIn } from './mood.js';
 import { ideaCard } from './idea.js';
+import { goalForToday, nextPlanned } from '../lib/schedule.js';
 
 export const PRESETS = [13, 16, 18, 20, 24, 36];
 const PRESET_NAMES = {
@@ -41,7 +42,7 @@ export async function render(root) {
   const current = activeFast(fasts);
   const done = completedFasts(fasts);
   const streak = fastStreak(fasts);
-  const goalHours = current ? current.goalHours : settings.fastGoalHours;
+  const goalHours = current ? current.goalHours : goalForToday(settings);
 
   const r = ring({ size: 300, stroke: 20 });
   const big = h('div', { class: 'ring-big' });
@@ -135,6 +136,7 @@ export async function render(root) {
       h('div', { class: 'ring-wrap' }, r.el, h('div', { class: 'ring-center' }, label, big, sub))),
     milestone,
     times,
+    !current && planLine(settings),
     ideaCard({ settings, meals, current, lastEnd: done[0]?.end }),
     water,
     h('div', { class: 'stats-row' },
@@ -188,6 +190,16 @@ function historyRow(f) {
 }
 
 let askMood = true;
+
+/** "Next planned: 16h at 8:00 PM today" under the time cards, when a schedule or daily time is set. */
+function planLine(settings) {
+  const next = nextPlanned(settings);
+  if (!next) return null;
+  const today = startOfDay(next.start) === startOfDay(Date.now());
+  const when = today ? `today at ${formatTime(next.start)}` : `${formatDay(next.start)} at ${formatTime(next.start)}`;
+  return h('a', { class: 'plan-line', href: '#/settings?section=schedule' },
+    icon('fast'), h('span', {}, `Next planned fast: ${next.hours}h, ${when}`), icon('forward', 'tiny-ico'));
+}
 
 async function startFast(start, goalHours) {
   const rec = await db.put('fasts', { start, end: null, goalHours, note: '' });
@@ -251,7 +263,8 @@ export function pickGoal(f, current) {
       onClick: () => {
         goal = Number(custom.value);
         if (!(goal >= 1 && goal <= 168)) { toast('Goal must be 1 to 168 hours.'); return false; }
-        return f ? db.put('fasts', { ...f, goalHours: goal }) : db.setSetting('fastGoalHours', goal);
+        // With a weekly schedule, a goal picked here counts for today only.
+        return f ? db.put('fasts', { ...f, goalHours: goal }) : db.setSettings({ fastGoalHours: goal, goalPickedOn: startOfDay(Date.now()) });
       },
     },
   ]);
