@@ -11,6 +11,7 @@ import { checkIn } from './mood.js';
 import { ideaCard } from './idea.js';
 import { goalForToday, nextPlanned } from '../lib/schedule.js';
 import { zoneBar } from '../lib/zones.js';
+import { reviewYearToShow } from '../lib/review.js';
 
 export const PRESETS = [13, 16, 18, 20, 24, 36];
 const PRESET_NAMES = {
@@ -141,6 +142,7 @@ export async function render(root) {
     milestone,
     times,
     !current && planLine(settings),
+    yearLink(fasts),
     ideaCard({ settings, meals, current, lastEnd: done[0]?.end }),
     water,
     h('div', { class: 'stats-row' },
@@ -221,6 +223,16 @@ function zoneStrip() {
     next.textContent = z.next ? `${z.next.name} in ${formatHM(z.msToNext)}` : 'Deepest stage';
   }
   return { el, update };
+}
+
+/** In the first two weeks of January: a link to last year's Year in review. */
+function yearLink(fasts) {
+  const year = reviewYearToShow(fasts);
+  if (!year) return null;
+  return h('a', { class: 'year-link', href: `#/analytics?period=year&offset=${new Date().getFullYear() - year}` },
+    h('span', { class: 'yl-emoji', 'aria-hidden': 'true' }, '🎉'),
+    h('span', { class: 'grow' }, h('strong', {}, `Your ${year} in review`), h('span', { class: 'muted small' }, 'Fasts, records and your best month')),
+    icon('forward', 'tiny-ico'));
 }
 
 /** "Next planned: 16h at 8:00 PM today" under the time cards, when a schedule or daily time is set. */

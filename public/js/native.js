@@ -11,6 +11,7 @@
 //   { type: 'biometrics', action: 'status' | 'unlock', reason }              Face ID for the app lock (js/lock.js)
 //   { type: 'appLock', on }                                                  hide the app switcher preview
 //   { type: 'shareImage', png } -> { ok, shared }                            iOS share sheet for Share your day
+//   { type: 'shareFile', name, text | html } -> { ok, shared }               share a CSV, or a PDF made from html
 // Native -> web: a 'native-action' event on window with the same action objects.
 import * as db from './db.js';
 import { activeFast, completedFasts } from './lib/stats.js';

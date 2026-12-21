@@ -1,6 +1,7 @@
 import * as db from '../db.js';
 import { h, icon, toast, confirmSheet } from '../ui.js';
 import { CHALLENGES, DOCTOR_NOTE, byId, challengeProgress } from '../lib/challenges.js';
+import { badgeStatus, newBadges } from '../lib/badges.js';
 
 import * as grocery from './grocery.js';
 
@@ -23,7 +24,8 @@ export async function render(root) {
 }
 
 async function challenges(root) {
-  const [fasts, water, settings] = await Promise.all([db.all('fasts'), db.all('water'), db.getSettings()]);
+  const [fasts, water, weights, moods, settings] = await Promise.all(
+    [db.all('fasts'), db.all('water'), db.all('weights'), db.all('moods'), db.getSettings()]);
   const active = settings.challenge && byId(settings.challenge.id);
   const data = { fasts, water, waterGoalMl: settings.waterGoalMl };
 
@@ -38,6 +40,7 @@ async function challenges(root) {
 
   root.append(...[
     active ? activeCard(active, challengeProgress(active, settings.challenge.startedAt, data), leave) : null,
+    badgesPart(badgeStatus({ fasts, water, weights, moods }, settings)),
     h('h3', { class: 'section-title' }, active ? 'More challenges' : 'Challenges'),
     ...CHALLENGES.filter((c) => c !== active).map((c) =>
       h('div', { class: 'card challenge' },
@@ -65,4 +68,36 @@ function activeCard(c, p, leave) {
     h('div', { class: 'day-dots' }, p.days.map((d, i) =>
       h('span', { class: `day-dot ${d.state}`, title: d.day }, d.state === 'done' ? icon('check') : String(i + 1)))),
     c.kind === 'fast' && !p.finished ? h('span', { class: 'muted tiny' }, `Today counts once a fast of ${c.hours}h or more ends.`) : null);
+}
+
+// ---------- Badges (#14) ----------
+// Earned ones first, then the rest with how close you are. The phone remembers which ones
+// you've seen, so a new one gets a highlight and a message once.
+const SEEN_KEY = 'badgesSeen';
+let showAll = false;
+
+function badgesPart(status) {
+  const stored = localStorage.getItem(SEEN_KEY);
+  const seen = stored ? JSON.parse(stored) : null;
+  const fresh = seen ? newBadges(status, seen) : [];
+  localStorage.setItem(SEEN_KEY, JSON.stringify(status.filter((b) => b.earned).map((b) => b.id)));
+  if (fresh.length) toast(fresh.length === 1 ? `New badge: ${fresh[0].title} ${fresh[0].icon}` : `${fresh.length} new badges!`);
+  const earned = status.filter((b) => b.earned).sort((a, b) => b.at - a.at);
+  const locked = status.filter((b) => !b.earned).sort((a, b) => b.progress - a.progress);
+  const list = showAll ? [...earned, ...locked] : [...earned, ...locked].slice(0, 6);
+  const wrap = h('div', { class: 'stack tight' });
+  const tile = (b) => h('div', { class: `badge-tile ${b.earned ? 'earned' : 'locked'} ${fresh.includes(b) ? 'new' : ''}`, title: b.blurb },
+    h('span', { class: 'badge-ico', 'aria-hidden': 'true' }, b.icon),
+    h('strong', {}, b.title),
+    b.earned
+      ? h('span', { class: 'muted tiny' }, new Date(b.at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }))
+      : h('span', { class: 'badge-progress' }, h('i', { style: `width:${Math.round(b.progress * 100)}%` })),
+    !b.earned ? h('span', { class: 'muted tiny' }, b.label) : null);
+  wrap.append(
+    h('div', { class: 'chart-head section-head' },
+      h('h3', { class: 'section-title' }, 'Badges'),
+      h('span', { class: 'muted small' }, `${earned.length} of ${status.length}`)),
+    h('div', { class: 'badge-grid' }, list.map(tile)),
+    h('button', { class: 'link small', onclick: (e) => { showAll = !showAll; wrap.replaceWith(badgesPart(status)); } }, showAll ? 'Show fewer' : `See all ${status.length} badges`));
+  return wrap;
 }

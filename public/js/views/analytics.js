@@ -14,6 +14,7 @@ import { activityData, sample, METRICS, activityTotals, bucketMetric, workoutBre
 import { buildFacts, enoughData, quickTakeaways, chartHelp, SAMPLE_INSIGHT } from '../lib/insights.js';
 import { aiState, getInsight, cached } from '../insights.js';
 import { shareButton } from './share.js';
+import { reviewCard } from './review.js';
 
 export const title = 'Analytics';
 
@@ -22,6 +23,9 @@ const state = { kind: 'month', offset: 0, metric: 'steps' };
 const LABELS = { week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' };
 
 export async function render(root) {
+  // Notifications and links can open a period: #/analytics?period=week&offset=1
+  const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  if (PERIODS.includes(q.get('period'))) Object.assign(state, { kind: q.get('period'), offset: Math.max(0, Number(q.get('offset')) || 0) });
   const [fasts, weights, meals, water, moods, settings] = await Promise.all(
     ['fasts', 'weights', 'meals', 'water', 'moods'].map((s) => db.all(s)).concat(db.getSettings()));
   // The period switcher stays put between redraws so its highlight can slide to the new choice.
@@ -55,13 +59,14 @@ function build({ fasts, weights, meals, water, moods }, settings, redraw) {
       h('button', { class: 'icon-btn big-arrow', 'aria-label': 'Next', disabled: state.offset === 0, onclick: () => set({ offset: state.offset - 1 }) }, '›')),
 
     h('div', { class: 'grid-2' },
-      card('Fasts', String(s.count), change(s.count, p.count)),
-      card('Hours fasted', fmtH(s.totalHours), change(s.totalHours, p.totalHours)),
-      card('Average fast', s.count ? formatHM(s.avgHours * HOUR) : '–', change(s.avgHours, p.avgHours)),
-      card('Goal reached', s.count ? `${Math.round(s.goalRate * 100)}%` : '–', change(s.goalRate, p.goalRate)),
-      card('Longest fast', s.longestHours ? formatHM(s.longestHours * HOUR) : '–', change(s.longestHours, p.longestHours)),
+      card('Fasts', String(s.count), change(s.count, p.count), p.count ? String(p.count) : null),
+      card('Hours fasted', fmtH(s.totalHours), change(s.totalHours, p.totalHours), p.count ? fmtH(p.totalHours) : null),
+      card('Average fast', s.count ? formatHM(s.avgHours * HOUR) : '–', change(s.avgHours, p.avgHours), p.count ? formatHM(p.avgHours * HOUR) : '–'),
+      card('Goal reached', s.count ? `${Math.round(s.goalRate * 100)}%` : '–', change(s.goalRate, p.goalRate), p.count ? `${Math.round(p.goalRate * 100)}%` : '–'),
+      card('Longest fast', s.longestHours ? formatHM(s.longestHours * HOUR) : '–', change(s.longestHours, p.longestHours), p.longestHours ? formatHM(p.longestHours * HOUR) : '–'),
       card('Days fasted', `${dailyHours(fasts, r, now).filter((d) => d.hours > 0).length} / ${s.days}`, null)),
     h('p', { class: 'muted tiny center' }, `Compared with ${prev.label}`),
+    state.kind === 'year' ? reviewCard({ fasts, weights, meals, water, moods }, settings, new Date(r.start).getFullYear(), now) : null,
     insightCard(facts),
     h('h3', { class: 'section-title' }, 'Details'),
 
@@ -86,13 +91,15 @@ function build({ fasts, weights, meals, water, moods }, settings, redraw) {
 
 const fmtH = (hrs) => (hrs >= 100 ? `${Math.round(hrs)}h` : `${Math.round(hrs * 10) / 10}h`);
 
-function card(label, value, delta) {
+function card(label, value, delta, before) {
   const pct = delta == null ? null : Math.round(delta * 100);
   return h('div', { class: 'stat' },
     h('strong', {}, value),
     h('span', {}, label),
-    pct == null ? null : h('span', { class: `delta ${pct > 0 ? 'good' : pct < 0 ? 'bad' : ''}` },
-      `${pct > 0 ? '▲' : pct < 0 ? '▼' : '='} ${Math.abs(pct)}%`));
+    h('span', { class: 'stat-compare' },
+      pct == null ? null : h('span', { class: `delta ${pct > 0 ? 'good' : pct < 0 ? 'bad' : ''}` },
+        `${pct > 0 ? '▲' : pct < 0 ? '▼' : '='} ${Math.abs(pct)}%`),
+      before != null && before !== '–' ? h('span', { class: 'muted tiny' }, `vs ${before}`) : null));
 }
 
 // The first chart is open; the rest fold away so the overview fits on one screen.

@@ -35,6 +35,7 @@ export const SYNCED_SETTINGS = [
   'heightCm', 'waistCm', 'birthYear', 'sex', 'activityLevel', 'weightPace', 'bmiAdjusted',
   'macroPreset', 'macroGoals', 'microGoals', 'savedMeals', 'foodPrefs', 'groceryList', 'mealIdeaCard',
   'fastSchedule', 'goalPickedOn', 'waterNudges', 'mealNudgeTime', 'weighInDay', 'weighInTime',
+  'weeklyReport', 'weeklyReportTime',
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -55,6 +56,8 @@ export const DEFAULT_SETTINGS = {
   mealNudgeTime: '20:00',
   weighInDay: 1, // Monday; -1 = off
   weighInTime: '07:30',
+  weeklyReport: true, // Sunday evening summary notification, see js/lib/review.js
+  weeklyReportTime: '18:00',
   challenge: null, // { id, startedAt } of the Explore challenge in progress
   profilePhoto: '', // small square JPEG data URL, or '' to show initials
   moodPrompt: true, // ask for a mood and energy check-in when a fast starts or ends

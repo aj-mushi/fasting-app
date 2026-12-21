@@ -76,9 +76,11 @@ export function estimateMeal({ image, note }) {
 
 /** What the nudges need to know: today's water, meals and weigh-ins (see lib/nudges.js). */
 async function nudgeData() {
-  const since = Date.now() - 2 * 24 * 3600 * 1000;
+  // Nine days covers today's nudges and this week's Sunday report; all weigh-ins, so the
+  // report can compare with the last one before the week.
+  const since = Date.now() - 9 * 24 * 3600 * 1000;
   const recent = async (store) => (await db.all(store)).filter((e) => e.at >= since);
-  const [water, meals, weights] = await Promise.all([recent('water'), recent('meals'), recent('weights')]);
+  const [water, meals, weights] = await Promise.all([recent('water'), recent('meals'), db.all('weights')]);
   return { water, meals, weights };
 }
 

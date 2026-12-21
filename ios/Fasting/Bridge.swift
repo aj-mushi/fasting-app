@@ -46,6 +46,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             return (["ok": true], nil)
         case "shareImage":
             return (await ShareSheet.present(body), nil)
+        case "shareFile":
+            return (await ShareSheet.shareFile(body), nil)
         default:
             return (nil, "Unknown message \(type)")
         }
