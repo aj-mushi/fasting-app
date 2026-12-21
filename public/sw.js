@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the app opens without a connection.
 // Bump VERSION whenever you change any file below so phones pick up the update.
-const VERSION = 'v34';
+const VERSION = 'v35';
 const CACHE = `fasting-${VERSION}`;
 const SHELL = [
   './',

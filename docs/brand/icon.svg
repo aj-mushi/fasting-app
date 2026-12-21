@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>
+  <radialGradient id="gBg" cx="35%" cy="25%" r="90%"><stop offset="0" stop-color="#123433"/><stop offset="1" stop-color="#050c0d"/></radialGradient>
+  <linearGradient id="gRing" gradientUnits="userSpaceOnUse" x1="200" y1="210" x2="820" y2="870"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0d9488"/></linearGradient>
+  <linearGradient id="gCandle" gradientUnits="userSpaceOnUse" x1="0" y1="330" x2="0" y2="770"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
+  <linearGradient id="gFlame" gradientUnits="userSpaceOnUse" x1="0" y1="95" x2="0" y2="290"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient>
+  </defs><rect width="1024" height="1024" fill="url(#gBg)"/><g transform="translate(512 512) scale(.84) translate(-512 -482)"><circle cx="512" cy="540" r="330" fill="none" stroke-width="46" stroke-linecap="round" transform="rotate(-79.60226484146506 512 540)" stroke="url(#gRing)" stroke-dasharray="1808.510170916524 264.9409804527392"/><rect x="403" y="335" width="74" height="435" rx="14" fill="url(#gCandle)"/>
+    <path d="M440 337 V269.95031439232855" stroke="#e9fbf7" stroke-width="9" stroke-linecap="round" opacity=".85"/>
+    <rect x="471" y="402" width="150" height="34" rx="17" fill="#e9fbf7"/>
+    <rect x="606" y="386" width="46" height="66" rx="20" fill="#e9fbf7"/>
+    <rect x="636" y="386" width="110" height="10.5" rx="5.25" fill="#e9fbf7"/><rect x="636" y="404.5" width="110" height="10.5" rx="5.25" fill="#e9fbf7"/><rect x="636" y="423" width="110" height="10.5" rx="5.25" fill="#e9fbf7"/><rect x="636" y="441.5" width="110" height="10.5" rx="5.25" fill="#e9fbf7"/>
+    <rect x="471" y="544" width="130" height="34" rx="17" fill="#e9fbf7"/>
+    <path d="M582 532 H724 Q768 538 758 574 Q754 586 738 586 H582 Z" fill="#e9fbf7"/><path d="M440 70.95031439232855 C 509.3 163.20031439232855, 506 275.95031439232855, 440 275.95031439232855 C 374 275.95031439232855, 370.7 163.20031439232855, 440 70.95031439232855 Z" fill="url(#gFlame)"/>
+          <path d="M440 165.45031439232855 C 475.7 211.57531439232855, 474 267.95031439232855, 440 267.95031439232855 C 406 267.95031439232855, 404.3 211.57531439232855, 440 165.45031439232855 Z" fill="#fff1c9"/></g></svg>
