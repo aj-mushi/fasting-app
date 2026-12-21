@@ -1,6 +1,6 @@
 {
-  "name": "Fasting App",
-  "short_name": "Fasting",
+  "name": "Funga",
+  "short_name": "Funga",
   "description": "Fasting timer, weight and water tracker.",
   "start_url": "./#/fast",
   "scope": "./",

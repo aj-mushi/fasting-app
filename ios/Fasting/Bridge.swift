@@ -150,7 +150,7 @@ enum Reminders {
             let date = Date(timeIntervalSince1970: at / 1000)
             guard date > .now else { continue }
             let content = UNMutableNotificationContent()
-            content.title = job["title"] as? String ?? "Fasting"
+            content.title = job["title"] as? String ?? "Funga"
             content.body = job["body"] as? String ?? ""
             content.sound = .default
             content.threadIdentifier = job["tag"] as? String ?? "fast"

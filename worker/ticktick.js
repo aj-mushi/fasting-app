@@ -56,7 +56,7 @@ export function taskFor(fast, timeZone) {
       : `Fast · ${fast.goalHours}h goal`,
     content: ended
       ? `Ended ${fast.end >= goalAt ? 'after reaching' : 'before'} the ${fast.goalHours}h goal.`
-      : `Started your ${fast.goalHours}h fast. This is due when you reach the goal. Logged by your Fasting app.`,
+      : `Started your ${fast.goalHours}h fast. This is due when you reach the goal. Logged by Funga.`,
     startDate: tickDate(fast.start),
     dueDate: tickDate(goalAt),
     isAllDay: false,
@@ -229,7 +229,7 @@ export function groceryTask(lines, { title, timeZone } = {}) {
   return {
     title: String(title ?? '').trim().slice(0, 80) || 'Groceries',
     kind: 'CHECKLIST',
-    content: 'From your Fasting app grocery list.',
+    content: 'From your Funga grocery list.',
     timeZone: timeZone || 'UTC',
     items: items.map((t, i) => ({ title: t, status: 0, sortOrder: i })),
   };

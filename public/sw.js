@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the app opens without a connection.
 // Bump VERSION whenever you change any file below so phones pick up the update.
-const VERSION = 'v33';
+const VERSION = 'v34';
 const CACHE = `fasting-${VERSION}`;
 const SHELL = [
   './',
@@ -96,7 +96,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let msg = {};
   try { msg = e.data?.json() ?? {}; } catch { /* keep defaults */ }
-  e.waitUntil(self.registration.showNotification(msg.title || 'Fasting', {
+  e.waitUntil(self.registration.showNotification(msg.title || 'Funga', {
     body: msg.body || '',
     tag: msg.tag || 'fast',
     icon: './icons/icon-192.png',

@@ -245,7 +245,7 @@ export async function exportAll() {
 
 /** Replace all data with a backup made by exportAll(). */
 export async function importAll(data) {
-  if (data?.app !== 'fasting-app') throw new Error('This file is not a Fasting App backup.');
+  if (data?.app !== 'fasting-app') throw new Error('This file is not a Funga backup.');
   const names = Object.keys(STORES);
   await tx(names, 'readwrite', (t) => {
     for (const name of names) {

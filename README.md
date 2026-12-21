@@ -1,4 +1,4 @@
-# Fasting App
+# Funga
 
 A personal fasting tracker that runs as a web app on iPhone. You add it to your Home Screen and it
 opens full screen like a normal app, works offline, and keeps all data on the phone.

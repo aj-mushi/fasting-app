@@ -112,7 +112,7 @@ export async function render(root) {
       h('button', { class: 'btn', onclick: exportBackup }, 'Save backup file'),
       h('button', { class: 'btn ghost', onclick: () => fileInput.click() }, 'Restore from backup…'),
       fileInput),
-    h('p', { class: 'muted tiny center' }, 'Fasting App · v0.5'),
+    h('p', { class: 'muted tiny center' }, 'Funga · v0.5'),
   );
   // "Edit targets" on the Activity tab opens this page at the targets.
   if (/[?&]focus=targets/.test(location.hash)) {
@@ -148,7 +148,7 @@ async function exportBackup() {
   const file = new File([JSON.stringify(data, null, 2)], name, { type: 'application/json' });
   // On iPhone the share sheet lets you save to Files or send it somewhere.
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Fasting App backup' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file], title: 'Funga backup' }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = h('a', { href: URL.createObjectURL(file), download: name });
   a.click();
