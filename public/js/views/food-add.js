@@ -1,6 +1,6 @@
 import * as db from '../db.js';
 import { h, icon, sheet, field, toast } from '../ui.js';
-import { searchFoods, itemFromFood } from '../lib/foods.js';
+import { searchFoods, itemFromFood, portionLabel } from '../lib/foods.js';
 import { mealItems, scaleItem } from '../lib/food.js';
 import { serverStatus, searchProducts, lookupBarcode, describeMeal } from '../server.js';
 
@@ -73,7 +73,7 @@ export function foodSearch({ onPick, onScan, placeholder = 'Search foods, e.g. c
     }
     const builtIn = searchFoods(q, 5);
     for (const food of builtIn) {
-      rows.push(row(food.name, sourceTag({ source: 'builtin' }), `${food.portion} · ${fmt(food.kcal)} kcal`, () => pickAndClear([itemFromFood(food, 1)])));
+      rows.push(row(food.name, sourceTag({ source: 'builtin' }), `${portionLabel(food.portion)} · ${fmt(food.kcal)} kcal`, () => pickAndClear([itemFromFood(food, 1)])));
     }
     const builtNames = new Set(builtIn.map((f) => fold(f.name)));
     for (const it of recent.filter((it) => hit(it.name) && !builtNames.has(fold(it.name))).slice(0, 3)) {

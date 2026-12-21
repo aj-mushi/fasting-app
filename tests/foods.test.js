@@ -49,3 +49,22 @@ test('greeting follows the time of day and uses the first name', () => {
   assert.equal(greeting(at(0), 'Alvin'), 'Good morning, Alvin 👋');
   assert.equal(greeting(at(17), null), 'Good evening 👋');
 });
+
+test('Tanzanian dishes are found by their Swahili names', async () => {
+  const { searchFoods } = await import('../public/js/lib/foods.js');
+  assert.equal(searchFoods('wali maharage')[0].id, 'wali-maharage');
+  assert.equal(searchFoods('chipsi kuku')[0].id, 'chipsi-kuku');
+  assert.equal(searchFoods('kisamvu')[0].id, 'kisamvu');
+  assert.equal(searchFoods('urojo')[0].id, 'urojo');
+});
+
+test('portions show their Swahili serving name', async () => {
+  const { localServing, portionLabel, FOODS } = await import('../public/js/lib/foods.js');
+  assert.equal(localServing('1 plate'), 'sahani 1');
+  assert.equal(localServing('3 pieces'), 'vipande 3');
+  assert.equal(portionLabel('150 g'), '150 g');
+  assert.equal(portionLabel('1 bowl'), '1 bowl · bakuli 1');
+  const ids = FOODS.map((f) => f.id);
+  assert.equal(new Set(ids).size, ids.length, 'food ids are unique');
+  for (const f of FOODS) assert.ok(f.fiber !== undefined && f.sodium !== undefined, f.id);
+});

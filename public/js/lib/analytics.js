@@ -251,3 +251,99 @@ export function waterDays(water, r, goalMl, now = Date.now()) {
   for (const w of water) if (inRange(w.at, r)) totals.set(dayKey(w.at), (totals.get(dayKey(w.at)) ?? 0) + w.ml);
   return { met: [...totals.values()].filter((ml) => ml >= goalMl).length, logged: totals.size, days: elapsedDays(r, now) };
 }
+
+/**
+ * A period you pick yourself, from the day `startMs` falls on through the day `endMs` falls on.
+ * Up to 14 days shows a bar per day, up to 26 weeks a bar per week, longer a bar per month.
+ * `as` is the fixed period whose wording and charts fit (week = daily bars, month = weekly, year = monthly).
+ */
+export function customRange(startMs, endMs, now = Date.now()) {
+  const start = startOfDay(Math.min(startMs, endMs));
+  const end = addDays(Math.max(startMs, endMs), 1);
+  const days = Math.round((end - start) / DAY);
+  const as = days <= 14 ? 'week' : days <= 182 ? 'month' : 'year';
+  const buckets = [];
+  if (as === 'week') {
+    for (let t = start; t < end; t = addDays(t, 1)) buckets.push({ start: t, end: addDays(t, 1), label: fmt(t, { weekday: 'narrow' }) });
+  } else if (as === 'month') {
+    for (let t = mondayOf(start); t < end; t = addDays(t, 7)) {
+      const s = Math.max(t, start);
+      buckets.push({ start: s, end: Math.min(addDays(t, 7), end), label: fmt(s, { day: 'numeric' }) });
+    }
+  } else {
+    const d = new Date(start);
+    for (let m = monthStart(d.getFullYear(), d.getMonth()); m < end; m = monthStart(new Date(m).getFullYear(), new Date(m).getMonth() + 1)) {
+      const s = Math.max(m, start);
+      buckets.push({ start: s, end: Math.min(monthStart(new Date(m).getFullYear(), new Date(m).getMonth() + 1), end), label: fmt(s, { month: 'narrow' }) });
+    }
+  }
+  const sameYear = new Date(start).getFullYear() === new Date(end - 1).getFullYear();
+  const opts = sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' };
+  const label = `${fmt(start, opts)} – ${fmt(end - 1, opts)}`;
+  return {
+    kind: 'custom', as, days, start, end, label, buckets,
+    prevRange: () => customRange(addDays(start, -days), addDays(start, -1), now),
+  };
+}
+
+/**
+ * How complete your logs are in a period: for fasts, meals, water, weight and mood, the number of
+ * days (up to today) with at least one entry. `pct` is the share of day-and-kind slots filled.
+ * Weight counts weekly, because weighing in every day isn't the goal.
+ */
+export function completeness({ fasts = [], meals = [], water = [], weights = [], moods = [] }, r, now = Date.now()) {
+  const days = [];
+  for (let t = r.start; t < Math.min(r.end, now + 1); t = addDays(t, 1)) days.push(dayKey(t));
+  const n = days.length;
+  const inDays = (list, at = (x) => x.at) => {
+    const set = new Set(list.map((x) => at(x)).filter((ts) => ts != null && inRange(ts, r)).map(dayKey));
+    return days.filter((d) => set.has(d)).length;
+  };
+  const weeks = Math.max(1, Math.ceil(n / 7));
+  const weighedWeeks = new Set(weights.filter((w) => inRange(w.at, r)).map((w) => Math.floor((startOfDay(w.at) - r.start) / (7 * DAY)))).size;
+  const kinds = [
+    { key: 'fasts', label: 'Fasts', done: inDays(fasts.filter((f) => f.end), (f) => f.end), of: n, unit: 'days' },
+    { key: 'meals', label: 'Meals', done: inDays(meals), of: n, unit: 'days' },
+    { key: 'water', label: 'Water', done: inDays(water.filter((w) => !w.kind)), of: n, unit: 'days' },
+    { key: 'weight', label: 'Weight', done: Math.min(weighedWeeks, weeks), of: weeks, unit: 'weeks' },
+    { key: 'mood', label: 'Mood', done: inDays(moods), of: n, unit: 'days' },
+  ];
+  const filled = kinds.reduce((s, k) => s + (k.of ? k.done / k.of : 0), 0);
+  return { days: n, kinds, pct: n ? filled / kinds.length : 0 };
+}
+
+/** Days in the range (up to today) with nothing logged at all, as day keys. */
+export function emptyDays(data, r, now = Date.now()) {
+  const logged = new Set();
+  for (const list of Object.values(data)) for (const x of list ?? []) {
+    const ts = x.end ?? x.at;
+    if (ts != null && inRange(ts, r)) logged.add(dayKey(ts));
+  }
+  const out = new Set();
+  for (let t = r.start; t < Math.min(r.end, now + 1); t = addDays(t, 1)) if (!logged.has(dayKey(t))) out.add(dayKey(t));
+  return out;
+}
+
+/**
+ * Made-up history for the "See sample charts" preview when you have no data yet. Never saved.
+ * Deterministic, so the preview looks the same each time.
+ */
+export function sampleHistory(now = Date.now()) {
+  let seed = 7;
+  const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  const fasts = [], meals = [], water = [], weights = [], moods = [];
+  for (let i = 120; i >= 1; i--) {
+    const day = addDays(startOfDay(now), -i);
+    if (rand() < 0.82) {
+      const len = 13 + Math.round(rand() * 8);
+      const start = day + (19 + rand() * 2) * HOUR;
+      fasts.push({ id: `s${i}`, start, end: start + len * HOUR, goalHours: 16 });
+    }
+    meals.push({ id: `m${i}`, at: day + 13 * HOUR, kcal: 600 + Math.round(rand() * 400), items: [] });
+    if (rand() < 0.7) meals.push({ id: `n${i}`, at: day + 18.5 * HOUR, kcal: 500 + Math.round(rand() * 300), items: [] });
+    water.push({ id: `w${i}`, at: day + 15 * HOUR, ml: 1500 + Math.round(rand() * 1200) });
+    if (i % 4 === 0) weights.push({ id: `k${i}`, at: day + 7 * HOUR, kg: 84 - (120 - i) * 0.03 + rand() * 0.6 });
+    if (rand() < 0.5) moods.push({ id: `o${i}`, at: day + 20 * HOUR, mood: 3 + Math.round(rand() * 2), energy: 2 + Math.round(rand() * 3) });
+  }
+  return { fasts, meals, water, weights, moods };
+}

@@ -58,6 +58,53 @@ export const FOODS = [
   F('cheese', 'Cheese', '1 slice', 110, 7, 0, 9, ['jibini']),
   F('peanut-butter', 'Peanut butter', '1 tablespoon', 95, 4, 3, 8, []),
 
+  // More Tanzanian and coastal dishes, with local names (Dec 2026)
+  F('wali-maharage', 'Rice and beans', '1 plate', 520, 18, 90, 9, ['wali maharage', 'wali na maharage']),
+  F('ugali-samaki', 'Ugali with fish stew', '1 plate', 620, 35, 70, 20, ['ugali samaki', 'ugali na samaki']),
+  F('ugali-nyama', 'Ugali with beef stew', '1 plate', 600, 30, 70, 20, ['ugali nyama', 'ugali na nyama']),
+  F('ugali-dagaa', 'Ugali with dagaa', '1 plate', 520, 28, 66, 14, ['ugali dagaa', 'ugali na dagaa']),
+  F('chipsi-kuku', 'Chips and chicken', '1 plate', 850, 40, 55, 50, ['chipsi kuku', 'chips kuku', 'chips na kuku']),
+  F('chipsi-nyama', 'Chips and grilled meat', '1 plate', 800, 42, 48, 46, ['chipsi nyama', 'chips nyama']),
+  F('ndizi-nyama', 'Ndizi nyama (plantain and beef)', '1 bowl', 420, 24, 48, 15, ['ndizi na nyama']),
+  F('ndizi-kaanga', 'Fried plantain', '1 plate', 360, 2, 58, 15, ['ndizi kaanga', 'ndizi za kukaanga', 'plantain chips']),
+  F('mtori', 'Mtori (banana and beef soup)', '1 bowl', 280, 15, 38, 7, ['mtori', 'banana soup']),
+  F('makande', 'Makande (maize and beans)', '1 bowl', 330, 13, 56, 6, ['makande ya nazi']),
+  F('mchemsho', 'Mchemsho (boiled meat and vegetables)', '1 bowl', 380, 30, 30, 15, ['mchemsho']),
+  F('supu-nyama', 'Beef soup', '1 bowl', 220, 22, 6, 12, ['supu ya nyama', 'supu ya ngombe', 'supu']),
+  F('supu-kuku', 'Chicken soup', '1 bowl', 200, 20, 6, 10, ['supu ya kuku']),
+  F('supu-utumbo', 'Tripe soup', '1 bowl', 250, 20, 4, 17, ['supu ya utumbo', 'supu ya kongoro', 'kongoro', 'matumbo']),
+  F('maini', 'Liver, fried', '150 g', 280, 36, 6, 12, ['maini', 'ini', 'liver']),
+  F('firigisi', 'Chicken gizzards, fried', '150 g', 260, 38, 2, 11, ['firigisi', 'gizzards']),
+  F('kitimoto', 'Pork, fried', '150 g', 420, 36, 2, 30, ['kitimoto', 'pork', 'nguruwe']),
+  F('kuku-kienyeji', 'Village chicken stew', '1 bowl', 330, 34, 6, 18, ['kuku kienyeji', 'kuku wa kienyeji']),
+  F('pweza', 'Octopus curry', '1 cup', 250, 30, 8, 11, ['pweza', 'octopus']),
+  F('ngisi', 'Squid, fried', '1 cup', 280, 22, 12, 16, ['ngisi', 'calamari']),
+  F('kamba', 'Prawns in coconut', '1 cup', 300, 26, 8, 18, ['kamba', 'prawns', 'shrimp']),
+  F('mchuzi-samaki', 'Fish stew', '1 bowl', 280, 28, 8, 15, ['mchuzi wa samaki']),
+  F('kisamvu', 'Kisamvu (cassava leaves)', '1 cup', 180, 7, 12, 12, ['kisamvu', 'cassava leaves']),
+  F('mlenda', 'Mlenda (okra or jute leaves)', '1 cup', 70, 3, 9, 3, ['mlenda']),
+  F('bamia', 'Okra stew', '1 cup', 110, 3, 12, 6, ['bamia', 'okra']),
+  F('njegere', 'Green peas stew', '1 cup', 180, 9, 24, 6, ['njegere', 'peas']),
+  F('mbaazi', 'Pigeon peas in coconut', '1 cup', 300, 12, 36, 13, ['mbaazi', 'mbaazi za nazi', 'pigeon peas']),
+  F('mihogo-kaanga', 'Fried cassava', '1 plate', 380, 2, 60, 16, ['mihogo ya kukaanga', 'muhogo wa kukaanga']),
+  F('mahindi-choma', 'Roasted maize', '1 cob', 160, 5, 34, 2, ['mahindi ya kuchoma', 'mahindi', 'corn on the cob']),
+  F('urojo', 'Urojo (Zanzibar mix)', '1 bowl', 450, 12, 60, 18, ['urojo', 'zanzibar mix']),
+  F('zanzibar-pizza', 'Zanzibar pizza', '1 piece', 480, 18, 40, 28, ['pizza ya zanzibar']),
+  F('mkate-kumimina', 'Mkate wa kumimina (rice bread)', '1 slice', 190, 3, 32, 6, ['mkate wa kumimina']),
+  F('mkate-sinia', 'Mkate wa sinia', '1 slice', 180, 3, 30, 6, ['mkate wa sinia']),
+  F('kachori', 'Kachori', '2 pieces', 230, 4, 26, 12, ['kachori', 'potato balls']),
+  F('bagia', 'Bagia', '3 pieces', 210, 7, 18, 12, ['bagia', 'baji', 'bhajia']),
+  F('half-cake', 'Half cake', '1 piece', 160, 3, 24, 6, ['half keki', 'halfcake']),
+  F('chapati-maji', 'Chapati za maji (crepe)', '1 piece', 120, 4, 18, 3, ['chapati za maji']),
+  F('kababu', 'Kebab (fried mince ball)', '2 pieces', 220, 12, 10, 15, ['kababu', 'kebab']),
+  F('korosho', 'Cashew nuts', '1 handful (30 g)', 165, 5, 9, 13, ['korosho', 'cashews']),
+  F('papai', 'Papaya', '1 cup', 60, 1, 15, 0, ['papai', 'pawpaw']),
+  F('passion', 'Passion fruit', '3 fruits', 50, 1, 12, 0, ['pesheni', 'passion']),
+  F('madafu', 'Coconut water', '1 coconut', 45, 2, 9, 0, ['madafu', 'dafu']),
+  F('miwa', 'Sugarcane juice', '1 glass (250 ml)', 180, 0, 45, 0, ['juisi ya miwa', 'miwa']),
+  F('togwa', 'Togwa (millet drink)', '1 cup', 120, 2, 26, 1, ['togwa']),
+  F('chai-tangawizi', 'Ginger tea with sugar', '1 cup', 50, 0, 13, 0, ['chai ya tangawizi', 'tangawizi']),
+
   // Drinks
   F('chai', 'Chai with milk and sugar', '1 cup', 90, 3, 13, 3, ['tea', 'chai ya maziwa']),
   F('tea-black', 'Tea, black, no sugar', '1 cup', 2, 0, 0, 0, ['chai ya rangi', 'black tea']),
@@ -106,6 +153,16 @@ const MICROS = {
   mango: [3, 23, 2], pineapple: [2, 16, 2], watermelon: [1, 10, 2], orange: [3, 12, 0], apple: [4, 19, 2],
   avocado: [7, 1, 7], dates: [5, 48, 1], peanuts: [2, 1, 5], salad: [2, 2, 30], pizza: [2, 4, 640],
   burger: [2, 8, 900], oil: [0, 0, 0], sugar: [0, 4, 0], honey: [0, 17, 1],
+  'wali-maharage': [13, 3, 500], 'ugali-samaki': [4, 3, 650], 'ugali-nyama': [5, 4, 650], 'ugali-dagaa': [4, 1, 550],
+  'chipsi-kuku': [4, 1, 900], 'chipsi-nyama': [4, 1, 800], 'ndizi-nyama': [4, 9, 500], 'ndizi-kaanga': [4, 26, 200],
+  mtori: [3, 8, 450], makande: [12, 3, 400], mchemsho: [5, 5, 600], 'supu-nyama': [1, 2, 700], 'supu-kuku': [1, 2, 700],
+  'supu-utumbo': [0, 1, 700], maini: [0, 0, 300], firigisi: [0, 0, 350], kitimoto: [0, 0, 500],
+  'kuku-kienyeji': [1, 3, 600], pweza: [1, 3, 600], ngisi: [1, 1, 500], kamba: [1, 3, 650], 'mchuzi-samaki': [1, 3, 650],
+  kisamvu: [5, 2, 300], mlenda: [4, 2, 250], bamia: [4, 3, 250], njegere: [7, 8, 300], mbaazi: [9, 4, 350],
+  'mihogo-kaanga': [3, 3, 200], 'mahindi-choma': [4, 6, 15], urojo: [5, 8, 900], 'zanzibar-pizza': [2, 3, 700],
+  'mkate-kumimina': [1, 10, 100], 'mkate-sinia': [1, 9, 100], kachori: [2, 1, 350], bagia: [4, 1, 300],
+  'half-cake': [1, 12, 120], 'chapati-maji': [1, 2, 150], kababu: [1, 1, 400], korosho: [1, 2, 5], papai: [3, 11, 10],
+  passion: [6, 6, 15], madafu: [3, 6, 250], miwa: [0, 45, 10], togwa: [2, 10, 10], 'chai-tangawizi': [0, 13, 5],
 };
 for (const f of FOODS) [f.fiber, f.sugar, f.sodium] = MICROS[f.id] ?? [0, 0, 0];
 
@@ -131,6 +188,22 @@ export function searchFoods(query, limit = 5) {
   }
   return scored.sort((a, b) => b.score - a.score || a.food.name.localeCompare(b.food.name)).slice(0, limit).map((x) => x.food);
 }
+
+// Swahili words for the usual servings, shown beside the English portion ("1 plate · sahani 1").
+const SERVINGS = [
+  [/^1 plate\b/, 'sahani 1'], [/^1 bowl\b/, 'bakuli 1'], [/^1\/2 cup\b/, 'nusu kikombe'], [/^1 cup\b/, 'kikombe 1'],
+  [/^1 glass\b/, 'glasi 1'], [/^1 piece\b/, 'kipande 1'], [/^(\d+) pieces\b/, (m) => `vipande ${m[1]}`],
+  [/^1 slice\b/, 'kipande 1'], [/^1 skewer\b/, 'kijiti 1'], [/^1 handful\b/, 'kiganja 1'],
+  [/^1 tablespoon\b/, 'kijiko kikubwa 1'], [/^1 teaspoon\b/, 'kijiko kidogo 1'], [/^1 bottle\b/, 'chupa 1'],
+  [/^1 cob\b/, 'gunzi 1'], [/^1 roll\b/, 'roli 1'], [/^1 coconut\b/, 'dafu 1'],
+];
+/** The Swahili name for a portion, or '' when there isn't a common one. */
+export function localServing(portion) {
+  for (const [re, sw] of SERVINGS) { const m = re.exec(portion ?? ''); if (m) return typeof sw === 'function' ? sw(m) : sw; }
+  return '';
+}
+/** "1 plate · sahani 1": the portion with its local name when there is one. */
+export const portionLabel = (portion) => (localServing(portion) ? `${portion} · ${localServing(portion)}` : portion);
 
 export const foodById = (id) => FOODS.find((f) => f.id === id);
 

@@ -1,10 +1,12 @@
 import * as db from '../db.js';
-import { h, svg, glideSeg, icon } from '../ui.js';
+import { h, svg, glideSeg, icon, sheet, field, toast } from '../ui.js';
+import { dayKey } from '../lib/time.js';
 import * as native from '../native.js';
 import { fastStreak } from '../lib/stats.js';
 import {
   PERIODS, periodRange, comparable, summary, change, bucketHours, dailyHours, records, bucketWeights, weightChange,
   daySegments, typicalTimes, goalTrend, lengthDistribution, bucketCalories, waterDays,
+  customRange, completeness, emptyDays, sampleHistory,
 } from '../lib/analytics.js';
 import { formatHM, HOUR } from '../lib/time.js';
 import { bucketMood, moodVsFasting, startVsEnd } from '../lib/mood.js';
@@ -19,32 +21,110 @@ import { reviewCard } from './review.js';
 export const title = 'Analytics';
 
 // Kept between visits so coming back shows the same period.
-const state = { kind: 'month', offset: 0, metric: 'steps' };
-const LABELS = { week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' };
+const state = { kind: 'month', offset: 0, metric: 'steps', range: null };
+const LABELS = { week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year', custom: 'Custom' };
+// The fixed period whose wording fits the range on screen (a custom range borrows one).
+let viewKind = 'month';
+// "See sample charts" when there is nothing logged yet. Never saved.
+const sampleCharts = { on: false };
 
 export async function render(root) {
   // Notifications and links can open a period: #/analytics?period=week&offset=1
   const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
   if (PERIODS.includes(q.get('period'))) Object.assign(state, { kind: q.get('period'), offset: Math.max(0, Number(q.get('offset')) || 0) });
-  const [fasts, weights, meals, water, moods, settings] = await Promise.all(
+  const [realFasts, weights0, meals0, water0, moods0, settings] = await Promise.all(
     ['fasts', 'weights', 'meals', 'water', 'moods'].map((s) => db.all(s)).concat(db.getSettings()));
+  const empty = !realFasts.length && !meals0.length && !weights0.length;
+  const sampled = empty && sampleCharts.on ? sampleHistory() : null;
+  const data = sampled ?? { fasts: realFasts, weights: weights0, meals: meals0, water: water0, moods: moods0 };
   // The period switcher stays put between redraws so its highlight can slide to the new choice.
   const body = h('div', { class: 'stack' });
-  const draw = () => body.replaceChildren(...build({ fasts, weights, meals, water, moods }, settings, draw));
+  const draw = () => body.replaceChildren(...build(data, settings, draw));
+  const pickRange = () => rangeSheet((range) => {
+    Object.assign(state, { kind: 'custom', offset: 0, range });
+    periods.setValue('custom'); draw();
+  });
   const periods = glideSeg({
-    options: PERIODS.map((k) => ({ label: LABELS[k], value: k })),
+    options: [...PERIODS, 'custom'].map((k) => ({ label: LABELS[k], value: k })),
     value: state.kind,
-    onPick: (k) => { Object.assign(state, { kind: k, offset: 0 }); periods.setValue(k); draw(); },
+    onPick: (k) => {
+      if (k === 'custom') { pickRange(); return; }
+      Object.assign(state, { kind: k, offset: 0 }); periods.setValue(k); draw();
+    },
     haptic: () => native.send({ type: 'haptic' }),
   });
-  root.append(periods, body);
+  state.pickRange = pickRange;
+  root.append(...[
+    empty ? emptyState(sampled, () => { sampleCharts.on = !sampleCharts.on; dispatchEvent(new HashChangeEvent('hashchange')); }) : null,
+    periods, body,
+  ].filter(Boolean));
+  attachTips(root);
   draw();
+}
+
+/** Nothing logged yet: say what Analytics will show, and offer a preview with made-up numbers. */
+function emptyState(sampled, toggle) {
+  return h('div', { class: `card empty-analytics ${sampled ? 'on' : ''}` },
+    h('strong', {}, sampled ? 'Sample charts' : 'Your charts will appear here'),
+    h('p', { class: 'muted small' }, sampled
+      ? 'These numbers are made up, so you can see what Analytics shows. Your own data replaces them once you log a fast, a meal or a weigh-in.'
+      : 'Log a fast, a meal or a weigh-in and your week, month and year fill in here.'),
+    h('button', { class: 'btn small', onclick: toggle }, sampled ? 'Hide sample charts' : 'See sample charts'));
+}
+
+/** Pick any start and end day. Defaults to the last 30 days. */
+function rangeSheet(done) {
+  const iso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const now = Date.now();
+  const from = h('input', { type: 'date', value: iso(state.range?.start ?? now - 29 * 86400000), max: iso(now) });
+  const to = h('input', { type: 'date', value: iso(state.range?.end ?? now), max: iso(now) });
+  const parse = (v) => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d, 12).getTime(); };
+  sheet('Custom range', h('div', { class: 'stack' }, field('From', from), field('To', to)), [
+    { label: 'Cancel' },
+    {
+      label: 'Show', kind: 'primary',
+      onClick: () => {
+        if (!from.value || !to.value) { toast('Pick both days.'); return false; }
+        const a = parse(from.value), b = parse(to.value);
+        if ((Math.max(a, b) - Math.min(a, b)) / 86400000 > 3 * 366) { toast('Pick up to 3 years.'); return false; }
+        return done({ start: Math.min(a, b), end: Math.max(a, b) });
+      },
+    },
+  ]);
+}
+
+/**
+ * Tap a bar, a calendar day or a point on any chart to see its exact value in a small bubble.
+ * Works on anything with data-tip, or an SVG shape with a <title>.
+ */
+function attachTips(root) {
+  const bubble = h('div', { class: 'chart-tip', role: 'status', hidden: true });
+  let shownFor = null;
+  const hide = () => { bubble.hidden = true; shownFor?.classList.remove('tipped'); shownFor = null; };
+  root.addEventListener('click', (e) => {
+    const el = e.target.closest?.('[data-tip], .chart rect, .chart circle, .gh rect, .cal .cell');
+    const text = el?.dataset?.tip ?? el?.querySelector?.(':scope > title')?.textContent ?? el?.getAttribute?.('title');
+    if (!el || !text || el === shownFor) { hide(); return; }
+    hide();
+    const card = el.closest('.card') ?? root;
+    if (bubble.parentNode !== card) card.append(bubble);
+    bubble.textContent = text;
+    bubble.hidden = false;
+    const cb = card.getBoundingClientRect(), b = el.getBoundingClientRect();
+    const left = Math.min(Math.max(b.left + b.width / 2 - cb.left, 70), cb.width - 70);
+    bubble.style.left = `${left}px`;
+    bubble.style.top = `${b.top - cb.top - 8}px`;
+    el.classList.add('tipped');
+    shownFor = el;
+  });
+  root.addEventListener('scroll', hide, { passive: true, capture: true });
 }
 
 function build({ fasts, weights, meals, water, moods }, settings, redraw) {
   sectionCount = 0;
   const now = Date.now();
-  const r = periodRange(state.kind, state.offset, now);
+  const r = state.kind === 'custom' && state.range ? customRange(state.range.start, state.range.end, now) : periodRange(state.kind === 'custom' ? 'month' : state.kind, state.offset, now);
+  viewKind = r.as ?? r.kind;
   const prev = comparable(r.prevRange(), r, now);
   const s = summary(fasts, r, now);
   const p = summary(fasts, prev, now);
@@ -53,10 +133,14 @@ function build({ fasts, weights, meals, water, moods }, settings, redraw) {
   facts = buildFacts({ fasts, weights, meals, water, moods }, settings, r, prev, activityData(settings, now).activity, now);
 
   return [
-    h('div', { class: 'period-nav' },
-      h('button', { class: 'icon-btn big-arrow', 'aria-label': 'Previous', onclick: () => set({ offset: state.offset + 1 }) }, '‹'),
-      h('strong', {}, r.label),
-      h('button', { class: 'icon-btn big-arrow', 'aria-label': 'Next', disabled: state.offset === 0, onclick: () => set({ offset: state.offset - 1 }) }, '›')),
+    r.kind === 'custom'
+      ? h('div', { class: 'period-nav' },
+          h('strong', {}, `${r.label} · ${r.days} days`),
+          h('button', { class: 'link small', onclick: () => state.pickRange?.() }, 'Change'))
+      : h('div', { class: 'period-nav' },
+          h('button', { class: 'icon-btn big-arrow', 'aria-label': 'Previous', onclick: () => set({ offset: state.offset + 1 }) }, '‹'),
+          h('strong', {}, r.label),
+          h('button', { class: 'icon-btn big-arrow', 'aria-label': 'Next', disabled: state.offset === 0, onclick: () => set({ offset: state.offset - 1 }) }, '›')),
 
     h('div', { class: 'grid-2' },
       card('Fasts', String(s.count), change(s.count, p.count), p.count ? String(p.count) : null),
@@ -66,18 +150,19 @@ function build({ fasts, weights, meals, water, moods }, settings, redraw) {
       card('Longest fast', s.longestHours ? formatHM(s.longestHours * HOUR) : '–', change(s.longestHours, p.longestHours), p.longestHours ? formatHM(p.longestHours * HOUR) : '–'),
       card('Days fasted', `${dailyHours(fasts, r, now).filter((d) => d.hours > 0).length} / ${s.days}`, null)),
     h('p', { class: 'muted tiny center' }, `Compared with ${prev.label}`),
+    completenessCard(completeness({ fasts, meals, water, weights, moods }, r, now)),
     state.kind === 'year' ? reviewCard({ fasts, weights, meals, water, moods }, settings, new Date(r.start).getFullYear(), now) : null,
     insightCard(facts),
     // Your numbers come first; sharing them comes after you've seen them.
     shareButton(),
     h('h3', { class: 'section-title' }, 'Details'),
 
-    section(state.kind === 'week' ? 'Hours fasted per day' : `Average hours fasted per day, by ${state.kind === 'year' ? 'month' : 'week'}`,
+    section(viewKind === 'week' ? 'Hours fasted per day' : `Average hours fasted per day, by ${viewKind === 'year' ? 'month' : 'week'}`,
       hoursChart(bucketHours(fasts, r, now), goal),
       `Line: your ${goal}h goal`),
-    state.kind !== 'week' && section(`Goal reached, by ${state.kind === 'year' ? 'month' : 'week'}`,
+    viewKind !== 'week' && section(`Goal reached, by ${viewKind === 'year' ? 'month' : 'week'}`,
       trendChart(goalTrend(fasts, r)), 'Share of fasts that reached their goal'),
-    section('Fasting calendar', heatmap(dailyHours(fasts, r, now), goal, r)),
+    section('Fasting calendar', heatmap(dailyHours(fasts, r, now), goal, r, emptyDays({ fasts, meals, water, weights, moods }, r, now))),
     section('When you fast', timeline(daySegments(fasts, r, now), typicalTimes(fasts, r))),
     section('Fast lengths', lengthChart(lengthDistribution(fasts, r), goal), 'Number of fasts in each length band'),
     section('Weight and fasting', weightChart(bucketHours(fasts, r, now), bucketWeights(weights, r), settings.weightUnit),
@@ -89,6 +174,22 @@ function build({ fasts, weights, meals, water, moods }, settings, redraw) {
     ...activityPart(settings, r, prev, now, redraw),
     activitySection(activityData(settings, now).activity, r, bucketHours(fasts, r, now)),
   ].filter(Boolean);
+}
+
+/** How much of the period has logs, overall and for each kind. Gaps are shown, not hidden. */
+function completenessCard(c) {
+  if (!c.days) return null;
+  const pct = Math.round(c.pct * 100);
+  return h('details', { class: 'card fold completeness' },
+    h('summary', { class: 'chart-head' },
+      h('span', { class: 'small strong' }, 'Data completeness'),
+      h('span', { class: 'fold-meta' }, h('span', { class: `comp-pct ${pct >= 70 ? 'good' : pct >= 40 ? 'mid' : 'low'}` }, `${pct}%`), h('span', { class: 'fold-ico', html: CHEVRON }))),
+    h('div', { class: 'comp-list' }, c.kinds.map((k) =>
+      h('div', { class: 'comp-row', 'data-tip': `${k.label}: logged on ${k.done} of ${k.of} ${k.unit}` },
+        h('span', { class: 'small' }, k.label),
+        h('span', { class: 'comp-bar' }, h('span', { style: `width:${k.of ? Math.round((k.done / k.of) * 100) : 0}%` })),
+        h('span', { class: 'muted tiny' }, `${k.done}/${k.of}`)))),
+    h('p', { class: 'muted tiny chart-foot' }, 'Days up to today with at least one entry. Weight counts once a week. Charts treat days without logs as gaps, not zeros.'));
 }
 
 const fmtH = (hrs) => (hrs >= 100 ? `${Math.round(hrs)}h` : `${Math.round(hrs * 10) / 10}h`);
@@ -209,6 +310,13 @@ function explainPart(heading) {
 const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
 
 /** Bars of average hours per day, with the goal as a dashed line. */
+const bucketLabel = (b) => {
+  const d = (t, o) => new Date(t).toLocaleDateString([], o);
+  if (b.end - b.start <= 26 * HOUR) return d(b.start, { weekday: 'short', month: 'short', day: 'numeric' });
+  if (b.end - b.start >= 27 * 24 * HOUR) return d(b.start, { month: 'long' });
+  return `${d(b.start, { month: 'short', day: 'numeric' })} – ${d(b.end - 1, { month: 'short', day: 'numeric' })}`;
+};
+
 function hoursChart(buckets, goal) {
   const W = 340, H = 150, top = 8, bottom = 18;
   const max = Math.max(goal + 2, ...buckets.map((b) => b.value ?? 0));
@@ -219,7 +327,7 @@ function hoursChart(buckets, goal) {
       const x = 4 + i * bw + bw * 0.15;
       const v = b.value ?? 0;
       return [
-        svg('rect', { class: `hbar ${b.value == null ? 'future' : v >= goal ? 'hit' : 'miss'}`, x, width: bw * 0.7, y: y(v), height: Math.max(1.5, y(0) - y(v)), rx: 3 }),
+        svg('rect', { class: `hbar ${b.value == null ? 'future' : v >= goal ? 'hit' : 'miss'}`, x, width: bw * 0.7, y: y(v), height: Math.max(1.5, y(0) - y(v)), rx: 3, 'data-tip': b.value == null ? 'Not yet' : `${bucketLabel(b)}: ${formatHM(v * HOUR)}` }),
         svg('text', { class: 'axis', x: x + bw * 0.35, y: H - 4, 'text-anchor': 'middle' }, b.label),
         b.value ? svg('text', { class: 'val', x: x + bw * 0.35, y: y(v) - 3, 'text-anchor': 'middle' }, buckets.length <= 13 ? String(Math.round(v)) : '') : null,
       ];
@@ -228,19 +336,20 @@ function hoursChart(buckets, goal) {
 }
 
 /** One square per day, darker for longer fasts. Calendar grid for a week or month, GitHub-style for longer. */
-function heatmap(days, goal, r) {
-  const level = (d) => (d.future ? 'future' : d.hours <= 0 ? 'l0' : d.hours < goal * 0.75 ? 'l1' : d.hours < goal ? 'l2' : d.hours < goal + 4 ? 'l3' : 'l4');
+function heatmap(days, goal, r, missing = new Set()) {
+  const level = (d) => (d.future ? 'future' : d.hours <= 0 && missing.has(dayKey(d.day)) ? 'nodata' : d.hours <= 0 ? 'l0' : d.hours < goal * 0.75 ? 'l1' : d.hours < goal ? 'l2' : d.hours < goal + 4 ? 'l3' : 'l4');
   const lead = (new Date(r.start).getDay() + 6) % 7; // Monday first
-  const title = (d) => `${new Date(d.day).toLocaleDateString([], { month: 'short', day: 'numeric' })}: ${d.hours ? formatHM(d.hours * HOUR) : 'no fast'}`;
+  const title = (d) => `${new Date(d.day).toLocaleDateString([], { month: 'short', day: 'numeric' })}: ${d.hours ? formatHM(d.hours * HOUR) : missing.has(dayKey(d.day)) ? 'nothing logged' : 'no fast'}`;
   const legend = h('div', { class: 'heat-legend muted tiny' }, 'Less',
-    ['l0', 'l1', 'l2', 'l3', 'l4'].map((l) => h('span', { class: `cell ${l}` })), 'More');
+    ['l0', 'l1', 'l2', 'l3', 'l4'].map((l) => h('span', { class: `cell ${l}` })), 'More',
+    missing.size ? h('span', { class: 'heat-gap' }, h('span', { class: 'cell nodata' }), 'Nothing logged') : null);
 
   if (days.length <= 31) {
     const heads = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => h('span', { class: 'muted tiny center' }, d));
     return h('div', {},
       h('div', { class: 'cal' }, heads,
         Array.from({ length: lead }, () => h('span', {})),
-        days.map((d) => h('span', { class: `cell ${level(d)}`, title: title(d) },
+        days.map((d) => h('span', { class: `cell ${level(d)}`, title: title(d), 'data-tip': title(d) },
           h('span', { class: 'tiny' }, new Date(d.day).getDate())))),
       legend);
   }
@@ -523,8 +632,8 @@ function activityPart(settings, r, prev, now, redraw) {
       METRICS.map(avgCard),
       card('Workouts', String(t.workouts), change(t.workouts, p.workouts)),
       card('All 4 targets hit', `${t.allDays} / ${t.periodDays}`, null)),
-    section(`Activity per ${BY[state.kind]}`, metricChart(act, r, settings, now),
-      state.kind === 'week' ? 'Dashed line: your daily target' : `Average per day in each ${BY[state.kind]}. Dashed line: your daily target`),
+    section(`Activity per ${BY[viewKind]}`, metricChart(act, r, settings, now),
+      viewKind === 'week' ? 'Dashed line: your daily target' : `Average per day in each ${BY[viewKind]}. Dashed line: your daily target`),
     section('Targets reached', targetList(t, settings)),
     t.workouts ? section('Workouts', workoutList(workoutBreakdown(workouts, r), t)) : null,
   ];
@@ -542,8 +651,8 @@ function metricChart(act, r, goals, now) {
   let buckets = [], rects = [], picked = null;
 
   const bucketName = (b) => {
-    const opts = state.kind === 'week' ? { weekday: 'long', month: 'short', day: 'numeric' }
-      : state.kind === 'year' ? { month: 'long', year: 'numeric' } : null;
+    const opts = viewKind === 'week' ? { weekday: 'long', month: 'short', day: 'numeric' }
+      : viewKind === 'year' ? { month: 'long', year: 'numeric' } : null;
     if (opts) return new Date(b.start).toLocaleDateString([], opts);
     const d = (t) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
     return `Week of ${d(b.start)} – ${d(b.end - 1)}`;
@@ -554,11 +663,11 @@ function metricChart(act, r, goals, now) {
     rects.forEach((el, i) => el.classList.toggle('sel', i === picked));
     area.classList.toggle('has-sel', picked != null);
     if (!b) {
-      readout.replaceChildren(h('span', { class: 'muted tiny' }, `Press and slide across the bars to see each ${BY[state.kind]}`));
+      readout.replaceChildren(h('span', { class: 'muted tiny' }, `Press and slide across the bars to see each ${BY[viewKind]}`));
       return;
     }
     const goal = goals[m.goalKey];
-    const per = state.kind === 'week' ? '' : ' a day';
+    const per = viewKind === 'week' ? '' : ' a day';
     readout.replaceChildren(
       h('span', { class: 'tiny muted' }, bucketName(b)),
       b.value == null
