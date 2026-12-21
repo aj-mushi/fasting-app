@@ -17,9 +17,9 @@ submit to the App Store. Tick things off as you go. Setup steps for the build it
 
 ## 1. Before the beta
 
-- [ ] **Pick a support email** and replace `SUPPORT_EMAIL` in public/privacy.html, public/support.html
-      and public/health.html (`grep -rn SUPPORT_EMAIL public`). A free address that isn't your
-      personal one is best, since it's public.
+- [ ] **Swap in the Funga support address.** The pages use your personal email for now. Once
+      support@funga.co.tz (or similar) exists, replace it in public/privacy.html, public/support.html
+      and public/health.html (`grep -rn "@gmail.com" public`).
 - [ ] Read the privacy policy and health page once and change anything that isn't how you want it.
 - [ ] **Decide who can create accounts.** Today sign-up needs the server access code, and AI photo
       estimates, food search and reminders on the web need an account or the code. That's fine for
