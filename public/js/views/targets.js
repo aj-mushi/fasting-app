@@ -76,11 +76,11 @@ export async function bodySection(s) {
     // Cut-off labels follow the chosen bands.
     const cuts = s.bmiAdjusted ? [18.5, 23, 27.5, 35] : [18.5, 25, 30, 35];
     card.append(
-      h('div', { class: 'head-row' }, h('strong', { class: 'bmi-num' }, `BMI ${value.toFixed(1)}`), h('span', { class: `badge b-${band.key}` }, band.label)),
+      h('div', { class: 'head-row' }, h('strong', { class: 'bmi-num' }, `BMI ${value.toFixed(1)}`), h('span', { class: `bmi-badge b-${band.key}` }, band.label)),
       h('div', { class: `bmi-scale ${s.bmiAdjusted ? 'adjusted' : ''}` }, h('span', { class: 'pin', style: `left:${bmiPosition(value) * 100}%` })),
       h('div', { class: 'bmi-labels' }, cuts.map((c) => h('span', { style: `left:${bmiPosition(c) * 100}%` }, String(c)))),
       ratio != null
-        ? h('div', { class: 'head-row' }, h('span', { class: 'small' }, 'Waist to height ', h('strong', {}, ratio.toFixed(2))), h('span', { class: `badge b-${ratioBand.key}` }, ratio < 0.5 ? 'Under 0.5' : ratioBand.label))
+        ? h('div', { class: 'head-row' }, h('span', { class: 'small' }, 'Waist to height ', h('strong', {}, ratio.toFixed(2))), h('span', { class: `bmi-badge b-${ratioBand.key}` }, ratio < 0.5 ? 'Under 0.5' : ratioBand.label))
         : h('button', { type: 'button', class: 'link small left', onclick: edit }, 'Add your waist for a better health check'),
       h('div', { class: 'micro-line' }, h('span', {}, 'Healthy weight for your height'), h('b', {}, `${Math.round(weightOut(range.min, unit))} to ${wt(range.max, unit)}`)));
   }

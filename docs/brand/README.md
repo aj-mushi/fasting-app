@@ -10,3 +10,6 @@ fasting ring, and its two arms are a fork and a knife. Style: "Premium dark", sl
 | `logo-dark.png`, `logo-light.png` | Mark + "Funga" wordmark (Open Sans Bold), transparent, for dark or light backgrounds |
 
 Colours: teal `#5eead4` → `#0d9488`, flame `#ffc46b` → `#ff6a3d`, background `#123433` → `#050c0d`.
+
+To redraw: `node scripts/brand/export.mjs docs/brand` (needs Playwright), then `python3 scripts/make-icons.py`.
+The Fast page logo is the inline mark in `public/js/brand.js` (from `scripts/brand/brandmark.mjs`).

@@ -1,3 +1,4 @@
+import { brandRow } from './brand.js';
 import * as db from './db.js';
 import { h, avatar, toast } from './ui.js';
 import { initials } from './lib/initials.js';
@@ -29,6 +30,8 @@ const OLD = { food: 'food', water: 'water', weight: 'weight' };
 const view = document.getElementById('view');
 const heading = document.getElementById('title');
 const subheading = document.getElementById('subtitle');
+const brand = document.getElementById('brand');
+brand.append(brandRow());
 const nav = document.getElementById('tabs');
 let cleanup;
 let placeActive = () => {};
@@ -59,6 +62,7 @@ async function show() {
   heading.classList.toggle('greet', Boolean(mod.heading));
   subheading.textContent = mod.subheading?.() ?? '';
   subheading.hidden = !subheading.textContent;
+  brand.hidden = name !== 'fast'; // the Funga logo sits above the greeting on the Fast page
   for (const a of document.querySelectorAll('[data-route]')) a.classList.toggle('on', a.dataset.route === name);
   updateYouButton();
   placeActive();

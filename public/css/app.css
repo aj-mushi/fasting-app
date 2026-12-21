@@ -271,7 +271,7 @@ button { cursor: pointer; }
 .sheet::backdrop { background: rgba(0, 0, 0, 0.55); }
 .sheet header { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 0; }
 .sheet h2 { margin: 0; font-size: 19px; }
-.sheet-body { padding: 16px; }
+.sheet-body { padding: 16px; max-height: 70vh; overflow-y: auto; }
 .sheet footer { display: flex; gap: 10px; padding: 0 16px 16px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
 .field input {
@@ -306,7 +306,6 @@ button { cursor: pointer; }
 .item-row .portion { grid-column: 1 / -1; margin: -4px 0 2px 4px; }
 .total-row { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; font-size: 17px; }
 .small-btn { font-size: 15px; align-self: flex-start; width: auto; }
-.sheet-body { max-height: 70vh; overflow-y: auto; }
 .sheet .btn[disabled] { opacity: 0.6; }
 
 /* Settings: reminders and server */
@@ -755,7 +754,6 @@ html.app-locked .view, html.app-locked .topbar, html.app-locked .tabs { visibili
 .self-start { align-self: flex-start; }
 .link.left { text-align: left; padding: 0; }
 .back-link { color: var(--accent); text-decoration: none; font-weight: 600; margin: -6px 0 -4px 2px; }
-.section-note { margin: -6px 4px 0; }
 .mbar { display: flex; gap: 4px; height: 8px; }
 .mbar i { border-radius: 99px; display: block; height: 100%; }
 .track-bar { height: 8px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
@@ -800,11 +798,11 @@ a.cm-card { color: inherit; text-decoration: none; }
 .kv-tile strong { font-size: 17px; } .kv-tile span { font-size: 11.5px; color: var(--muted); }
 .head-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .bmi-num { font-size: 22px; }
-.badge { display: inline-block; border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.badge.b-healthy { background: rgba(60, 207, 145, 0.16); color: var(--ok); }
-.badge.b-under { background: rgba(58, 168, 255, 0.16); color: var(--water); }
-.badge.b-over { background: rgba(255, 179, 71, 0.18); color: var(--warn); }
-.badge.b-obese { background: rgba(255, 93, 93, 0.16); color: var(--danger); }
+.bmi-badge { display: inline-block; border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.bmi-badge.b-healthy { background: rgba(60, 207, 145, 0.16); color: var(--ok); }
+.bmi-badge.b-under { background: rgba(58, 168, 255, 0.16); color: var(--water); }
+.bmi-badge.b-over { background: rgba(255, 179, 71, 0.18); color: var(--warn); }
+.bmi-badge.b-obese { background: rgba(255, 93, 93, 0.16); color: var(--danger); }
 /* 15 to 40 on the scale: 18.5 = 14%, 25 = 40%, 30 = 60% (23 = 32%, 27.5 = 50% when adjusted). */
 .bmi-scale { position: relative; height: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--water) 0 14%, var(--ok) 14% 40%, var(--warn) 40% 60%, var(--danger) 60%); }
 .bmi-scale.adjusted { background: linear-gradient(90deg, var(--water) 0 14%, var(--ok) 14% 32%, var(--warn) 32% 50%, var(--danger) 50%); }
@@ -836,26 +834,26 @@ a.cm-card { color: inherit; text-decoration: none; }
 .meal { padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .meal:last-child { border-bottom: 0; }
 .meal-top { display: flex; align-items: center; gap: 12px; }
-.items { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 56px; }
-.items span { font-size: 12px; background: var(--card-2); border-radius: 99px; padding: 3px 9px; color: var(--muted); }
+.meal-items { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 56px; }
+.meal-items span { font-size: 12px; background: var(--card-2); border-radius: 99px; padding: 3px 9px; color: var(--muted); }
 .save-ic { background: none; border: 0; padding: 4px; color: var(--muted); display: grid; }
 .save-ic.on { color: var(--accent); }
 .save-ic svg { width: 20px; height: 20px; }
 .mini { display: inline-flex; gap: 8px; font-size: 12px; color: var(--muted); }
 .mini i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 3px; vertical-align: 1px; }
-.search { display: flex; align-items: center; gap: 8px; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 0 6px 0 12px; min-height: 46px; color: var(--muted); }
-.search input { background: none; border: 0; outline: none; flex: 1; min-width: 0; font-size: 16px; color: var(--text); }
-.search .scan-btn { background: none; border: 0; color: var(--accent); padding: 8px; display: grid; }
-.search .ico svg { width: 18px; height: 18px; }
+.food-search { display: flex; align-items: center; gap: 8px; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 0 6px 0 12px; min-height: 46px; color: var(--muted); }
+.food-search input { background: none; border: 0; outline: none; flex: 1; min-width: 0; font-size: 16px; color: var(--text); }
+.food-search .scan-btn { background: none; border: 0; color: var(--accent); padding: 8px; display: grid; }
+.food-search .ico svg { width: 18px; height: 18px; }
 .irow { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: center; }
 .irow:last-child { border-bottom: 0; }
 .irow .nm { font-weight: 600; background: none; border: 0; padding: 0; text-align: left; color: var(--text); font-size: 16px; }
 .irow .kc { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .irow .sub { color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
-.src { font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; border-radius: 6px; padding: 2px 6px; background: var(--card-2); color: var(--muted); white-space: nowrap; }
-.src.off { background: rgba(255, 201, 77, 0.15); color: var(--protein); }
-.src.ai { background: rgba(var(--heat), 0.15); color: var(--accent); }
-.src.saved { background: rgba(var(--heat), 0.1); color: var(--accent); }
+.food-src { font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; border-radius: 6px; padding: 2px 6px; background: var(--card-2); color: var(--muted); white-space: nowrap; }
+.food-src.off { background: rgba(255, 201, 77, 0.15); color: var(--protein); }
+.food-src.ai { background: rgba(var(--heat), 0.15); color: var(--accent); }
+.food-src.saved { background: rgba(var(--heat), 0.1); color: var(--accent); }
 .tabs-mini { display: flex; gap: 6px; }
 .tabs-mini button { border: 0; padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--card-2); }
 .tabs-mini button.on { background: var(--accent); color: var(--on-accent); }
@@ -886,7 +884,7 @@ a.cm-card { color: inherit; text-decoration: none; }
 .idea-name { font-size: 17px; line-height: 1.25; }
 .idea-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
 .idea-kcal { font-weight: 700; color: var(--text); }
-.idea-card .items { margin: 2px 0 0; }
+.idea-card .meal-items { margin: 2px 0 0; }
 .idea-actions { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; }
 .idea-actions .btn { padding-left: 10px; padding-right: 10px; }
 .btn.icon-only { width: 46px; padding: 0; display: grid; place-items: center; }
@@ -928,3 +926,9 @@ button.prefs-card { width: 100%; text-align: left; color: inherit; font: inherit
 .share-day-btn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: inherit; font: inherit; border: 0; margin-bottom: 14px; }
 .share-ico { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(var(--heat), 0.16); color: var(--accent); }
 .share-preview { display: block; width: min(100%, 300px); aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); background: var(--card-2); }
+
+/* Funga logo above the Fast greeting */
+.topbar .brand[hidden] { display: none; }
+.brand-row { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--text); }
+.brand-row svg { height: 34px; width: auto; display: block; }
+.brand-name { font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }

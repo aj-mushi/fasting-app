@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the app opens without a connection.
 // Bump VERSION whenever you change any file below so phones pick up the update.
-const VERSION = 'v36';
+const VERSION = 'v37';
 const CACHE = `fasting-${VERSION}`;
 const SHELL = [
   './',
@@ -8,6 +8,7 @@ const SHELL = [
   './manifest.webmanifest',
   './css/app.css',
   './js/app.js',
+  './js/brand.js',
   './js/theme.js',
   './js/db.js',
   './js/server.js',
@@ -60,8 +61,8 @@ const SHELL = [
   './js/lib/nutrition.js',
   './fonts/open-sans-latin.woff2',
   './fonts/manrope-latin.woff2',
-  './icons/icon-192.png',
-  './icons/apple-touch-icon.png',
+  './icons/funga-192.png',
+  './icons/funga-touch-180.png',
 ];
 
 self.addEventListener('install', (e) => {
@@ -99,8 +100,8 @@ self.addEventListener('push', (e) => {
   e.waitUntil(self.registration.showNotification(msg.title || 'Funga', {
     body: msg.body || '',
     tag: msg.tag || 'fast',
-    icon: './icons/icon-192.png',
-    badge: './icons/icon-192.png',
+    icon: './icons/funga-192.png',
+    badge: './icons/funga-192.png',
     data: { url: msg.url || './#/fast' },
   }));
 });

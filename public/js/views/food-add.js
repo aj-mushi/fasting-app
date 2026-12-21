@@ -14,7 +14,7 @@ const SOURCE = { builtin: ['Built-in', ''], off: ['Open Food Facts', 'off'], ai:
 export function sourceTag(it) {
   const key = it.source ?? (it.ref ? 'builtin' : null);
   const s = SOURCE[key];
-  return s ? h('span', { class: `src ${s[1]}` }, s[0]) : null;
+  return s ? h('span', { class: `food-src ${s[1]}` }, s[0]) : null;
 }
 
 /** "● 12g ● 40g ● 9g" in the macro colours. */
@@ -77,7 +77,7 @@ export function foodSearch({ onPick, onScan, placeholder = 'Search foods, e.g. c
     }
     const builtNames = new Set(builtIn.map((f) => fold(f.name)));
     for (const it of recent.filter((it) => hit(it.name) && !builtNames.has(fold(it.name))).slice(0, 3)) {
-      rows.push(row(it.name, h('span', { class: 'src' }, 'Recent'), `${it.portion ? `${it.portion} · ` : ''}${fmt(it.kcal)} kcal`, () => pickAndClear([{ ...it }])));
+      rows.push(row(it.name, h('span', { class: 'food-src' }, 'Recent'), `${it.portion ? `${it.portion} · ` : ''}${fmt(it.kcal)} kcal`, () => pickAndClear([{ ...it }])));
     }
     const off = online.get(fold(q));
     if (off === 'loading') rows.push(h('p', { class: 'muted small' }, 'Searching Open Food Facts…'));
@@ -117,7 +117,7 @@ export function foodSearch({ onPick, onScan, placeholder = 'Search foods, e.g. c
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); searchOnline(input.value.trim()); } });
 
-  const box = h('div', { class: 'search' }, icon('search'), input,
+  const box = h('div', { class: 'food-search' }, icon('search'), input,
     onScan ? h('button', { type: 'button', class: 'scan-btn', 'aria-label': 'Scan a barcode', onclick: onScan }, icon('scan')) : null);
   return { el: h('div', { class: 'stack tight' }, box, results), input };
 }
@@ -223,7 +223,7 @@ export function scanBarcode() {
     const s = sheet('Scan a barcode', h('div', { class: 'stack' },
       h('div', { class: 'scanner' }, video, h('div', { class: 'frame' })),
       status,
-      h('div', { class: 'search' }, icon('scan'), code,
+      h('div', { class: 'food-search' }, icon('scan'), code,
         h('button', { type: 'button', class: 'pill-btn', onclick: () => { const v = code.value.replace(/\D/g, ''); if (v.length >= 6) lookup(v); else toast('Type the full number.'); } }, 'Look up')),
       h('p', { class: 'muted tiny center' }, 'Product data from Open Food Facts, a free database anyone can add to.')),
     [{ label: 'Cancel', onClick: () => finish(null) }]);
