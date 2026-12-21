@@ -953,6 +953,9 @@ button.prefs-card { width: 100%; text-align: left; color: inherit; font: inherit
 
 /* Bell (today's nudges), left of You */
 .top-actions { display: flex; align-items: center; gap: 10px; }
+/* On the Fast page the buttons line up with the Funga logo, not the greeting. */
+.topbar:has(.brand:not([hidden])) { align-items: flex-start; }
+.topbar:has(.brand:not([hidden])) .top-actions { margin-top: -3px; }
 .bell-btn { position: relative; border: 0; padding: 0; }
 .bell-btn .ico svg { width: 22px; height: 22px; }
 .bell-count { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg); }
