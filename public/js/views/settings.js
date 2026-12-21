@@ -104,7 +104,7 @@ export async function render(root) {
       h('p', { class: 'muted small section-note' }, 'Your usual fast for each day. The Today tab offers that day’s goal, and reminders tell you when to start.'),
       scheduleCard(s),
       h('h3', { class: 'section-title', id: 'section-targets' }, 'Activity targets'),
-      h('p', { class: 'muted small section-note' }, 'What the Activity tab measures your day against. Numbers come from Apple Health in the iPhone app.'),
+      h('p', { class: 'muted small section-note' }, `What the Activity tab measures your day against. Numbers come from ${native.platform() === 'android' ? 'Health Connect in the Android app' : 'Apple Health in the iPhone app'}.`),
       targets],
     notifications: async () => [
       h('h3', { class: 'section-title', id: 'section-reminders' }, 'Reminders'),
@@ -116,8 +116,8 @@ export async function render(root) {
       h('div', { class: 'card settings' },
         row('Ask how I feel when a fast starts or ends', toggle('moodPrompt', s.moodPrompt !== false)))],
     integrations: async () => [
-      h('h3', { class: 'section-title' }, 'Apple Health'), await healthCard(s),
-      h('h3', { class: 'section-title' }, 'Siri and Shortcuts'), siriCard(),
+      h('h3', { class: 'section-title' }, native.healthName()), await healthCard(s),
+      h('h3', { class: 'section-title' }, native.platform() === 'android' ? 'App shortcuts' : 'Siri and Shortcuts'), siriCard(),
       h('h3', { class: 'section-title' }, 'TickTick'), await tickTickCard(user)],
     privacy: async () => [
       h('h3', { class: 'section-title' }, 'App lock'),
@@ -141,7 +141,7 @@ export async function render(root) {
       h('div', { class: 'card stack' },
         h('p', { class: 'muted small' }, user
           ? 'Deletes your account and everything backed up to it, including your TickTick link, for good. You can also erase what’s on this phone at the same time.'
-          : 'Deletes everything Funga has stored on this phone, for good. Data in Apple Health and in backup files you saved is not touched.'),
+          : `Deletes everything Funga has stored on this phone, for good. Data in ${native.healthName()} and in backup files you saved is not touched.`),
         h('button', { class: 'btn danger', onclick: user ? deleteAccount : erasePhone }, user ? 'Delete account…' : 'Erase all data on this phone…')),
       legalLinks()],
     appearance: async () => [
@@ -195,7 +195,7 @@ const PAGES = {
   account: { title: 'Account', sub: 'Profile, sign-in, backup and server', icon: 'user' },
   personal: { title: 'Personalization', sub: 'Body, nutrition, food, units, schedule and targets', icon: 'sliders' },
   notifications: { title: 'Notifications', sub: 'Reminders, nudges and check-ins', icon: 'bell' },
-  integrations: { title: 'Integrations', sub: 'Apple Health, Siri and TickTick', icon: 'link' },
+  integrations: { title: 'Integrations', sub: 'Health, shortcuts and TickTick', icon: 'link' },
   privacy: { title: 'Privacy & Data', sub: 'App lock, export, backup, delete account', icon: 'lock' },
   appearance: { title: 'Appearance', sub: 'Theme and accent colour', icon: 'palette' },
   help: { title: 'Help & Support', sub: 'Questions, health and safety, feedback', icon: 'help' },
@@ -343,6 +343,12 @@ function nudgesCard(s) {
 }
 
 function siriCard() {
+  if (native.platform() === 'android') {
+    return h('div', { class: 'card' },
+      h('p', { class: 'muted small', style: 'margin-top:0' }, 'Touch and hold the Funga icon on your Home screen for these. Drag one out to make its own icon.'),
+      h('ul', { class: 'siri-list' }, ['Start a fast (or end the one running)', 'Log a glass of water', 'Log my weight'].map((p) => h('li', {}, p))),
+      h('p', { class: 'muted tiny' }, 'Quick Settings has Fast, Water and Log weight tiles too: pull down twice, tap the pencil and drag them in.'));
+  }
   const phrases = ['Start a fast in Funga', 'End my fast in Funga', 'How is my fast going in Funga', 'Log water in Funga', 'Log my weight in Funga'];
   return h('div', { class: 'card' },
     h('p', { class: 'muted small', style: 'margin-top:0' }, native.isNative()
@@ -727,28 +733,32 @@ async function tickTickCard(user) {
   return card;
 }
 
-// ---------- Apple Health (iPhone app only) ----------
+// ---------- Apple Health / Health Connect (Funga app only) ----------
 
 async function healthCard(s) {
   const card = h('div', { class: 'card stack' });
-  const what = 'Weigh-ins, water and meals you log are saved to Apple Health, and ones from other apps and devices (like a smart scale) show up here. Steps and workouts appear in Analytics.';
+  const name = native.healthName();
+  const android = native.platform() === 'android';
+  const what = `Weigh-ins, water and meals you log are saved to ${name}, and ones from other apps and devices (like a smart scale) show up here. Steps and workouts appear in Analytics.`;
   if (!health.supported()) {
-    card.append(h('p', { class: 'muted small' }, `${what} This works in the iPhone app, not in the browser.`));
+    card.append(h('p', { class: 'muted small' }, `${what} This works in the Funga app (Apple Health on iPhone, Health Connect on Android), not in the browser.`));
     return card;
   }
   const st = await health.status();
   if (!st?.available) {
-    card.append(h('p', { class: 'muted small' }, 'Apple Health isn’t available on this device.'));
+    card.append(h('p', { class: 'muted small' }, android
+      ? 'Health Connect isn’t available on this phone. On Android 13 and older, install Health Connect from Google Play, then come back here.'
+      : 'Apple Health isn’t available on this device.'));
     return card;
   }
   if (!s.healthOn) {
-    const go = h('button', { class: 'btn primary' }, 'Connect Apple Health');
+    const go = h('button', { class: 'btn primary' }, `Connect ${name}`);
     go.addEventListener('click', () => withBusy(go, 'Connecting…', async () => {
       const r = await health.connect();
-      toast(r ? `Apple Health connected. ${plural(r.sent, 'item')} sent, ${plural(r.received, 'item')} brought in.` : 'Apple Health connected.');
+      toast(r ? `${name} connected. ${plural(r.sent, 'item')} sent, ${plural(r.received, 'item')} brought in.` : `${name} connected.`);
     }));
     card.append(h('p', { class: 'muted small' }, what), go,
-      h('p', { class: 'muted tiny' }, 'iPhone asks which data to share. Fasts stay in this app, since Health has no place for them.'));
+      h('p', { class: 'muted tiny' }, `${android ? 'Android' : 'iPhone'} asks which data to share. Fasts stay in this app, since ${name} has no place for them.`));
     return card;
   }
   const last = s.healthLastSync;
@@ -759,17 +769,17 @@ async function healthCard(s) {
     toast(r ? `Synced. ${plural(r.sent, 'item')} sent, ${plural(r.received, 'item')} brought in.` : 'Synced.');
   }));
   card.append(
-    h('ul', { class: 'checks' }, h('li', { class: 'ok' }, '✓ Connected to Apple Health')),
+    h('ul', { class: 'checks' }, h('li', { class: 'ok' }, `✓ Connected to ${name}`)),
     last?.error
       ? h('p', { class: 'warn small' }, `Last sync failed: ${last.error}`)
       : h('p', { class: 'muted small' }, last?.at ? `Last sync: ${formatWhen(last.at)}` : 'Not synced yet'),
     blocked.length ? h('p', { class: 'warn small' },
-      `Not allowed to save ${blocked.join(', ')}. To change that, open the Health app → your picture → Apps → Fasting.`) : null,
+      `Not allowed to save ${blocked.join(', ')}. To change that, ${android ? 'open Health Connect → App permissions → Funga' : 'open the Health app → your picture → Apps → Fasting'}.`) : null,
     now,
     h('button', { class: 'btn ghost', onclick: async () => {
-      if (!(await confirmSheet('Stop syncing with Apple Health?', 'What is already in Health and in this app stays.', 'Stop syncing'))) return;
+      if (!(await confirmSheet(`Stop syncing with ${name}?`, `What is already in ${name} and in this app stays.`, 'Stop syncing'))) return;
       await health.disconnect();
-      toast('Apple Health sync off.');
+      toast(`${name} sync off.`);
     } }, 'Stop syncing'));
   return card;
 }

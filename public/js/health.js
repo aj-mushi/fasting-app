@@ -1,4 +1,5 @@
-// Apple Health sync, in the iPhone app only (ios/Fasting/Health.swift does the Health side).
+// Apple Health sync in the iPhone app (ios/Fasting/Health.swift) and Health Connect sync in the
+// Android app (android/.../Health.kt), with the same messages. Not available in the browser.
 //
 // - Weigh-ins, water and meals you log here are saved to Health; edits and deletes follow.
 // - Weigh-ins, water and calories that other apps and devices save to Health (a smart scale,
@@ -11,7 +12,7 @@
 // healthImportFrom, healthAnchors (where the last read stopped), healthActivity (daily numbers),
 // healthWorkouts, healthActivityVersion, healthLastSync.
 import * as db from './db.js';
-import { isNative, send } from './native.js';
+import { isNative, send, healthName } from './native.js';
 import { HEALTH_STORES, healthChanges, fromHealth, fromHealthId, mergeActivity } from './lib/health.js';
 import { mergeWorkouts } from './lib/activity.js';
 
@@ -26,7 +27,7 @@ export const supported = isNative;
 async function call(action, extra = {}) {
   const res = await send({ type: 'health', action, ...extra });
   if (res?.error) throw new Error(res.error);
-  if (res?.available === false) throw new Error('Apple Health isn’t available on this device.');
+  if (res?.available === false) throw new Error(`${healthName()} isn’t available on this device.`);
   return res;
 }
 

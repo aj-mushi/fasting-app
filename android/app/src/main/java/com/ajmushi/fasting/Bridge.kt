@@ -20,6 +20,7 @@ import kotlin.coroutines.resume
  */
 class Bridge(private val activity: MainActivity) {
     private val ctx get() = activity.applicationContext
+    private val health = Health(activity)
 
     suspend fun handle(body: JSONObject): Any? = when (body.optString("type")) {
         "state" -> {
@@ -45,7 +46,7 @@ class Bridge(private val activity: MainActivity) {
             }
         }
         "pendingActions" -> Store.takePendingActions(ctx)
-        "health" -> JSONObject().put("available", false) // Health Connect comes in a later step
+        "health" -> health.handle(body)
         "haptic" -> {
             val tick = if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else HapticFeedbackConstants.CLOCK_TICK
             activity.webView.performHapticFeedback(tick)
