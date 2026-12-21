@@ -4,7 +4,7 @@
 // Stores (all values metric, timestamps in ms):
 //   fasts    { id, start, end|null, goalHours, note }
 //   weights  { id, at, kg, note }
-//   water    { id, at, ml }
+//   water    { id, at, ml, kind? }  (kind = a fasting extra, ml 0; see js/lib/extras.js)
 //   meals    { id, at, kcal, name, items[{ name, kcal, portion?, protein?, carbs?, fat? }],
 //              protein, carbs, fat, photo? (small JPEG data URL), source: photo|manual|repeat, confidence? }
 //   moods    { id, at, mood 1-5|null, energy 1-5|null, when: start|end|anytime, fastId? }  (see js/lib/mood.js)
@@ -34,6 +34,7 @@ export const SYNCED_SETTINGS = [
   'stepsGoal', 'distanceGoalM', 'activeKcalGoal', 'exerciseGoalMin', 'moodPrompt',
   'heightCm', 'waistCm', 'birthYear', 'sex', 'activityLevel', 'weightPace', 'bmiAdjusted',
   'macroPreset', 'macroGoals', 'microGoals', 'savedMeals', 'foodPrefs', 'groceryList', 'mealIdeaCard',
+  'fastSchedule', 'goalPickedOn', 'waterNudges', 'mealNudgeTime', 'weighInDay', 'weighInTime',
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -47,6 +48,13 @@ export const DEFAULT_SETTINGS = {
   remindGoal: true,
   remindBeforeMin: 60,
   dailyStartTime: '',
+  fastSchedule: null, // weekly plan { on, days: [Sun..Sat] of { start, hours } | null }, see js/lib/schedule.js
+  goalPickedOn: null, // start of the day you picked a goal by hand (overrides today's planned goal)
+  // Daily nudges (bell + notifications), see js/lib/nudges.js.
+  waterNudges: true,
+  mealNudgeTime: '20:00',
+  weighInDay: 1, // Monday; -1 = off
+  weighInTime: '07:30',
   challenge: null, // { id, startedAt } of the Explore challenge in progress
   profilePhoto: '', // small square JPEG data URL, or '' to show initials
   moodPrompt: true, // ask for a mood and energy check-in when a fast starts or ends

@@ -1,4 +1,5 @@
 import { brandRow } from './brand.js';
+import { bellButton } from './bell.js';
 import * as db from './db.js';
 import { h, avatar, toast } from './ui.js';
 import { initials } from './lib/initials.js';
@@ -65,6 +66,7 @@ async function show() {
   brand.hidden = name !== 'fast'; // the Funga logo sits above the greeting on the Fast page
   for (const a of document.querySelectorAll('[data-route]')) a.classList.toggle('on', a.dataset.route === name);
   updateYouButton();
+  bell.update();
   placeActive();
 }
 
@@ -145,7 +147,9 @@ function setupDockGlide() {
 // The You page (account, backup and settings) lives behind the gear at the top right.
 // It shows your photo, or your initials when signed in without one, else a gear.
 const youBtn = h('a', { href: '#/settings', 'data-route': 'settings', class: 'top-btn', 'aria-label': 'You and settings' });
-document.querySelector('.topbar').append(youBtn);
+// The bell (today's nudges) sits just left of You.
+const bell = bellButton();
+document.querySelector('.topbar').append(h('div', { class: 'top-actions' }, bell.el, youBtn));
 let youKey;
 async function updateYouButton() {
   const user = account();
@@ -164,8 +168,9 @@ addEventListener('hashchange', show);
 appLock.changes.addEventListener('change', show);
 db.changes.addEventListener('change', (e) => {
   show();
-  // Keep the server's reminder schedule in step with fasts and reminder settings.
-  if (['fasts', 'settings', '*', 'remote'].includes(e.detail.store)) scheduleSync();
+  // Keep the server's reminder schedule in step with fasts, settings and what you log
+  // (logging water or a meal cancels today's nudge).
+  if (['fasts', 'settings', 'water', 'meals', 'weights', '*', 'remote'].includes(e.detail.store)) scheduleSync();
   // In the iPhone app, keep the Lock Screen timer and widget in step.
   if (['fasts', '*', 'remote'].includes(e.detail.store)) { native.pushState(); ticktick.scheduleSync(); }
   // And the Home Screen widgets (water, calories, weight, streak, meal idea).

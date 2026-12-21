@@ -932,3 +932,53 @@ button.prefs-card { width: 100%; text-align: left; color: inherit; font: inherit
 .brand-row { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--text); }
 .brand-row svg { height: 34px; width: auto; display: block; }
 .brand-name { font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
+
+/* Bell (today's nudges), left of You */
+.top-actions { display: flex; align-items: center; gap: 10px; }
+.bell-btn { position: relative; border: 0; padding: 0; }
+.bell-btn .ico svg { width: 22px; height: 22px; }
+.bell-count { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg); }
+.bell-count[hidden] { display: none; }
+.nudge-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nudge-row { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--card-2); border: 0; border-radius: 14px; padding: 12px; color: var(--text); }
+.nudge-row .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nudge-row.done strong, .nudge-row.skipped strong { color: var(--muted); }
+.nudge-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--card); }
+.nudge-ico .ico svg { width: 19px; height: 19px; }
+.nudge-ico.k-water { color: var(--water); } .nudge-ico.k-food { color: var(--food); }
+.nudge-ico.k-weight { color: var(--accent); } .nudge-ico.k-fast { color: var(--accent); }
+.nudge-ok svg { width: 20px; height: 20px; color: var(--ok); stroke-width: 2.4; }
+.nudge-due { font-size: 12px; font-weight: 700; color: var(--danger); white-space: nowrap; }
+
+/* Weekly schedule (You page) and the plan line on the Fast tab */
+.sched-row .sched-day { width: 40px; font-weight: 700; }
+.sched-row .inline { flex: 1; justify-content: flex-start; gap: 8px; }
+.sched-row input[type="time"] { width: auto; }
+.plan-line { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--muted); font-size: 14px; background: var(--card); border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow); }
+.plan-line > span:not(.ico) { flex: 1; text-align: left; }
+.plan-line > .ico { flex: none; display: grid; }
+.plan-line .ico svg { width: 18px; height: 18px; color: var(--accent); }
+
+/* Fasting zones under the ring (same stages and colours as the iPhone widgets) */
+.zone-card { background: var(--card); border-radius: var(--radius); padding: 12px 14px 10px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.zone-card p { margin: 0; }
+.zone-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.zone-bar { position: relative; height: 18px; }
+.zseg { position: absolute; top: 5px; height: 8px; border-radius: 4px; background: var(--card-2); overflow: hidden; }
+.zseg i { display: block; height: 100%; width: 0; border-radius: 4px; }
+.z-fed i { background: #5a7471; } .z-settling i { background: #2fa59a; } .z-burn i { background: var(--accent); }
+.z-ketosis i { background: var(--lap); } .z-autophagy i { background: #c084fc; }
+.zgoal { position: absolute; top: 0; width: 2px; height: 18px; margin-left: -1px; background: var(--text); opacity: 0.5; border-radius: 1px; }
+.zdot { position: absolute; top: 2px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(var(--heat), 0.35), 0 0 8px var(--accent-2); }
+.zone-labels { position: relative; height: 14px; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--muted); }
+.zlab { position: absolute; white-space: nowrap; }
+.zlab:last-child:not(:first-child) { left: auto !important; right: 0; }
+.zlab.on { color: var(--accent); }
+
+/* Fasting extras on the Water tab */
+.extras-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.extra-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 14px; font-size: 13px; font-weight: 600; }
+.extra-btn:active { transform: scale(0.96); }
+.extra-ico { font-size: 20px; line-height: 1; }
+.extras-line { margin: 10px 0 0; }
+.siri-list { margin: 0; padding-left: 18px; line-height: 1.8; font-weight: 600; }

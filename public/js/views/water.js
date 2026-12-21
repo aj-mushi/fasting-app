@@ -4,6 +4,7 @@ import { lastNDays } from '../lib/stats.js';
 import { formatWater, waterPresets, waterIn } from '../lib/units.js';
 import { dayKey, formatTime } from '../lib/time.js';
 import { viaHealth } from '../lib/health.js';
+import { EXTRAS, extraOf, extrasSummary, extrasLine } from '../lib/extras.js';
 
 export const title = 'Water';
 
@@ -23,6 +24,12 @@ export async function render(root) {
     toast(`Added ${formatWater(ml, unit)}.`, { action: 'Undo', onAction: () => db.remove('water', rec.id) });
   };
 
+  const addExtra = async (x) => {
+    const rec = await db.put('water', { at: Date.now(), ml: 0, kind: x.kind });
+    toast(`Logged ${x.name.toLowerCase()}.`, { action: 'Undo', onAction: () => db.remove('water', rec.id) });
+  };
+  const line = extrasLine(extrasSummary(entries, Date.now()));
+
   const week = lastNDays(entries, 'ml', 7);
   const maxDay = Math.max(goal, ...week.map((d) => d.total));
 
@@ -36,6 +43,14 @@ export async function render(root) {
     h('div', { class: 'grid-4' }, waterPresets(unit).map((ml) =>
       h('button', { class: 'btn tile', onclick: () => add(ml) }, h('span', { class: 'plus' }, '+'), formatWater(ml, unit)))),
     h('button', { class: 'btn ghost', onclick: () => custom(unit, add) }, 'Custom amount…'),
+    h('div', { class: 'card extras-card' },
+      h('div', { class: 'chart-head' }, h('strong', {}, 'Fasting extras'),
+        h('span', { class: 'muted small' }, 'Not counted as water')),
+      h('div', { class: 'extras-row' }, EXTRAS.map((x) =>
+        h('button', { class: 'extra-btn', onclick: () => addExtra(x) },
+          h('span', { class: 'extra-ico', 'aria-hidden': 'true' }, x.icon), h('span', {}, x.short)))),
+      line ? h('p', { class: 'muted small extras-line' }, line)
+        : h('p', { class: 'muted small extras-line' }, 'Salt, magnesium and potassium help with headaches on long fasts. Black coffee and plain tea keep a fast going.')),
     h('div', { class: 'card' },
       h('div', { class: 'chart-head' }, h('span', { class: 'muted small' }, 'Last 7 days')),
       h('div', { class: 'bars' }, week.map((d) =>
@@ -47,7 +62,8 @@ export async function render(root) {
     todays.length
       ? h('ul', { class: 'list' }, todays.map((e) =>
           h('li', { class: 'row' },
-            h('div', { class: 'grow' }, h('strong', {}, formatWater(e.ml, unit)), h('div', { class: 'muted small' }, formatTime(e.at) + viaHealth(e))),
+            h('div', { class: 'grow' }, h('strong', {}, extraOf(e.kind) ? `${extraOf(e.kind).icon} ${extraOf(e.kind).name}` : formatWater(e.ml, unit)),
+              h('div', { class: 'muted small' }, formatTime(e.at) + viaHealth(e))),
             h('button', { class: 'icon-btn', 'aria-label': 'Remove', onclick: () => db.remove('water', e.id) }, '✕'))))
       : h('p', { class: 'empty' }, 'Tap a glass above to log water.'),
   );

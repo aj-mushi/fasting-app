@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import { h, ring, sheet, field, toast, confirmSheet, icon } from '../ui.js';
 import { fastProgress, activeFast, completedFasts, fastStreak } from '../lib/stats.js';
-import { formatClock, formatHM, formatWhen, formatTime, formatDay, toLocalInput, fromLocalInput, greeting, HOUR } from '../lib/time.js';
+import { formatClock, formatHM, formatWhen, formatTime, formatDay, toLocalInput, fromLocalInput, greeting, startOfDay, HOUR } from '../lib/time.js';
 import { account } from '../sync.js';
 import { iconSvg } from '../icons.js';
 import { formatWater, waterPresets } from '../lib/units.js';
@@ -9,6 +9,8 @@ import { DOCTOR_NOTE } from '../lib/challenges.js';
 import { personalLine } from '../lib/greetings.js';
 import { checkIn } from './mood.js';
 import { ideaCard } from './idea.js';
+import { goalForToday, nextPlanned } from '../lib/schedule.js';
+import { zoneBar } from '../lib/zones.js';
 
 export const PRESETS = [13, 16, 18, 20, 24, 36];
 const PRESET_NAMES = {
@@ -41,7 +43,7 @@ export async function render(root) {
   const current = activeFast(fasts);
   const done = completedFasts(fasts);
   const streak = fastStreak(fasts);
-  const goalHours = current ? current.goalHours : settings.fastGoalHours;
+  const goalHours = current ? current.goalHours : goalForToday(settings);
 
   const r = ring({ size: 300, stroke: 20 });
   const big = h('div', { class: 'ring-big' });
@@ -60,6 +62,7 @@ export async function render(root) {
       h('span', { class: 'time-label' }, `Goal · ${goalHours}h`, icon('chevron', 'tiny-ico')), goalTime, goalDay));
 
   const milestone = h('p', { class: 'milestone muted small center' });
+  const zones = current && zoneStrip();
   let tick;
 
   if (current) {
@@ -85,6 +88,7 @@ export async function render(root) {
       const passed = MILESTONES.filter((m) => m.hours < current.goalHours && p.elapsed >= m.hours * HOUR).pop();
       const next = MILESTONES.find((m) => m.hours < current.goalHours && p.elapsed < m.hours * HOUR);
       milestone.textContent = passed?.note ?? (next ? `Next mark: ${next.hours} hours, in ${formatHM(next.hours * HOUR - p.elapsed)}` : '');
+      zones.update(p.elapsed, current.goalHours);
     };
   } else {
     const last = done[0];
@@ -133,8 +137,10 @@ export async function render(root) {
   root.append(...[
     h('section', { class: 'hero' },
       h('div', { class: 'ring-wrap' }, r.el, h('div', { class: 'ring-center' }, label, big, sub))),
+    zones?.el,
     milestone,
     times,
+    !current && planLine(settings),
     ideaCard({ settings, meals, current, lastEnd: done[0]?.end }),
     water,
     h('div', { class: 'stats-row' },
@@ -188,6 +194,44 @@ function historyRow(f) {
 }
 
 let askMood = true;
+
+/** Fasting zones (#9): the same stages as the iPhone widgets, under the ring while you fast. */
+function zoneStrip() {
+  const bar = h('div', { class: 'zone-bar' });
+  const labels = h('div', { class: 'zone-labels' });
+  const now = h('strong', {});
+  const next = h('span', { class: 'muted' });
+  const el = h('section', { class: 'zone-card' },
+    h('div', { class: 'zone-head' }, now, next), bar, labels,
+    h('p', { class: 'muted tiny' }, 'Typical stages. Everyone is a little different.'));
+  let built = 0;
+  function update(elapsedMs, goalHours) {
+    const z = zoneBar(elapsedMs, goalHours);
+    if (built !== z.scale) { // rebuild when the bar's span changes (24h -> 36h)
+      built = z.scale;
+      bar.replaceChildren(...z.segments.map((s) => h('span', { class: `zseg z-${s.key}`, style: `left:${s.a * 100}%;width:calc(${(s.b - s.a) * 100}% - 3px)` }, h('i', {}))),
+        h('span', { class: 'zgoal' }), h('span', { class: 'zdot' }));
+      labels.replaceChildren(...z.segments.map((s) => h('span', { class: `zlab z-${s.key}`, style: `left:${s.a * 100}%` }, s.short)));
+    }
+    bar.querySelectorAll('.zseg').forEach((el, i) => { el.firstChild.style.width = `${z.segments[i].fill * 100}%`; });
+    bar.querySelector('.zgoal').style.left = `${z.goalAt * 100}%`;
+    bar.querySelector('.zdot').style.left = `${z.at * 100}%`;
+    labels.querySelectorAll('.zlab').forEach((el, i) => el.classList.toggle('on', z.segments[i].key === z.current.key));
+    now.textContent = z.current.name;
+    next.textContent = z.next ? `${z.next.name} in ${formatHM(z.msToNext)}` : 'Deepest stage';
+  }
+  return { el, update };
+}
+
+/** "Next planned: 16h at 8:00 PM today" under the time cards, when a schedule or daily time is set. */
+function planLine(settings) {
+  const next = nextPlanned(settings);
+  if (!next) return null;
+  const today = startOfDay(next.start) === startOfDay(Date.now());
+  const when = today ? `today at ${formatTime(next.start)}` : `${formatDay(next.start)} at ${formatTime(next.start)}`;
+  return h('a', { class: 'plan-line', href: '#/settings?section=schedule' },
+    icon('fast'), h('span', {}, `Next planned fast: ${next.hours}h, ${when}`), icon('forward', 'tiny-ico'));
+}
 
 async function startFast(start, goalHours) {
   const rec = await db.put('fasts', { start, end: null, goalHours, note: '' });
@@ -251,7 +295,8 @@ export function pickGoal(f, current) {
       onClick: () => {
         goal = Number(custom.value);
         if (!(goal >= 1 && goal <= 168)) { toast('Goal must be 1 to 168 hours.'); return false; }
-        return f ? db.put('fasts', { ...f, goalHours: goal }) : db.setSetting('fastGoalHours', goal);
+        // With a weekly schedule, a goal picked here counts for today only.
+        return f ? db.put('fasts', { ...f, goalHours: goal }) : db.setSettings({ fastGoalHours: goal, goalPickedOn: startOfDay(Date.now()) });
       },
     },
   ]);

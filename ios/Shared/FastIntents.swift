@@ -60,6 +60,13 @@ enum FastActions {
         changed()
     }
 
+    /// A weigh-in from Siri or Shortcuts, in kilograms.
+    static func logWeight(kg: Double, at now: Date = .now) {
+        guard kg > 0 else { return }
+        SharedStore.addPending(.init(type: "addWeight", id: UUID().uuidString.lowercased(), at: now, kg: kg))
+        changed()
+    }
+
     private static func changed() {
         WidgetCenter.shared.reloadAllTimelines()
         if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }

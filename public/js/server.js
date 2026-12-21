@@ -74,6 +74,14 @@ export function estimateMeal({ image, note }) {
 
 // ---------- Reminders (Web Push) ----------
 
+/** What the nudges need to know: today's water, meals and weigh-ins (see lib/nudges.js). */
+async function nudgeData() {
+  const since = Date.now() - 2 * 24 * 3600 * 1000;
+  const recent = async (store) => (await db.all(store)).filter((e) => e.at >= since);
+  const [water, meals, weights] = await Promise.all([recent('water'), recent('meals'), recent('weights')]);
+  return { water, meals, weights };
+}
+
 export function pushSupport() {
   // The iPhone app uses its own local notifications instead of web push.
   if (native.isNative()) return { supported: true, standalone: true, native: true, permission: 'granted' };
@@ -98,7 +106,7 @@ async function subscription(vapidPublicKey) {
 export async function enableReminders() {
   if (native.isNative()) {
     const settings = await db.getSettings();
-    const res = await native.scheduleReminders(planReminders(await db.all('fasts'), { ...settings, remindersOn: true }), { ask: true });
+    const res = await native.scheduleReminders(planReminders(await db.all('fasts'), { ...settings, remindersOn: true }, Date.now(), await nudgeData()), { ask: true });
     if (!res?.granted) throw new Error('Notifications are blocked. Allow them in iPhone Settings → Notifications → Fasting.');
     await db.setSetting('remindersOn', true);
     return res.scheduled;
@@ -141,7 +149,7 @@ let lastJobs = [];
 export async function syncReminders() {
   const settings = await db.getSettings();
   if (native.isNative()) {
-    lastJobs = settings.remindersOn ? planReminders(await db.all('fasts'), settings) : [];
+    lastJobs = settings.remindersOn ? planReminders(await db.all('fasts'), settings, Date.now(), await nudgeData()) : [];
     const res = await native.scheduleReminders(lastJobs);
     lastSync = { at: Date.now(), count: res?.scheduled ?? 0, error: null };
     return res?.scheduled ?? null;
@@ -150,7 +158,7 @@ export async function syncReminders() {
   const status = await serverStatus();
   if (!status.push) return null;
   const sub = await subscription(status.vapidPublicKey);
-  const jobs = planReminders(await db.all('fasts'), settings);
+  const jobs = planReminders(await db.all('fasts'), settings, Date.now(), await nudgeData());
   const res = await api('reminders', { method: 'PUT', body: { deviceId: deviceId(), subscription: sub.toJSON(), jobs } });
   lastSync = { at: Date.now(), count: res.scheduled, error: null };
   return res.scheduled;

@@ -1,16 +1,24 @@
 // Works out which reminder notifications to schedule. Pure, so it can be unit tested.
 import { HOUR, MINUTE, DAY, startOfDay, formatHM } from './time.js';
 import { activeFast, fastProgress } from './stats.js';
+import { planFor } from './schedule.js';
+import { dayNudges } from './nudges.js';
 
 export const DAYS_AHEAD = 14;
+/** Nudges are planned a few days ahead only (the plan is refreshed whenever the app opens or you log),
+ * which keeps the total well under iOS's limit of 64 pending notifications. */
+export const NUDGE_DAYS_AHEAD = 3;
 
 /**
  * Returns [{ at, title, body, tag, url }] for every reminder after `now`.
  *   settings.remindGoal       notify when the active fast reaches its goal
  *   settings.remindBeforeMin  minutes before the goal for a heads-up (0 = off)
  *   settings.dailyStartTime   "HH:MM" to be reminded to start a fast each day ('' = off)
+ *   settings.fastSchedule     weekly schedule, used instead of dailyStartTime when on (schedule.js)
+ *   plus the daily nudges (water, meals, weigh-in) from nudges.js, using `data`
+ *   ({ water, meals, weights }) so today's nudges are dropped once you've logged.
  */
-export function planReminders(fasts, settings, now = Date.now()) {
+export function planReminders(fasts, settings, now = Date.now(), data = {}) {
   const jobs = [];
   const current = activeFast(fasts);
   let quietUntil = 0;
@@ -39,21 +47,24 @@ export function planReminders(fasts, settings, now = Date.now()) {
     }
   }
 
-  const time = /^(\d{1,2}):(\d{2})$/.exec(settings.dailyStartTime ?? '');
-  if (time) {
-    const [hh, mm] = [Number(time[1]), Number(time[2])];
-    for (let i = 0; i <= DAYS_AHEAD; i++) {
-      const d = new Date(startOfDay(now) + i * DAY + 12 * HOUR); // noon keeps us on the right day across DST
-      d.setHours(hh, mm, 0, 0);
-      const at = d.getTime();
-      if (at <= now || at < quietUntil) continue;
+  for (let i = 0; i <= DAYS_AHEAD; i++) {
+    const dayTs = startOfDay(now) + i * DAY + 12 * HOUR; // noon keeps us on the right day across DST
+    const plan = planFor(dayTs, settings);
+    if (plan && plan.start > now && plan.start >= quietUntil) {
       jobs.push({
-        at,
+        at: plan.start,
         title: 'Time to start your fast ⏱️',
-        body: `Your ${settings.fastGoalHours}h fast starts now. Tap to start the timer.`,
+        body: `Your ${plan.hours}h fast starts now. Tap to start the timer.`,
         tag: 'fast-start',
         url: './#/fast',
       });
+    }
+    if (i > NUDGE_DAYS_AHEAD) continue;
+    for (const n of dayNudges(dayTs, { ...data, fasts }, settings, now)) {
+      for (const job of n.notify) {
+        if (job.at <= now) continue;
+        jobs.push({ ...job, tag: `nudge-${n.id}`, url: n.url });
+      }
     }
   }
 

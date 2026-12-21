@@ -1,3 +1,4 @@
+import { WEEKDAYS, SHORT_DAYS, everyDay } from '../lib/schedule.js';
 import * as db from '../db.js';
 import { h, toast, confirmSheet, sheet, field, avatar } from '../ui.js';
 import { initials } from '../lib/initials.js';
@@ -98,8 +99,16 @@ export async function render(root) {
     await healthCard(s),
     h('h3', { class: 'section-title' }, 'TickTick'),
     await tickTickCard(user),
-    h('h3', { class: 'section-title' }, 'Reminders'),
+    h('h3', { class: 'section-title', id: 'section-schedule' }, 'Fasting schedule'),
+    h('p', { class: 'muted small section-note' }, 'Your usual fast for each day. The Fast tab offers that day’s goal, and reminders tell you when to start.'),
+    scheduleCard(s),
+    h('h3', { class: 'section-title', id: 'section-nudges' }, 'Daily nudges'),
+    h('p', { class: 'muted small section-note' }, 'Shown under the bell at the top, and sent as notifications when reminders are on. Water nudges come at 11 AM, 3 PM and 7 PM only when you’re behind. Each nudge goes away once you log.'),
+    nudgesCard(s),
+    h('h3', { class: 'section-title', id: 'section-reminders' }, 'Reminders'),
     await remindersCard(s),
+    h('h3', { class: 'section-title' }, 'Siri and Shortcuts'),
+    siriCard(),
     h('h3', { class: 'section-title' }, 'Server'),
     await serverCard(),
     h('h3', { class: 'section-title' }, 'Your data'),
@@ -117,6 +126,13 @@ export async function render(root) {
   // "Edit targets" on the Activity tab opens this page at the targets.
   if (/[?&]focus=targets/.test(location.hash)) {
     requestAnimationFrame(() => targets.scrollIntoView({ block: 'center' }));
+    history.replaceState(null, '', '#/settings');
+  }
+  // The bell and the Fast tab link straight to the schedule, nudges or reminders.
+  const section = /[?&]section=(\w+)/.exec(location.hash)?.[1];
+  const anchor = section && root.querySelector(`#section-${section}`);
+  if (anchor) {
+    requestAnimationFrame(() => anchor.scrollIntoView({ block: 'start' }));
     history.replaceState(null, '', '#/settings');
   }
 }
@@ -173,6 +189,72 @@ const toggle = (key, on) =>
   h('button', { class: `switch ${on ? 'on' : ''}`, role: 'switch', 'aria-checked': String(on), onclick: () => db.setSetting(key, !on) },
     h('span', {}));
 
+const GOAL_CHOICES = [12, 13, 14, 16, 18, 20, 24, 36];
+
+/** Weekly fasting schedule (lib/schedule.js): a start time and goal for each day, or a day off. */
+function scheduleCard(s) {
+  const card = h('div', { class: 'card settings' });
+  const sched = s.fastSchedule;
+  if (!sched?.on) {
+    card.append(h('div', { class: 'stack pad' },
+      h('p', { class: 'muted small' }, s.dailyStartTime
+        ? `Right now you have one start time for every day (${s.dailyStartTime}). A schedule lets each day differ, like 16:8 on weekdays and 20:4 on Sunday.`
+        : 'For example 16:8 on weekdays and 20:4 on Sunday. Start from the same plan every day, then change any day.'),
+      h('button', { class: 'btn primary', onclick: () => db.setSetting('fastSchedule', everyDay(s.dailyStartTime || '20:00', Number(s.fastGoalHours) || 16)) }, 'Set up my schedule')));
+    return card;
+  }
+  const save = (days) => db.setSetting('fastSchedule', { on: true, days });
+  const days = sched.days.map((d) => (d ? { ...d } : null));
+  // Monday first, like a calendar week.
+  for (const i of [1, 2, 3, 4, 5, 6, 0]) {
+    const d = days[i];
+    const onOff = h('button', {
+      class: `switch ${d ? 'on' : ''}`, role: 'switch', 'aria-checked': String(Boolean(d)), 'aria-label': `${WEEKDAYS[i]} fast`,
+      onclick: () => { days[i] = d ? null : { ...(days.find(Boolean) ?? { start: '20:00', hours: 16 }) }; save(days); },
+    }, h('span', {}));
+    const time = d && h('input', { type: 'time', value: d.start, 'aria-label': `${WEEKDAYS[i]} start time` });
+    time?.addEventListener('change', () => { if (time.value) { days[i] = { ...d, start: time.value }; save(days); } });
+    const hours = d && h('select', { 'aria-label': `${WEEKDAYS[i]} goal`, onchange: (e) => { days[i] = { ...d, hours: Number(e.target.value) }; save(days); } },
+      [...new Set([...GOAL_CHOICES, Number(d.hours)])].sort((a, b) => a - b).map((g) => h('option', { value: String(g), selected: g === Number(d.hours) }, `${g}h`)));
+    card.append(h('div', { class: 'setting-row sched-row' },
+      h('span', { class: 'sched-day' }, SHORT_DAYS[i]),
+      d ? h('div', { class: 'inline' }, time, hours) : h('span', { class: 'muted small grow' }, 'No fast'),
+      onOff));
+  }
+  card.append(h('div', { class: 'stack pad' },
+    h('button', { class: 'btn ghost', onclick: () => {
+      const mon = days[1] ?? days.find(Boolean) ?? { start: '20:00', hours: 16 };
+      save(days.map(() => ({ ...mon })));
+    } }, 'Copy Monday to every day'),
+    h('button', { class: 'btn ghost', onclick: () => db.setSetting('fastSchedule', { ...sched, on: false }) }, 'Turn off schedule')));
+  return card;
+}
+
+/** Water, meal-logging and weigh-in nudges (lib/nudges.js). */
+function nudgesCard(s) {
+  const mealTime = h('input', { type: 'time', value: s.mealNudgeTime || '', 'aria-label': 'Meal logging nudge time' });
+  mealTime.addEventListener('change', () => db.setSetting('mealNudgeTime', mealTime.value));
+  const weighDay = h('select', { 'aria-label': 'Weigh-in day', onchange: (e) => db.setSetting('weighInDay', Number(e.target.value)) },
+    [[-1, 'Off'], ...[1, 2, 3, 4, 5, 6, 0].map((i) => [i, WEEKDAYS[i]])].map(([v, label]) =>
+      h('option', { value: String(v), selected: v === Number(s.weighInDay) }, label)));
+  const weighTime = h('input', { type: 'time', value: s.weighInTime || '07:30', 'aria-label': 'Weigh-in time' });
+  weighTime.addEventListener('change', () => { if (weighTime.value) db.setSetting('weighInTime', weighTime.value); });
+  return h('div', { class: 'card settings' },
+    row('Water nudges', toggle('waterNudges', Boolean(s.waterNudges))),
+    row('Meals by', h('div', { class: 'inline' }, mealTime,
+      s.mealNudgeTime && h('button', { class: 'icon-btn', 'aria-label': 'Turn off meal nudge', onclick: () => db.setSetting('mealNudgeTime', '') }, '✕'))),
+    row('Weigh-in', h('div', { class: 'inline' }, weighDay, Number(s.weighInDay) >= 0 && weighTime)));
+}
+
+function siriCard() {
+  const phrases = ['Start a fast in Funga', 'End my fast in Funga', 'How is my fast going in Funga', 'Log water in Funga', 'Log my weight in Funga'];
+  return h('div', { class: 'card' },
+    h('p', { class: 'muted small', style: 'margin-top:0' }, native.isNative()
+      ? 'Say these to Siri, or find Funga in the Shortcuts app to add them to the Action button or an automation.'
+      : 'Works in the Funga iPhone app. Say these to Siri, or use them in the Shortcuts app.'),
+    h('ul', { class: 'siri-list' }, phrases.map((p) => h('li', {}, `“${p}”`))));
+}
+
 async function remindersCard(s) {
   const card = h('div', { class: 'card settings' });
   const support = server.pushSupport();
@@ -211,8 +293,10 @@ async function remindersCard(s) {
   card.append(
     row('When the fast reaches its goal', toggle('remindGoal', s.remindGoal)),
     row('Heads-up before the goal', before),
-    row('Daily “start your fast” time', h('div', { class: 'inline' }, daily,
-      s.dailyStartTime && h('button', { class: 'icon-btn', 'aria-label': 'Clear time', onclick: () => db.setSetting('dailyStartTime', '') }, '✕'))),
+    s.fastSchedule?.on
+      ? row('“Start your fast” reminder', h('a', { class: 'link small', href: '#/settings?section=schedule' }, 'From your schedule'))
+      : row('Daily “start your fast” time', h('div', { class: 'inline' }, daily,
+        s.dailyStartTime && h('button', { class: 'icon-btn', 'aria-label': 'Clear time', onclick: () => db.setSetting('dailyStartTime', '') }, '✕'))),
     h('div', { class: 'stack pad' },
       sync?.error ? h('p', { class: 'warn small' }, `Last update failed: ${sync.error}`) : null,
       test,

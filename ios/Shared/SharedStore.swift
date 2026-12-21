@@ -15,11 +15,12 @@ enum SharedStore {
 
     /// A tap on a widget, the Lock Screen or Control Center, waiting for the web app to record it.
     struct PendingAction: Codable {
-        var type: String // "endFast", "startFast", "extendFast", "addWater"
+        var type: String // "endFast", "startFast", "extendFast", "addWater", "addWeight"
         var id: String
         var at: Date
         var ml: Double?
         var hours: Double?
+        var kg: Double?
     }
 
     static var activeFast: ActiveFast? {
