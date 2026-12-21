@@ -107,6 +107,8 @@ export async function render(root) {
     nudgesCard(s),
     h('h3', { class: 'section-title', id: 'section-reminders' }, 'Reminders'),
     await remindersCard(s),
+    h('h3', { class: 'section-title' }, 'Siri and Shortcuts'),
+    siriCard(),
     h('h3', { class: 'section-title' }, 'Server'),
     await serverCard(),
     h('h3', { class: 'section-title' }, 'Your data'),
@@ -242,6 +244,15 @@ function nudgesCard(s) {
     row('Meals by', h('div', { class: 'inline' }, mealTime,
       s.mealNudgeTime && h('button', { class: 'icon-btn', 'aria-label': 'Turn off meal nudge', onclick: () => db.setSetting('mealNudgeTime', '') }, '✕'))),
     row('Weigh-in', h('div', { class: 'inline' }, weighDay, Number(s.weighInDay) >= 0 && weighTime)));
+}
+
+function siriCard() {
+  const phrases = ['Start a fast in Funga', 'End my fast in Funga', 'How is my fast going in Funga', 'Log water in Funga', 'Log my weight in Funga'];
+  return h('div', { class: 'card' },
+    h('p', { class: 'muted small', style: 'margin-top:0' }, native.isNative()
+      ? 'Say these to Siri, or find Funga in the Shortcuts app to add them to the Action button or an automation.'
+      : 'Works in the Funga iPhone app. Say these to Siri, or use them in the Shortcuts app.'),
+    h('ul', { class: 'siri-list' }, phrases.map((p) => h('li', {}, `“${p}”`))));
 }
 
 async function remindersCard(s) {

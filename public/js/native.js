@@ -5,7 +5,7 @@
 //   { type: 'reminders', jobs: [{ at, title, body, tag }], ask }            local notifications
 //   { type: 'widgets', data }                                                Home/Lock Screen widgets (lib/widgets.js)
 //   { type: 'pendingActions' } -> [{ type, id, at, ml?, hours? }]            widget, Lock Screen and Control Center taps:
-//        endFast, startFast (hours = goal), extendFast (hours to add), addWater (ml)
+//        endFast, startFast (hours = goal), extendFast (hours to add), addWater (ml), addWeight (kg)
 //   { type: 'health', action: 'status' | 'connect' | 'write' | 'read', ... }  Apple Health (js/health.js)
 //   { type: 'haptic' }                                                       selection tick (dock glide)
 //   { type: 'biometrics', action: 'status' | 'unlock', reason }              Face ID for the app lock (js/lock.js)
@@ -75,6 +75,12 @@ export async function apply(action) {
       const fasts = await db.all('fasts');
       const f = fasts.find((x) => x.id === action.id);
       if (f && !f.end) await db.put('fasts', { ...f, goalHours: f.goalHours + (Number(action.hours) || 1) });
+      return;
+    }
+    case 'addWeight': { // "Log my weight" from Siri or Shortcuts
+      const kg = Number(action.kg);
+      if (!(kg > 0) || (await db.all('weights')).some((x) => x.id === action.id)) return;
+      await db.put('weights', { id: action.id, at, kg: Math.round(kg * 10) / 10, note: 'Siri' });
       return;
     }
     case 'addWater': {

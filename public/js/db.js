@@ -4,7 +4,7 @@
 // Stores (all values metric, timestamps in ms):
 //   fasts    { id, start, end|null, goalHours, note }
 //   weights  { id, at, kg, note }
-//   water    { id, at, ml }
+//   water    { id, at, ml, kind? }  (kind = a fasting extra, ml 0; see js/lib/extras.js)
 //   meals    { id, at, kcal, name, items[{ name, kcal, portion?, protein?, carbs?, fat? }],
 //              protein, carbs, fat, photo? (small JPEG data URL), source: photo|manual|repeat, confidence? }
 //   moods    { id, at, mood 1-5|null, energy 1-5|null, when: start|end|anytime, fastId? }  (see js/lib/mood.js)
