@@ -1,5 +1,6 @@
 import { brandRow } from './brand.js';
 import { bellButton } from './bell.js';
+import { themeButton } from './themebtn.js';
 import * as db from './db.js';
 import { h, avatar, toast } from './ui.js';
 import { initials } from './lib/initials.js';
@@ -147,9 +148,9 @@ function setupDockGlide() {
 // The You page (account, backup and settings) lives behind the gear at the top right.
 // It shows your photo, or your initials when signed in without one, else a gear.
 const youBtn = h('a', { href: '#/settings', 'data-route': 'settings', class: 'top-btn', 'aria-label': 'You and settings' });
-// The bell (today's nudges) sits just left of You.
+// The bell (today's nudges) sits just left of You, and the theme button left of the bell.
 const bell = bellButton();
-document.querySelector('.topbar').append(h('div', { class: 'top-actions' }, bell.el, youBtn));
+document.querySelector('.topbar').append(h('div', { class: 'top-actions' }, themeButton(), bell.el, youBtn));
 let youKey;
 async function updateYouButton() {
   const user = account();
