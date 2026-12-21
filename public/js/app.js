@@ -20,6 +20,7 @@ import { scheduleHealthSync, syncNow as healthSyncNow } from './health.js';
 import { setupPullToRefresh, checkForUpdate, rememberVersion } from './refresh.js';
 import { iconSvg } from './icons.js';
 import * as appLock from './lock.js';
+import * as onboarding from './onboarding.js';
 
 // To add a screen: write a view module exporting `title` and `render(root)`,
 // then add it here and give it an icon in icons.js. TABS are the bottom bar, in order;
@@ -191,6 +192,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { sh
 // Ask for the PIN / Face ID on opening and after time away, before anything is shown.
 appLock.start();
 show();
+// New phone: a short setup (health notice, goals, fasting plan). Existing users see the notice once.
+onboarding.maybeStart();
 
 // Pull down at the top of any tab: back up and fetch the account's data, bring in the newest
 // Apple Health numbers (iPhone app), and load a new version of the app if there is one.

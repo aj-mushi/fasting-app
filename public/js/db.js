@@ -36,9 +36,13 @@ export const SYNCED_SETTINGS = [
   'macroPreset', 'macroGoals', 'microGoals', 'savedMeals', 'foodPrefs', 'groceryList', 'mealIdeaCard',
   'fastSchedule', 'goalPickedOn', 'waterNudges', 'mealNudgeTime', 'weighInDay', 'weighInTime',
   'weeklyReport', 'weeklyReportTime', 'weeklyReportTickTick',
+  'onboardedAt', 'healthNotice', 'healthNoticeAt',
 ];
 
 export const DEFAULT_SETTINGS = {
+  onboardedAt: null, // when the first-run setup was finished (js/onboarding.js)
+  healthNotice: 0, // version of the health notice that was accepted, see js/lib/onboarding.js
+  healthNoticeAt: null,
   weightUnit: 'kg',
   waterUnit: 'ml',
   waterGoalMl: 2500,

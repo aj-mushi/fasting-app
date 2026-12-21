@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Funga</title>
+  <meta name="description" content="How Funga, the fasting, food, water and weight tracker, handles your data.">
+  <link rel="icon" href="/icons/funga-192.png" type="image/png">
+  <link rel="stylesheet" href="/pages.css">
+</head>
+<body>
+<main>
+  <header class="page"><img src="/icons/funga-192.png" alt=""><a href="/">Funga</a></header>
+  <!-- Contact email is in privacy.html, support.html and health.html; swap all three when the funga.co.tz address exists (docs/LAUNCH.md). -->
+  <h1>Privacy policy</h1>
+  <p class="muted">Last updated 21 December 2026</p>
+
+  <p>Funga is a fasting, food, water, weight and mood tracker for iPhone and the web. This policy explains what Funga stores, where, who else sees it, and how to delete it. In short: <strong>your data stays on your phone unless you choose to sign in for backup, there are no ads, no tracking and no data sales.</strong></p>
+
+  <h2>What Funga stores on your phone</h2>
+  <p>Everything you log is saved in the app’s storage on your device: fasts, weigh-ins, water and drinks, meals (with a small thumbnail if you took a photo), mood and energy check-ins, body measurements and goals, food preferences, grocery list and settings. You don’t need an account to use Funga. If you set an app lock, the PIN is kept only as a salted hash on that phone.</p>
+
+  <h2>If you create an account</h2>
+  <p>An account is optional and lets you back up and sync your data between phones. We then store:</p>
+  <ul>
+    <li>your name, email address and a salted hash of your password (never the password itself);</li>
+    <li>a copy of the records listed above (except app lock, theme and per-phone settings) so they can be restored;</li>
+    <li>a hashed session token for each signed-in phone.</li>
+  </ul>
+  <p>This data is stored in a Cloudflare D1 database run for Funga. It’s used only to back up and sync your own data.</p>
+
+  <h2>Features that send data to other services</h2>
+  <p>These only run when you use them.</p>
+  <div class="card">
+  <table>
+    <tr><th>Feature</th><th>What is sent</th><th>To</th></tr>
+    <tr><td>Food photo, “describe a meal” and meal ideas</td><td>The photo or words you give, plus your calories left and food preferences for meal ideas</td><td>An AI model run by Cloudflare Workers AI (or Anthropic, if the server is set up to use Claude). Photos aren’t stored by Funga’s server and aren’t used to train models.</td></tr>
+    <tr><td>AI insights on Analytics</td><td>Rounded summary numbers (for example average fast length or weekly weight change), never your name or email</td><td>The same AI provider. Answers are cached for 7 days by the numbers alone.</td></tr>
+    <tr><td>Food search and barcode scan</td><td>The search words or barcode</td><td>Open Food Facts, through Funga’s server</td></tr>
+    <tr><td>Reminders</td><td>A notification address for your phone and the times and text of upcoming reminders</td><td>Funga’s server (Cloudflare) and Apple’s push service. In the iPhone app, reminders are scheduled on the phone instead.</td></tr>
+    <tr><td>TickTick (if you connect it)</td><td>Fast start and goal times, your Sunday summary, and grocery lists you send</td><td>TickTick, using the access you grant. Disconnect any time under You &gt; Integrations.</td></tr>
+  </table>
+  </div>
+
+  <h2>Apple Health</h2>
+  <p>In the iPhone app you can choose to connect Apple Health. Funga then reads weight, water, dietary energy and macros (protein, carbs, fat), steps, walking, cycling and swimming distance, active energy, exercise minutes and workouts, and writes the weight, water and meals you log in Funga. You choose each type in the Health permission screen and can change it in the iPhone’s Settings &gt; Health &gt; Data Access. Health data is used only to show your own numbers in Funga. It is never used for advertising, never sold and never shared with data brokers. Steps and workouts stay on your phone. If you sign in for backup, weigh-ins, water and meals that came from Apple Health are backed up with the rest of your logs.</p>
+
+  <h2>What we don’t do</h2>
+  <ul>
+    <li>No ads, no advertising IDs, no third-party analytics or tracking.</li>
+    <li>We don’t sell or rent your data, or share it for marketing.</li>
+    <li>We don’t read your data except when you ask us for help and share it with us.</li>
+  </ul>
+
+  <h2>Server logs</h2>
+  <p>Like any website, Cloudflare keeps short-lived request logs (such as IP address, time and the page or API address) to run and protect the service. Funga’s server doesn’t log what you send to it.</p>
+
+  <h2>How long data is kept, and deleting it</h2>
+  <ul>
+    <li><strong>On your phone:</strong> until you delete it. You can delete single entries, or everything, under You &gt; Privacy &amp; Data. Deleting the app also deletes its data.</li>
+    <li><strong>Your account:</strong> until you delete it. In the app, go to You &gt; Privacy &amp; Data &gt; Delete account. This immediately deletes your account, your backup, your sessions and your TickTick link. Copies in Cloudflare’s database recovery history are erased within 30 days.</li>
+    <li><strong>Reminders:</strong> removed when you turn reminders off.</li>
+  </ul>
+  <p>If you can’t sign in, email us from your account’s email address and we’ll delete it for you.</p>
+
+  <h2>Your rights</h2>
+  <p>You can see, export (You &gt; Privacy &amp; Data &gt; Save backup file), correct and delete your data at any time from the app. Depending on where you live (for example under the GDPR, UK GDPR, CCPA or Tanzania’s Personal Data Protection Act), you may have further rights. Contact us to use them.</p>
+
+  <h2>Children</h2>
+  <p>Funga is meant for adults. It isn’t directed at children under 13, and we don’t knowingly collect their data. People under 18 should only fast with a doctor’s guidance.</p>
+
+  <h2>Security</h2>
+  <p>Data travels over HTTPS. Passwords and session tokens are stored only as hashes. You can add a PIN or Face ID lock to the app.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, we’ll update the date above, and tell you in the app if the change is significant.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or requests: <a href="mailto:alvin.j.mushi@gmail.com">alvin.j.mushi@gmail.com</a>.</p>
+
+  <nav class="links"><a href="/support">Support</a><a href="/health">Health and safety</a><a href="/">Open Funga</a></nav>
+</main>
+</body>
+</html>

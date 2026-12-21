@@ -112,8 +112,14 @@ final class WebController: NSObject, ObservableObject, WKNavigationDelegate, WKU
     }
 
     // Links to other sites open in Safari; the app itself stays in the web view.
+    // Links that ask for a new window (target=_blank, like the privacy policy) open in Safari too,
+    // since the web view has no second window to show them in.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .allow }
+        if action.targetFrame == nil, url.scheme == "https" || url.scheme == "http" {
+            await UIApplication.shared.open(url)
+            return .cancel
+        }
         if url.host == appURL.host || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" { return .allow }
         await UIApplication.shared.open(url)
         return .cancel

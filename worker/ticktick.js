@@ -32,7 +32,7 @@ const SCHEMA = [
 ];
 
 let schemaReady;
-function ensureSchema(db) {
+export function ensureSchema(db) {
   schemaReady ??= db.batch(SCHEMA.map((s) => db.prepare(s))).catch((err) => { schemaReady = undefined; throw err; });
   return schemaReady;
 }

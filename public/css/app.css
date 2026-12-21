@@ -1256,3 +1256,57 @@ svg .tipped { outline: none; }
 .import-count { font-size: 1.1rem; margin: 0; }
 .import-count strong { font-size: 2rem; color: var(--accent); margin-right: .25rem; }
 .import-facts { margin: 0; padding-left: 1.1rem; color: var(--muted); display: grid; gap: .25rem; }
+
+/* First run (js/onboarding.js): full-screen setup and health notice, above the app */
+.onboard {
+  border: 0; margin: 0; padding: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+  background: var(--bg); color: var(--text);
+}
+.onboard:not([open]) { display: none; }
+.onboard[open] { display: flex; flex-direction: column; }
+.onboard::backdrop { background: var(--bg); }
+.onboard-dots { display: flex; justify-content: center; gap: 6px; padding: calc(var(--safe-top) + 14px) 0 4px; }
+.onboard-dots[hidden] { display: none; }
+.onboard-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: width .2s, background .2s; }
+.onboard-dots span.done { background: var(--accent); opacity: .5; }
+.onboard-dots span.on { width: 20px; border-radius: 4px; background: var(--accent); }
+.onboard-body {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 12px 22px calc(var(--safe-bottom) + 22px);
+  display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 520px; margin: 0 auto;
+}
+.onboard-dots[hidden] + .onboard-body { padding-top: calc(var(--safe-top) + 22px); }
+.onboard-body h1 { margin: 4px 0 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.01em; }
+.onboard-body > p { margin: 0; }
+.onboard-back { align-self: flex-start; width: auto; padding: 4px 0; }
+.onboard-hero { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; text-align: left; }
+.onboard-hero .brand-row svg { height: 56px; }
+.onboard-hero .brand-name { font-size: 30px; }
+.onboard-hero p { margin: 0; font-size: 16px; line-height: 1.5; }
+.onboard-actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.onboard-actions .btn[disabled] { opacity: .45; }
+.onboard-check { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 32px; font-weight: 700; background: var(--accent); color: var(--on-accent); }
+.health-notice p { margin: 0; line-height: 1.5; }
+.health-notice .hn-ask { font-weight: 700; }
+.hn-list { margin: -4px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.4; }
+.hn-stop { background: rgba(255, 179, 71, 0.12); border-left: 3px solid var(--warn); border-radius: 8px; padding: 10px 12px; }
+.health-notice a { color: var(--accent); }
+.hn-check { display: flex; gap: 12px; align-items: flex-start; background: var(--card); border-radius: var(--radius); padding: 14px; font-weight: 600; line-height: 1.4; }
+.hn-check input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent); }
+.plan-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plan-card {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  border: 2px solid transparent; background: var(--card); color: var(--text); border-radius: var(--radius); padding: 12px 14px; font: inherit; box-shadow: var(--shadow);
+}
+.plan-card strong { font-family: 'Manrope', 'Open Sans', sans-serif; font-size: 22px; }
+.plan-card small { font-size: 13px; line-height: 1.35; }
+.plan-card.on { border-color: var(--accent); background: rgba(var(--heat), 0.1); }
+.plan-tag { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--on-accent); }
+.onboard .field select, .onboard .field input[type="time"] {
+  background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 17px; color: var(--text); width: 100%; min-height: 48px;
+}
+.onboard .field[hidden] { display: none; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.legal-links a { color: var(--accent); font-weight: 600; font-size: 14px; }
+.check-row { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.check-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
