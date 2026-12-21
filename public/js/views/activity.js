@@ -1,6 +1,6 @@
 import * as db from '../db.js';
 import { h, svg, icon } from '../ui.js';
-import { isNative } from '../native.js';
+import { isNative, healthName } from '../native.js';
 import { activityData, sample, METRICS, dayActivity, progress, workoutsOn, workoutLabel, formatMetric, targetStreak } from '../lib/activity.js';
 import { DAY, formatHM, startOfDay, dayKey } from '../lib/time.js';
 
@@ -135,13 +135,13 @@ function connectNote(redraw) {
   return h('div', { class: 'card act-connect' },
     icon('info'),
     h('p', { class: 'small' }, isNative()
-      ? 'Connect Apple Health on the You page to see your steps, distance, active calories, exercise and workouts here.'
-      : 'Your steps, distance, active calories, exercise and workouts come from Apple Health, so they show up in the iPhone app once Health is connected there. ',
+      ? `Connect ${healthName()} on the You page to see your steps, distance, active calories, exercise and workouts here.`
+      : 'Your steps, distance, active calories, exercise and workouts come from Apple Health or Health Connect, so they show up in the Funga app once it is connected there. ',
     h('button', { class: 'link', onclick: () => { sample.on = true; redraw(); } }, 'Try it with sample data')));
 }
 
 function syncLine(s) {
   const at = s.healthLastSync?.at;
-  if (!at) return 'From Apple Health';
-  return `From Apple Health · updated ${new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  if (!at) return `From ${healthName()}`;
+  return `From ${healthName()} · updated ${new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
 }

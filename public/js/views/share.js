@@ -4,7 +4,7 @@ import * as native from '../native.js';
 import { dayReport, barcode, footerFor } from '../lib/day.js';
 import { activityData } from '../lib/activity.js';
 import { targetsFrom } from '../lib/nutrition.js';
-import { DAY } from '../lib/time.js';
+import { DAY, goalLabel } from '../lib/time.js';
 
 // Share your day (Analytics): one day as a 1080×1920 image, the size Stories use, in one of two
 // styles: a till receipt or a card. Shared through the iPhone app's share sheet, the browser's
@@ -246,7 +246,7 @@ function drawCard(ctx, r, day) {
   ctx.fillText(fastRow ? fastRow.value.replace(' ✓', '') : '—', cx, cy + 25);
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
   ctx.font = `600 36px ${SANS}`;
-  ctx.fillText(r.fast ? `${r.fast.running ? 'fasting' : 'fasted'} · ${r.fast.goalHours}h goal${r.fast.reached ? ' ✓' : ''}` : 'no fast', cx, cy + 80);
+  ctx.fillText(r.fast ? `${r.fast.running ? 'fasting' : 'fasted'} · ${goalLabel(r.fast.goalHours)} goal${r.fast.reached ? ' ✓' : ''}` : 'no fast', cx, cy + 80);
 
   // Tiles: everything else, then weight and streak.
   const tiles = r.rows.filter((x) => x.key !== 'fast').map((x) => [x.label, x.value]);

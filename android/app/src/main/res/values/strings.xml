@@ -30,4 +30,6 @@
     <string name="tile_fast">Fast</string>
     <string name="tile_water">Water</string>
     <string name="tile_weight">Log weight</string>
+    <string name="shortcut_fast">Start or end fast</string>
+    <string name="shortcut_water">Log a glass of water</string>
 </resources>

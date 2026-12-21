@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Touch and hold the app icon: Android's version of the iPhone app's Siri shortcuts. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_shortcut_fast"
+        android:shortcutId="fast"
+        android:shortcutShortLabel="@string/shortcut_fast">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="fasting://do/fast"
+            android:targetClass="com.ajmushi.fasting.MainActivity"
+            android:targetPackage="com.ajmushi.fasting" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_water"
+        android:shortcutId="water"
+        android:shortcutShortLabel="@string/shortcut_water">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="fasting://do/water"
+            android:targetClass="com.ajmushi.fasting.MainActivity"
+            android:targetPackage="com.ajmushi.fasting" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_weight"
+        android:shortcutId="weight"
+        android:shortcutShortLabel="@string/tile_weight">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="fasting://log/weight"
+            android:targetClass="com.ajmushi.fasting.MainActivity"
+            android:targetPackage="com.ajmushi.fasting" />
+    </shortcut>
+</shortcuts>

@@ -10,6 +10,7 @@
 import { DAY, HOUR, startOfDay, formatTime } from './time.js';
 import { activeFast } from './stats.js';
 import { atTime, planFor } from './schedule.js';
+import { ramadanStatus, withDefaults as ramadanSettings } from './ramadan.js';
 
 /** [hour, share of the daily water goal you'd want by then] */
 export const WATER_CHECKS = [[11, 0.25], [15, 0.5], [19, 0.75]];
@@ -33,7 +34,10 @@ export function dayNudges(dayTs, data, settings, now = Date.now()) {
   const fastingAllDay = (f) => f && f.start < day && (f.end == null ? isToday || day < now : f.end >= day + DAY);
 
   // Fast start from the schedule.
-  const plan = planFor(day + 12 * HOUR, settings);
+  // On days of Ramadan (mode on) the day's fast runs from suhoor to iftar instead.
+  const ramadan = ramadanSettings(settings.ramadan);
+  const inRamadan = ramadan.on && Boolean(ramadanStatus(day + 12 * HOUR, ramadan, 0)?.day);
+  const plan = inRamadan ? null : planFor(day + 12 * HOUR, settings);
   if (plan) {
     const started = fasts.some((f) => f.start >= plan.start - 3 * HOUR && f.start < day + DAY) || (isToday && current && current.start < plan.start);
     out.push({

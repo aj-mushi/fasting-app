@@ -37,6 +37,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -79,6 +80,21 @@ class MainActivity : AppCompatActivity() {
         val wait = CompletableDeferred<Boolean>()
         permissionWait = wait
         askPermission.launch(permission)
+        return wait.await()
+    }
+
+    private var healthWait: CompletableDeferred<Set<String>>? = null
+    private val askHealth = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        healthWait?.complete(granted)
+        healthWait = null
+    }
+
+    /** Shows Health Connect's permission screen; returns what was granted. */
+    suspend fun requestHealthPermissions(permissions: Set<String>): Set<String> {
+        healthWait?.complete(emptySet())
+        val wait = CompletableDeferred<Set<String>>()
+        healthWait = wait
+        askHealth.launch(permissions)
         return wait.await()
     }
 
@@ -148,8 +164,12 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        if (savedInstanceState == null) webView.loadUrl(BuildConfig.APP_URL) else webView.restoreState(savedInstanceState)
-        handleLink(intent)
+        if (savedInstanceState == null) {
+            webView.loadUrl(BuildConfig.APP_URL)
+            handleLink(intent)
+        } else {
+            webView.restoreState(savedInstanceState)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -263,10 +283,23 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Links ----------
 
-    /** fasting://fast, fasting://analytics ... open that tab; fasting://log/weight opens Log > Weight. */
+    /**
+     * fasting://fast, fasting://analytics ... open that tab; fasting://log/weight opens Log > Weight.
+     * fasting://do/fast and fasting://do/water (app shortcuts) start or end a fast, or add a glass.
+     */
     private fun handleLink(intent: Intent?) {
         val uri = intent?.data ?: return
         if (uri.scheme != "fasting") return
+        if (uri.host == "do") {
+            val action = when (uri.pathSegments.firstOrNull()) {
+                "fast" -> if (Store.activeFast(this) != null) ActionReceiver.END_FAST else ActionReceiver.START_FAST
+                "water" -> ActionReceiver.ADD_WATER
+                else -> return
+            }
+            sendBroadcast(Intent(this, ActionReceiver::class.java).setAction(action))
+            webView.evaluateJavascript("location.hash = '#/fast'", null)
+            return
+        }
         val tab = uri.host?.takeIf { it.all(Char::isLetter) } ?: return
         val sub = uri.pathSegments.firstOrNull()?.takeIf { it.all(Char::isLetter) }
         val hash = if (sub == null) "#/$tab" else "#/$tab?tab=$sub"

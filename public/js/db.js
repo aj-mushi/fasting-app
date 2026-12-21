@@ -35,7 +35,7 @@ export const SYNCED_SETTINGS = [
   'heightCm', 'waistCm', 'birthYear', 'sex', 'activityLevel', 'weightPace', 'bmiAdjusted',
   'macroPreset', 'macroGoals', 'microGoals', 'savedMeals', 'foodPrefs', 'groceryList', 'mealIdeaCard',
   'fastSchedule', 'goalPickedOn', 'waterNudges', 'mealNudgeTime', 'weighInDay', 'weighInTime',
-  'weeklyReport', 'weeklyReportTime', 'weeklyReportTickTick',
+  'weeklyReport', 'weeklyReportTime', 'weeklyReportTickTick', 'ramadan',
   'onboardedAt', 'healthNotice', 'healthNoticeAt',
 ];
 
@@ -53,6 +53,7 @@ export const DEFAULT_SETTINGS = {
   remindGoal: true,
   remindBeforeMin: 60,
   dailyStartTime: '',
+  ramadan: null, // Ramadan mode { on, city, method, ... }, see js/lib/ramadan.js
   fastSchedule: null, // weekly plan { on, days: [Sun..Sat] of { start, hours } | null }, see js/lib/schedule.js
   goalPickedOn: null, // start of the day you picked a goal by hand (overrides today's planned goal)
   // Daily nudges (bell + notifications), see js/lib/nudges.js.

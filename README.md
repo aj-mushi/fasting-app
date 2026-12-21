@@ -14,6 +14,7 @@ At the top right are the theme button, the bell and your photo or initials, whic
   past the goal, the fasting zone you're in (Fed, Settle, Burn, Ketosis, Autophagy) with a zones bar,
   "I started earlier", and a streak that allows a rest day.
 - **Weekly fasting schedule**: a different plan per day (for example 16:8 on weekdays, 20:4 on Sunday).
+- **Ramadan mode**: suhoor and iftar times for your city (Dar es Salaam by default), day N of 30 on the Today tab, a timetable, a reminder before suhoor ends and at iftar, one tap to start a fast that ends at iftar, and no water or meal nudges while you fast (`lib/ramadan.js`).
 - **Daily overview** of water, meals, mood and activity, a personal greeting, and a meal idea for
   breaking your fast.
 
@@ -45,7 +46,7 @@ At the top right are the theme button, the bell and your photo or initials, whic
 - A **Sunday weekly report**, also added as a task to TickTick if you connect it.
 
 ### You pages
-Account, Personal (body and goals, nutrition targets, food preferences, schedule), Appearance
+Account, Personal (body and goals, nutrition targets, food preferences, schedule, Ramadan), Appearance
 (accent colours; Dark, Dim, Light or system from the top button), Notifications, Integrations
 (Apple Health, Siri and Shortcuts, TickTick), Privacy & Data, Help & Support, and About.
 
@@ -62,7 +63,14 @@ Health sync, Face ID and native notifications. It is built in GitHub Actions and
 so no Mac is needed. See [docs/IOS.md](docs/IOS.md). The App Store launch checklist (TestFlight beta,
 listing, privacy answers, screenshots) is [docs/LAUNCH.md](docs/LAUNCH.md).
 
-The server also hosts the public pages Apple asks for: `/privacy`, `/support` and `/health`.
+### Android app
+A Kotlin shell around the same web app (`android/`) adds a running-fast notification (a Live
+Update on Android 16) with End fast and +1 hour, home screen widgets, Quick Settings tiles, icon
+shortcuts, Health Connect sync, fingerprint or face unlock and local reminders. It is built in
+GitHub Actions (a test APK on every change, a signed bundle for Google Play on demand), so no
+Android Studio is needed. See [docs/ANDROID.md](docs/ANDROID.md).
+
+The server also hosts the public pages Apple and Google ask for: `/privacy`, `/support` and `/health`.
 
 ## Try it
 
@@ -97,11 +105,12 @@ an update when that number changes. Changes under `ios/` also run the iPhone bui
 | `public/js/app.js` | Dock, top buttons and screen switching |
 | `public/js/db.js` | On-device storage (IndexedDB), settings, backup export and import |
 | `public/js/sync.js` | Account backup (last write wins, deletions kept as tombstones) |
-| `public/js/native.js` | Bridge to the iPhone app (widgets, Live Activity, Health, Face ID, sharing) |
+| `public/js/native.js` | Bridge to the iPhone and Android apps (widgets, Live Activity, Health, Face ID, sharing) |
 | `public/js/lib/` | Pure helpers (time, stats, analytics, zones, foods, nudges, review, importer...), unit tested |
 | `public/js/views/` | One file per screen or sheet |
 | `worker/` | Cloudflare Worker: API, accounts on D1, AI (Workers AI or Claude), Web Push, TickTick, minute cron |
 | `ios/` | iPhone app (XcodeGen project, widgets, Live Activity, intents) |
+| `android/` | Android app (Gradle project, notification, widgets, tiles, Health Connect) |
 | `scripts/` | Icon generation, VAPID keys, the service worker version check |
 | `docs/brand/` | Funga logo and icon files |
 

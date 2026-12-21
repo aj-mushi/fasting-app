@@ -24,6 +24,8 @@ const handler = () => window.webkit?.messageHandlers?.native;
 export const isNative = () => Boolean(handler());
 /** 'ios', 'android' or 'web'. Android's bridge object is FungaNative (see android/). */
 export const platform = () => (!handler() ? 'web' : window.FungaNative ? 'android' : 'ios');
+/** Where health data syncs on this phone: Health Connect on Android, Apple Health elsewhere. */
+export const healthName = () => (platform() === 'android' ? 'Health Connect' : 'Apple Health');
 
 export function send(message) {
   const h = handler();
