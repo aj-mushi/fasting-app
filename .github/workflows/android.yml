@@ -1,7 +1,10 @@
 # Builds the Android app on a Linux machine in the cloud (no Android Studio needed).
 # - Every pull request or push that touches android/: builds it and runs Android's lint checks.
 #   The test build (an .apk you can install on your own phone) is attached to the run under
-#   "Artifacts". See docs/ANDROID.md.
+#   "Artifacts".
+# - Run it by hand (Actions → Android app → Run workflow), with the signing secrets set, to make
+#   a signed bundle for Google Play, and upload it to a testing track if the Play secret is set.
+#   See docs/ANDROID.md.
 name: Android app
 
 on:
@@ -11,6 +14,16 @@ on:
     branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
+    inputs:
+      play:
+        description: Make a signed bundle for Google Play
+        type: boolean
+        default: true
+      track:
+        description: Google Play track to upload to (needs PLAY_SERVICE_ACCOUNT_JSON)
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
 
 concurrency:
   group: android-${{ github.ref }}
@@ -39,3 +52,53 @@ jobs:
           name: funga-android-test
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+
+  play:
+    name: Signed bundle for Google Play
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.play
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_URL: ${{ vars.APP_URL || 'https://fasting-app.alvin-j-mushi.workers.dev' }}
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the signing secrets are set
+        run: |
+          for v in KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::Missing secret for $v. See docs/ANDROID.md."; exit 1; }
+          done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the signed bundle
+        working-directory: android
+        run: |
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          # Each run gets a higher version code, which Google Play requires for every upload.
+          ./gradlew --no-daemon bundleRelease -PversionCode=$(( 100 + ${{ github.run_number }} ))
+          rm -f "$ANDROID_KEYSTORE_FILE"
+      - name: Attach the bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: funga-android-play
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+      - name: Upload to Google Play
+        if: env.PLAY_JSON != ''
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.ajmushi.fasting
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track }}
+          status: draft
+          # Draft: you press "Review and roll out" in Play Console (required until the app is published).

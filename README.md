@@ -62,7 +62,14 @@ Health sync, Face ID and native notifications. It is built in GitHub Actions and
 so no Mac is needed. See [docs/IOS.md](docs/IOS.md). The App Store launch checklist (TestFlight beta,
 listing, privacy answers, screenshots) is [docs/LAUNCH.md](docs/LAUNCH.md).
 
-The server also hosts the public pages Apple asks for: `/privacy`, `/support` and `/health`.
+### Android app
+A Kotlin shell around the same web app (`android/`) adds a running-fast notification (a Live
+Update on Android 16) with End fast and +1 hour, home screen widgets, Quick Settings tiles, icon
+shortcuts, Health Connect sync, fingerprint or face unlock and local reminders. It is built in
+GitHub Actions (a test APK on every change, a signed bundle for Google Play on demand), so no
+Android Studio is needed. See [docs/ANDROID.md](docs/ANDROID.md).
+
+The server also hosts the public pages Apple and Google ask for: `/privacy`, `/support` and `/health`.
 
 ## Try it
 
@@ -97,11 +104,12 @@ an update when that number changes. Changes under `ios/` also run the iPhone bui
 | `public/js/app.js` | Dock, top buttons and screen switching |
 | `public/js/db.js` | On-device storage (IndexedDB), settings, backup export and import |
 | `public/js/sync.js` | Account backup (last write wins, deletions kept as tombstones) |
-| `public/js/native.js` | Bridge to the iPhone app (widgets, Live Activity, Health, Face ID, sharing) |
+| `public/js/native.js` | Bridge to the iPhone and Android apps (widgets, Live Activity, Health, Face ID, sharing) |
 | `public/js/lib/` | Pure helpers (time, stats, analytics, zones, foods, nudges, review, importer...), unit tested |
 | `public/js/views/` | One file per screen or sheet |
 | `worker/` | Cloudflare Worker: API, accounts on D1, AI (Workers AI or Claude), Web Push, TickTick, minute cron |
 | `ios/` | iPhone app (XcodeGen project, widgets, Live Activity, intents) |
+| `android/` | Android app (Gradle project, notification, widgets, tiles, Health Connect) |
 | `scripts/` | Icon generation, VAPID keys, the service worker version check |
 | `docs/brand/` | Funga logo and icon files |
 
