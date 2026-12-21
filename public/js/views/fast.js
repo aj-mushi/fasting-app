@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import { h, ring, sheet, field, toast, confirmSheet, icon } from '../ui.js';
 import { fastProgress, activeFast, completedFasts, fastStreak } from '../lib/stats.js';
-import { formatClock, formatHM, formatWhen, formatTime, formatDay, toLocalInput, fromLocalInput, greeting, startOfDay, HOUR } from '../lib/time.js';
+import { formatClock, formatHM, formatWhen, formatTime, formatDay, toLocalInput, fromLocalInput, greeting, startOfDay, HOUR, goalLabel } from '../lib/time.js';
 import { account } from '../sync.js';
 import { iconSvg } from '../icons.js';
 import { formatWater, waterPresets } from '../lib/units.js';
@@ -14,6 +14,7 @@ import { zoneBar } from '../lib/zones.js';
 import { reviewYearToShow } from '../lib/review.js';
 import { dayOverview } from '../lib/today.js';
 import { activityData } from '../lib/activity.js';
+import { ramadanCard, ramadanFast } from './ramadan.js';
 
 export const PRESETS = [13, 16, 18, 20, 24, 36];
 const PRESET_NAMES = {
@@ -46,7 +47,10 @@ export async function render(root) {
   const current = activeFast(fasts);
   const done = completedFasts(fasts);
   const streak = fastStreak(fasts);
-  const goalHours = current ? current.goalHours : goalForToday(settings);
+  // Ramadan mode: from suhoor ending until iftar, today's fast is the one to start.
+  const rFast = !current && ramadanFast(settings);
+  const ramadanStart = rFast && Date.now() >= rFast.imsak ? rFast : null;
+  const goalHours = current ? current.goalHours : ramadanStart ? ramadanStart.goalHours : goalForToday(settings);
 
   const r = ring({ size: 300, stroke: 20, className: 'fast-ring' });
   const big = h('div', { class: 'ring-big' });
@@ -62,7 +66,7 @@ export async function render(root) {
     h('button', { class: 'time-card', onclick: () => (current ? editFast(current, { startOnly: true }) : startEarlier(goalHours)) },
       h('span', { class: 'time-label' }, 'Started'), startedTime, startedDay),
     h('button', { class: 'time-card goal', onclick: () => pickGoal(current, goalHours) },
-      h('span', { class: 'time-label' }, `Goal · ${goalHours}h`, icon('chevron', 'tiny-ico')), goalTime, goalDay));
+      h('span', { class: 'time-label' }, `Goal · ${goalLabel(goalHours)}`, icon('chevron', 'tiny-ico')), goalTime, goalDay));
 
   const milestone = h('p', { class: 'milestone muted small center' });
   const zones = current && zoneStrip();
@@ -93,6 +97,24 @@ export async function render(root) {
       milestone.textContent = passed?.note ?? (next ? `Next mark: ${next.hours} hours, in ${formatHM(next.hours * HOUR - p.elapsed)}` : '');
       zones.update(p.elapsed, current.goalHours);
     };
+  } else if (ramadanStart) {
+    // A day of Ramadan, after suhoor and before the fast is started here: the ring already counts
+    // from when suhoor ended, and the button below records it.
+    const { imsak, iftar } = ramadanStart;
+    r.el.classList.add('fasting');
+    tick = () => {
+      const now = Date.now();
+      r.set(Math.min(1, (now - imsak) / (iftar - imsak)));
+      r.ticks([]);
+      label.textContent = 'Since suhoor ended';
+      big.textContent = formatClock(Math.max(0, now - imsak));
+      sub.textContent = now < iftar ? `${formatHM(iftar - now)} to iftar` : 'Iftar time';
+      startedTime.textContent = formatTime(imsak);
+      startedDay.textContent = 'Suhoor ended';
+      goalTime.textContent = formatTime(iftar);
+      goalDay.textContent = 'Iftar';
+      milestone.textContent = '';
+    };
   } else {
     const last = done[0];
     // Between fasts the ring is the eating window, in amber.
@@ -107,7 +129,7 @@ export async function render(root) {
       big.textContent = last ? formatClock(since) : '00:00:00';
       sub.textContent = last
         ? (since < windowMs ? `Next fast around ${formatTime(last.end + windowMs)}` : 'Ready for your next fast')
-        : `${goalHours}h goal`;
+        : `${goalLabel(goalHours)} goal`;
       startedTime.textContent = 'Now';
       startedDay.textContent = `${formatTime(now)} · ${formatDay(now)}`;
       goalTime.textContent = formatTime(now + goalHours * HOUR);
@@ -125,8 +147,11 @@ export async function render(root) {
     const line = subheading();
     if (subEl && subEl.textContent !== line) subEl.textContent = line;
   };
+  // Ramadan mode: day N with suhoor and iftar, and the main button starts a fast that ends at iftar.
+  const ramadan = ramadanCard(settings);
+  ramadan?.tick();
   tick();
-  const timer = setInterval(() => { tick(); keepGreeting(); }, 1000);
+  const timer = setInterval(() => { tick(); ramadan?.tick(); keepGreeting(); }, 1000);
 
   const water = current && quickWater(settings.waterUnit);
 
@@ -134,17 +159,20 @@ export async function render(root) {
   const dock = h('div', { class: 'action-dock' },
     current
       ? h('button', { class: 'btn primary big end', onclick: () => endFast(current) }, 'End fast')
-      : h('button', { class: 'btn primary big', onclick: () => startFast(Date.now(), goalHours) }, `Start ${goalHours}h fast`),
-    !current && h('button', { class: 'link small', onclick: () => startEarlier(goalHours) }, 'I started earlier'));
+      : ramadanStart
+        ? h('button', { class: 'btn primary big', onclick: () => { const f = ramadanFast(settings) ?? ramadanStart; startFast(f.start, f.goalHours); } }, `Start today’s fast · iftar ${formatTime(ramadanStart.iftar)}`)
+        : h('button', { class: 'btn primary big', onclick: () => startFast(Date.now(), goalHours) }, `Start ${goalLabel(goalHours)} fast`),
+    !current && !ramadanStart && h('button', { class: 'link small', onclick: () => startEarlier(goalHours) }, 'I started earlier'));
 
   root.append(...[
     h('section', { class: 'hero' },
       h('div', { class: 'ring-wrap' }, r.el, h('div', { class: 'ring-center' }, label, big, sub))),
     zones?.el,
     milestone,
+    ramadan?.el,
     times,
     overviewCard({ water: waterLog, meals, moods, activity: activityData(settings).activity, settings }),
-    !current && planLine(settings),
+    !current && !ramadan && planLine(settings),
     yearLink(fasts),
     ideaCard({ settings, meals, current, lastEnd: done[0]?.end }),
     water,
@@ -209,7 +237,7 @@ function historyRow(f) {
   const p = fastProgress(f);
   return h('li', { class: 'row', onclick: () => editFast(f) },
     h('span', { class: `dot ${p.reached ? 'ok' : 'miss'}` }),
-    h('div', { class: 'grow' }, h('strong', {}, formatHM(p.elapsed)), h('div', { class: 'muted small' }, `${formatWhen(f.start)} · ${f.goalHours}h goal`)),
+    h('div', { class: 'grow' }, h('strong', {}, formatHM(p.elapsed)), h('div', { class: 'muted small' }, `${formatWhen(f.start)} · ${goalLabel(f.goalHours)} goal`)),
     h('span', { class: 'muted small' }, `${Math.round(p.progress * 100)}%`));
 }
 

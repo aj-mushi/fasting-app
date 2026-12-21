@@ -17,6 +17,7 @@ import { LOCK_AFTER } from '../lib/lock.js';
 import { bodySection, nutritionSection } from './targets.js';
 import { prefsSection } from './prefs.js';
 import { healthNoticeBody } from '../onboarding.js';
+import { ramadanSettingsCard } from './ramadan.js';
 
 // The "You" page: account and cloud backup, then preferences, reminders, server and data.
 export const title = 'You';
@@ -103,6 +104,8 @@ export async function render(root) {
       h('h3', { class: 'section-title', id: 'section-schedule' }, 'Fasting schedule'),
       h('p', { class: 'muted small section-note' }, 'Your usual fast for each day. The Today tab offers that day’s goal, and reminders tell you when to start.'),
       scheduleCard(s),
+      h('h3', { class: 'section-title', id: 'section-ramadan' }, 'Ramadan'),
+      ramadanSettingsCard(s),
       h('h3', { class: 'section-title', id: 'section-targets' }, 'Activity targets'),
       h('p', { class: 'muted small section-note' }, `What the Activity tab measures your day against. Numbers come from ${native.platform() === 'android' ? 'Health Connect in the Android app' : 'Apple Health in the iPhone app'}.`),
       targets],
@@ -193,7 +196,7 @@ export async function render(root) {
 
 const PAGES = {
   account: { title: 'Account', sub: 'Profile, sign-in, backup and server', icon: 'user' },
-  personal: { title: 'Personalization', sub: 'Body, nutrition, food, units, schedule and targets', icon: 'sliders' },
+  personal: { title: 'Personalization', sub: 'Body, nutrition, food, units, schedule, Ramadan and targets', icon: 'sliders' },
   notifications: { title: 'Notifications', sub: 'Reminders, nudges and check-ins', icon: 'bell' },
   integrations: { title: 'Integrations', sub: 'Health, shortcuts and TickTick', icon: 'link' },
   privacy: { title: 'Privacy & Data', sub: 'App lock, export, backup, delete account', icon: 'lock' },
@@ -240,7 +243,7 @@ function accentPicker() {
   return row;
 }
 
-const SECTION_PAGE = { schedule: 'personal', targets: 'personal', nudges: 'notifications', reminders: 'notifications', delete: 'privacy', health: 'help' };
+const SECTION_PAGE = { schedule: 'personal', ramadan: 'personal', targets: 'personal', nudges: 'notifications', reminders: 'notifications', delete: 'privacy', health: 'help' };
 let pageName = null;
 /** Sub-pages put their own name in the header. */
 export const pageTitle = () => (pageName ? PAGES[pageName].title : title);

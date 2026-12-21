@@ -5,6 +5,7 @@ import { HOUR, DAY, dayKey, formatHM } from './time.js';
 import { activeFast, completedFasts, fastProgress, fastStreak } from './stats.js';
 import { formatWeight, formatWater } from './units.js';
 import { latestToday, isLow } from './mood.js';
+import { inFastingHours } from './ramadan.js';
 
 /**
  * ctx: { now, fasts, weights, water, moods, settings: { weightUnit, waterUnit, waterGoalMl, goalWeightKg } }
@@ -49,12 +50,12 @@ export function personalLine(ctx) {
     if (hrs >= 12 && hrs < 14 && current.goalHours > 12) return pick('fast', '12h in. Past the overnight stretch 🌙');
   }
 
-  // 4. Water: a nudge in the afternoon if little has been logged today.
+  // 4. Water: a nudge in the afternoon if little has been logged today (not while fasting in Ramadan).
   const hour = new Date(now).getHours();
   const goalMl = settings.waterGoalMl ?? 2500;
   const today = dayKey(now);
   const ml = water.filter((w) => dayKey(w.at) === today).reduce((s, w) => s + w.ml, 0);
-  if (hour >= 13 && ml < goalMl * 0.4) {
+  if (hour >= 13 && ml < goalMl * 0.4 && !inFastingHours(now, settings.ramadan)) {
     return pick('water', ml ? `Time for water. ${formatWater(ml, settings.waterUnit ?? 'ml')} so far today 💧` : 'No water yet today. Time for a glass 💧');
   }
 

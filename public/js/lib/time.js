@@ -23,6 +23,12 @@ export function formatHM(ms) {
   return h ? `${h}h ${pad(m)}m` : `${m}m`;
 }
 
+/** A fast's goal for labels: 16 -> "16h", 13.68 (a Ramadan fast to iftar) -> "13h 40m". */
+export function goalLabel(hours) {
+  const n = Number(hours) || 0;
+  return Number.isInteger(n) ? `${n}h` : formatHM(Math.round(n * 60) * MINUTE);
+}
+
 /** Local calendar day key, e.g. "2026-12-12". Used for grouping logs by day. */
 export function dayKey(ts) {
   const d = new Date(ts);

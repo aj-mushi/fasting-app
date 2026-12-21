@@ -14,6 +14,7 @@ At the top right are the theme button, the bell and your photo or initials, whic
   past the goal, the fasting zone you're in (Fed, Settle, Burn, Ketosis, Autophagy) with a zones bar,
   "I started earlier", and a streak that allows a rest day.
 - **Weekly fasting schedule**: a different plan per day (for example 16:8 on weekdays, 20:4 on Sunday).
+- **Ramadan mode**: suhoor and iftar times for your city (Dar es Salaam by default), day N of 30 on the Today tab, a timetable, a reminder before suhoor ends and at iftar, one tap to start a fast that ends at iftar, and no water or meal nudges while you fast (`lib/ramadan.js`).
 - **Daily overview** of water, meals, mood and activity, a personal greeting, and a meal idea for
   breaking your fast.
 
@@ -45,7 +46,7 @@ At the top right are the theme button, the bell and your photo or initials, whic
 - A **Sunday weekly report**, also added as a task to TickTick if you connect it.
 
 ### You pages
-Account, Personal (body and goals, nutrition targets, food preferences, schedule), Appearance
+Account, Personal (body and goals, nutrition targets, food preferences, schedule, Ramadan), Appearance
 (accent colours; Dark, Dim, Light or system from the top button), Notifications, Integrations
 (Apple Health, Siri and Shortcuts, TickTick), Privacy & Data, Help & Support, and About.
 

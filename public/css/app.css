@@ -1310,3 +1310,19 @@ svg .tipped { outline: none; }
 .legal-links a { color: var(--accent); font-weight: 600; font-size: 14px; }
 .check-row { display: flex; gap: 10px; align-items: center; font-size: 15px; }
 .check-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+
+/* Ramadan mode (views/ramadan.js): card on the Today tab and the timetable. */
+.ramadan-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); border: 1px solid rgba(var(--heat), 0.3); color: var(--text); text-align: left; font: inherit; width: 100%; }
+.ramadan-card.soon, .ramadan-card.offer { flex-direction: row; align-items: center; gap: 12px; }
+.ramadan-card .grow { display: flex; flex-direction: column; flex: 1; min-width: 0; text-decoration: none; color: inherit; }
+.ramadan-card .rc-head { display: flex; align-items: center; gap: 12px; }
+.rc-moon { font-size: 22px; line-height: 1; flex: none; }
+.rc-link { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 4px 0; flex: none; }
+.rc-times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rc-time { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: rgba(var(--heat), 0.1); }
+.rc-time strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.rc-count { font-size: 14px; color: var(--muted); text-align: center; }
+.rc-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.rc-table th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 6px 4px; }
+.rc-table td { padding: 7px 4px; border-top: 1px solid var(--line, rgba(127, 127, 127, 0.15)); }
+.rc-table tr.on td { background: rgba(var(--heat), 0.14); font-weight: 600; }
