@@ -1142,3 +1142,64 @@ html.theme-fade, html.theme-fade * { transition: background-color 0.4s ease, col
 .seg-pill { z-index: 1; top: 3px; bottom: 3px; border-radius: 999px; background: var(--sel-bg);
   box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.35), 0 2px 8px rgba(0, 0, 0, 0.12); }
 .seg.glide button { z-index: 2; }
+
+/* You page: a short menu of groups, each opening its own page (views/settings.js) */
+.settings-menu { padding: 4px 0; gap: 0; }
+.menu-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; color: var(--text); text-decoration: none; }
+.menu-row + .menu-row { border-top: 1px solid var(--line); }
+.menu-ico { width: 34px; height: 34px; flex: none; border-radius: 10px; display: grid; place-items: center; background: rgba(var(--heat), 0.14); color: var(--accent); }
+.menu-ico svg, .menu-chev svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.menu-ico.notifications { background: rgba(232, 137, 26, 0.16); color: var(--eat); }
+.menu-ico.integrations { background: rgba(232, 71, 95, 0.14); color: var(--steps); }
+.menu-ico.privacy { background: rgba(31, 134, 224, 0.14); color: var(--water); }
+.menu-ico.about { background: rgba(139, 92, 246, 0.14); color: var(--food); }
+.menu-text { display: flex; flex-direction: column; min-width: 0; }
+.menu-text small { font-size: 13px; }
+.menu-chev { color: var(--muted); display: grid; }
+.back-link { align-self: flex-start; color: var(--accent); text-decoration: none; font-weight: 600; padding: 2px 0; }
+
+/* Today timer: 300px, or 260px on phones up to 400px wide so more of the day fits on screen */
+@media (max-width: 400px) {
+  .ring.fast-ring { width: 260px; height: 260px; }
+  .ring.fast-ring.fasting + .ring-center .ring-big, .ring.fast-ring.eating + .ring-center .ring-big { font-size: 48px; }
+  .ring.fast-ring.fasting + .ring-center .ring-big.long { font-size: 40px; }
+}
+
+/* Food: search first, then Photo (camera or library), Scan and Say it */
+.food-entry { display: flex; flex-direction: column; gap: 10px; }
+.food-search-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 16px; text-align: left; box-shadow: var(--shadow); }
+.food-search-btn .ico { color: var(--accent); display: grid; }
+.food-search-btn .ico svg { width: 22px; height: 22px; }
+.photo-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.photo-menu .btn { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px; }
+.photo-menu .ico svg { width: 26px; height: 26px; }
+
+/* Water: undo beside Custom; water and other drinks look different in the list */
+.water-tools { display: flex; gap: 10px; }
+.water-tools .btn { flex: 1; }
+.btn.undo-last { color: var(--water); }
+.row.drink { gap: 12px; }
+.drink-dot { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 17px; }
+.row.drink.water .drink-dot { background: rgba(31, 134, 224, 0.16); }
+.row.drink.water strong { color: var(--water); }
+.row.drink.extra .drink-dot { background: rgba(232, 137, 26, 0.16); }
+.extras-card { border-left: 3px solid var(--eat); }
+
+/* Today: compact overview of water, meals, mood and steps */
+.overview { padding: 10px; }
+.ov-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ov-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; color: var(--text); text-decoration: none; text-align: center; min-width: 0; }
+.ov-tile:active { background: var(--card-2); }
+.ov-tile strong { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ov-tile .tiny { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ov-ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; margin-bottom: 2px; }
+.ov-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ov-tile.water .ov-ico { color: var(--water); background: rgba(31, 134, 224, 0.15); }
+.ov-tile.meals .ov-ico { color: var(--food); background: rgba(139, 92, 246, 0.15); }
+.ov-tile.mood .ov-ico { color: var(--eat); background: rgba(232, 137, 26, 0.15); }
+.ov-tile.steps .ov-ico { color: var(--steps); background: rgba(232, 71, 95, 0.14); }
+.ov-bar { width: 70%; height: 4px; border-radius: 2px; background: var(--card-2); overflow: hidden; margin-top: 3px; }
+.ov-bar span { display: block; height: 100%; border-radius: 2px; }
+.ov-tile.water .ov-bar span { background: var(--water); }
+.ov-tile.steps .ov-bar span { background: var(--steps); }
+.topbar h1.sub { font-size: 24px; }

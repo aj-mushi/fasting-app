@@ -80,7 +80,7 @@ export async function render(root) {
       : h('div', { class: 'card empty-card stack' },
         h('span', { class: 'empty-ico' }, icon('cart')),
         h('strong', {}, 'Your grocery list is empty'),
-        h('span', { class: 'muted small' }, 'Type items above, or tap Groceries on a meal idea on the Fast tab to add everything it needs.')),
+        h('span', { class: 'muted small' }, 'Type items above, or tap Groceries on a meal idea on the Today tab to add everything it needs.')),
     ...byAisle(list).map((a) => h('section', { class: 'g-aisle' },
       h('h3', { class: 'section-title' }, a.label),
       h('ul', { class: 'card g-list' }, a.items.map(row)))),

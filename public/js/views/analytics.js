@@ -37,7 +37,7 @@ export async function render(root) {
     onPick: (k) => { Object.assign(state, { kind: k, offset: 0 }); periods.setValue(k); draw(); },
     haptic: () => native.send({ type: 'haptic' }),
   });
-  root.append(shareButton(), periods, body);
+  root.append(periods, body);
   draw();
 }
 
@@ -68,6 +68,8 @@ function build({ fasts, weights, meals, water, moods }, settings, redraw) {
     h('p', { class: 'muted tiny center' }, `Compared with ${prev.label}`),
     state.kind === 'year' ? reviewCard({ fasts, weights, meals, water, moods }, settings, new Date(r.start).getFullYear(), now) : null,
     insightCard(facts),
+    // Your numbers come first; sharing them comes after you've seen them.
+    shareButton(),
     h('h3', { class: 'section-title' }, 'Details'),
 
     section(state.kind === 'week' ? 'Hours fasted per day' : `Average hours fasted per day, by ${state.kind === 'year' ? 'month' : 'week'}`,

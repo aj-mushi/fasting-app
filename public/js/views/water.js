@@ -42,7 +42,11 @@ export async function render(root) {
           h('div', { class: 'ring-sub' }, total >= goal ? 'Goal reached' : `of ${formatWater(goal, unit)}`)))),
     h('div', { class: 'grid-4' }, waterPresets(unit).map((ml) =>
       h('button', { class: 'btn tile', onclick: () => add(ml) }, h('span', { class: 'plus' }, '+'), formatWater(ml, unit)))),
-    h('button', { class: 'btn ghost', onclick: () => custom(unit, add) }, 'Custom amount…'),
+    h('div', { class: 'water-tools' },
+      h('button', { class: 'btn ghost', onclick: () => custom(unit, add) }, 'Custom amount…'),
+      // Undo stays on screen, not only in the toast, so a mis-tap is one press away.
+      todays[0] ? h('button', { class: 'btn ghost undo-last', onclick: () => db.remove('water', todays[0].id) },
+        '↶ Undo ', extraOf(todays[0].kind) ? extraOf(todays[0].kind).short.toLowerCase() : formatWater(todays[0].ml, unit)) : null),
     h('div', { class: 'card extras-card' },
       h('div', { class: 'chart-head' }, h('strong', {}, 'Fasting extras'),
         h('span', { class: 'muted small' }, 'Not counted as water')),
@@ -61,9 +65,10 @@ export async function render(root) {
     h('h3', { class: 'section-title' }, 'Today'),
     todays.length
       ? h('ul', { class: 'list' }, todays.map((e) =>
-          h('li', { class: 'row' },
-            h('div', { class: 'grow' }, h('strong', {}, extraOf(e.kind) ? `${extraOf(e.kind).icon} ${extraOf(e.kind).name}` : formatWater(e.ml, unit)),
-              h('div', { class: 'muted small' }, formatTime(e.at) + viaHealth(e))),
+          h('li', { class: `row drink ${extraOf(e.kind) ? 'extra' : 'water'}` },
+            h('span', { class: 'drink-dot', 'aria-hidden': 'true' }, extraOf(e.kind) ? extraOf(e.kind).icon : '💧'),
+            h('div', { class: 'grow' }, h('strong', {}, extraOf(e.kind) ? extraOf(e.kind).name : formatWater(e.ml, unit)),
+              h('div', { class: 'muted small' }, formatTime(e.at) + (extraOf(e.kind) ? ' · not counted as water' : '') + viaHealth(e))),
             h('button', { class: 'icon-btn', 'aria-label': 'Remove', onclick: () => db.remove('water', e.id) }, '✕'))))
       : h('p', { class: 'empty' }, 'Tap a glass above to log water.'),
   );
