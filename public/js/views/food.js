@@ -106,7 +106,7 @@ function mealRow(x, saved) {
         h('div', { class: 'muted small' }, `${formatTime(x.at)}${viaHealth(x)}`, (x.protein || x.carbs || x.fat) ? ' · ' : '', (x.protein || x.carbs || x.fat) ? mini(x) : '')),
       toggle, h('strong', {}, fmt(x.kcal))),
     items.length > 1 || (items[0] && items[0] !== x && items[0].name !== x.name)
-      ? h('div', { class: 'items' }, items.slice(0, 6).map((it) => h('span', {}, `${it.name}${Number(it.qty) > 1 ? ` ×${fmtQty(Number(it.qty))}` : ''}`)))
+      ? h('div', { class: 'meal-items' }, items.slice(0, 6).map((it) => h('span', {}, `${it.name}${Number(it.qty) > 1 ? ` ×${fmtQty(Number(it.qty))}` : ''}`)))
       : null);
 }
 
