@@ -3,11 +3,10 @@
   <linearGradient id="gRing" gradientUnits="userSpaceOnUse" x1="200" y1="210" x2="820" y2="870"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0d9488"/></linearGradient>
   <linearGradient id="gCandle" gradientUnits="userSpaceOnUse" x1="0" y1="330" x2="0" y2="770"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
   <linearGradient id="gFlame" gradientUnits="userSpaceOnUse" x1="0" y1="95" x2="0" y2="290"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient>
-  </defs><g transform="translate(0 0)"><circle cx="512" cy="540" r="330" fill="none" stroke-width="46" stroke-linecap="round" transform="rotate(-79.60226484146506 512 540)" stroke="url(#gRing)" stroke-dasharray="1808.510170916524 264.9409804527392"/><rect x="403" y="335" width="74" height="435" rx="14" fill="url(#gCandle)"/>
-    <path d="M440 337 V269.95031439232855" stroke="#0b3b38" stroke-width="9" stroke-linecap="round" opacity=".85"/>
-    <rect x="471" y="402" width="150" height="34" rx="17" fill="#0b3b38"/>
-    <rect x="606" y="386" width="46" height="66" rx="20" fill="#0b3b38"/>
-    <rect x="636" y="386" width="110" height="10.5" rx="5.25" fill="#0b3b38"/><rect x="636" y="404.5" width="110" height="10.5" rx="5.25" fill="#0b3b38"/><rect x="636" y="423" width="110" height="10.5" rx="5.25" fill="#0b3b38"/><rect x="636" y="441.5" width="110" height="10.5" rx="5.25" fill="#0b3b38"/>
-    <rect x="471" y="544" width="130" height="34" rx="17" fill="#0b3b38"/>
-    <path d="M582 532 H724 Q768 538 758 574 Q754 586 738 586 H582 Z" fill="#0b3b38"/><path d="M440 70.95031439232855 C 509.3 163.20031439232855, 506 275.95031439232855, 440 275.95031439232855 C 374 275.95031439232855, 370.7 163.20031439232855, 440 70.95031439232855 Z" fill="url(#gFlame)"/>
+  </defs><g transform="translate(0 0)"><circle cx="512" cy="540" r="330" fill="none" stroke-width="46" stroke-linecap="round" transform="rotate(-79.60226484146506 512 540)" stroke="url(#gRing)" stroke-dasharray="1808.510170916524 264.9409804527392"/><rect x="416" y="335" width="48" height="435" rx="12" fill="url(#gCandle)"/>
+    <path d="M440 337 V269.95031439232855" stroke="#0b3b38" stroke-width="8" stroke-linecap="round" opacity=".85"/><path d="M460 403 L604 410 A9 9 0 0 1 604 428 L460 435 A16 16 0 0 1 460 403 Z" fill="#0b3b38"/>
+      <path d="M598 410 C 622 410, 628 383, 652 383 H662 V455 H652 C 628 455, 622 428, 598 428 Z" fill="#0b3b38"/>
+      <rect x="650" y="383" width="98" height="16" rx="8" fill="#0b3b38"/><rect x="650" y="401.7" width="98" height="16" rx="8" fill="#0b3b38"/><rect x="650" y="420.3" width="98" height="16" rx="8" fill="#0b3b38"/><rect x="650" y="439" width="98" height="16" rx="8" fill="#0b3b38"/><path d="M460 545 L592 547.5 A13.5 13.5 0 0 1 592 574.5 L460 577 A16 16 0 0 1 460 545 Z" fill="#0b3b38"/>
+      <rect x="588" y="542" width="10" height="38" rx="4" fill="#0b3b38"/>
+      <path d="M596 543 H690 C 737 543, 766 556, 766 569 C 766 577, 759 580, 748 580 H596 Z" fill="#0b3b38"/><path d="M440 70.95031439232855 C 509.3 163.20031439232855, 506 275.95031439232855, 440 275.95031439232855 C 374 275.95031439232855, 370.7 163.20031439232855, 440 70.95031439232855 Z" fill="url(#gFlame)"/>
           <path d="M440 165.45031439232855 C 475.7 211.57531439232855, 474 267.95031439232855, 440 267.95031439232855 C 406 267.95031439232855, 404.3 211.57531439232855, 440 165.45031439232855 Z" fill="#fff1c9"/></g></svg>

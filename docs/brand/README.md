@@ -1,7 +1,7 @@
 # Funga brand
 
 The icon is a candle F inside a flame ring: the F's stem is a candle whose flame sits in the gap of the
-fasting ring, and its two arms are a fork and a knife. Style: "Premium dark".
+fasting ring, and its two arms are a fork and a knife. Style: "Premium dark", slim candle (48 of 1024) with refined fork and knife.
 
 | File | Use |
 | --- | --- |
