@@ -252,6 +252,8 @@ async function exportBackup() {
   const data = await db.exportAll();
   const name = `fasting-backup-${new Date().toISOString().slice(0, 10)}.json`;
   const file = new File([JSON.stringify(data, null, 2)], name, { type: 'application/json' });
+  // Android app: its share sheet saves to Files or Drive, or sends it somewhere.
+  if (native.platform() === 'android') { await native.send({ type: 'shareFile', name, text: JSON.stringify(data, null, 2) }); return; }
   // On iPhone the share sheet lets you save to Files or send it somewhere.
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Funga backup' }); return; } catch (e) { if (e.name === 'AbortError') return; }
@@ -438,9 +440,11 @@ async function lockCard() {
         ? `Ask for ${bio.kind} or a 4-digit PIN when you open the app, so nobody else can see your fasts, weight and meals.`
         : 'Ask for a 4-digit PIN when you open the app, so nobody else can see your fasts, weight and meals.'),
       on,
-      !bio.available && h('p', { class: 'muted tiny' }, native.isNative()
-        ? 'Face ID isn’t set up on this iPhone, so the app will use your PIN.'
-        : 'Face ID works in the iPhone app. Here you’ll use your PIN.'));
+      !bio.available && h('p', { class: 'muted tiny' }, native.platform() === 'android'
+        ? 'Fingerprint or face unlock isn’t set up on this phone, so the app will use your PIN.'
+        : native.isNative()
+          ? 'Face ID isn’t set up on this iPhone, so the app will use your PIN.'
+          : 'Face ID and fingerprint unlock work in the Funga app. Here you’ll use your PIN.'));
   }
   const after = h('select', { 'aria-label': 'Lock', onchange: (e) => appLock.update({ after: Number(e.target.value) }) },
     LOCK_AFTER.map(([v, label]) => h('option', { value: String(v), selected: v === Number(s.after ?? 0) }, label)));

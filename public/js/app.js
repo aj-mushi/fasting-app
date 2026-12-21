@@ -212,7 +212,8 @@ rememberVersion();
 // Ask iOS to keep our data (installed home-screen apps are usually granted this).
 navigator.storage?.persist?.();
 
-if ('serviceWorker' in navigator && !native.isNative()) navigator.serviceWorker.register('./sw.js');
+// The iPhone app's web view has no service worker; Android's has, and it keeps the app working offline.
+if ('serviceWorker' in navigator && native.platform() !== 'ios') navigator.serviceWorker.register('./sw.js');
 native.start();
 scheduleSync(2000);
 scheduleCloudSync(1000);

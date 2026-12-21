@@ -98,16 +98,17 @@ export function setupPullToRefresh(scroller, onRefresh) {
 }
 
 // ---------- App updates ----------
-// The version the app started with, read from sw.js (in the iPhone app there is no service worker).
+// The version the app started with, read from sw.js (in the iPhone app there is no service worker;
+// the Android app has one, so it updates like the browser).
 let startVersion = null;
 const fetchVersion = (cache) => fetch('./sw.js', { cache }).then((r) => (r.ok ? r.text() : null)).then(versionOf).catch(() => null);
 export function rememberVersion() {
-  if (native.isNative()) fetchVersion('default').then((v) => { startVersion = v; });
+  if (native.platform() === 'ios') fetchVersion('default').then((v) => { startVersion = v; });
 }
 
 /** Looks for a newer version of the app and installs it. Resolves true if the page should reload. */
 export async function checkForUpdate({ timeout = 10_000 } = {}) {
-  if (native.isNative()) {
+  if (native.platform() === 'ios') {
     const now = await fetchVersion('no-store');
     return Boolean(now && startVersion && now !== startVersion);
   }

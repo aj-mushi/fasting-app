@@ -44,7 +44,7 @@ async function askBiometrics() {
   if (bioPrompting) return false;
   bioPrompting = true;
   try {
-    const r = await native.send({ type: 'biometrics', action: 'unlock', reason: 'Unlock Fasting' });
+    const r = await native.send({ type: 'biometrics', action: 'unlock', reason: 'Unlock Funga' });
     return Boolean(r?.ok);
   } catch { return false; } finally {
     // The system prompt briefly sends the app to the background; ignore that.

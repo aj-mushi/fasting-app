@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "Premium dark" background of docs/brand/icon.svg. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:type="radial"
+        android:centerX="0.35"
+        android:centerY="0.25"
+        android:gradientRadius="150dp"
+        android:startColor="#123433"
+        android:endColor="#050c0d" />
+</shape>
