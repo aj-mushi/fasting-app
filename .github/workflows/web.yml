@@ -1,0 +1,30 @@
+# Runs the web app's tests on every pull request and every push to main,
+# and checks that the service worker VERSION was bumped when app files changed.
+name: Web tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Service worker version bumped
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-sw-version.mjs origin/${{ github.base_ref }}

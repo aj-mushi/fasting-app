@@ -9,6 +9,7 @@ import * as ticktick from '../ticktick.js';
 import * as health from '../health.js';
 import * as native from '../native.js';
 import { openDoctorExport } from './export.js';
+import { pickImportFile } from './import.js';
 import { weightOut, weightIn, waterOut, waterIn } from '../lib/units.js';
 import { formatWhen } from '../lib/time.js';
 import * as appLock from '../lock.js';
@@ -130,7 +131,11 @@ export async function render(root) {
         h('button', { class: 'btn', onclick: openDoctorExport }, 'Export for your doctor'),
         h('button', { class: 'btn', onclick: exportBackup }, 'Save backup file'),
         h('button', { class: 'btn ghost', onclick: () => fileInput.click() }, 'Restore from backup…'),
-        fileInput)],
+        fileInput),
+      h('h3', { class: 'section-title' }, 'Bring your history'),
+      h('div', { class: 'card stack' },
+        h('p', { class: 'muted small' }, 'Moving from Zero, Fastic, BodyFast or a spreadsheet? Export your fasts as a CSV file there, then pick it here. You see what was found before anything is added, and fasts you already have are left out.'),
+        h('button', { class: 'btn', onclick: () => pickImportFile(() => location.reload()) }, 'Import from another app…'))],
     appearance: async () => [
       h('h3', { class: 'section-title' }, 'Theme'),
       h('div', { class: 'card' }, h('p', { class: 'muted small' },
@@ -191,6 +196,8 @@ const FAQ = [
   ['Do coffee, tea and electrolytes count as water?', 'No. Log them under Fasting extras on the Water page. They show with their own icon and never add to your water total.'],
   ['Where is my data kept?', 'On this phone. Sign in under Account to back it up and get it back on another phone. Save a backup file under Privacy & Data now and then if you don’t sign in.'],
   ['Why didn’t a reminder come?', 'On iPhone, web notifications only work when the app is opened from its Home Screen icon. In the iPhone app, check Notifications in the phone’s Settings.'],
+  ['Can I bring my history from Zero or another app?', 'Yes. Export your fasts as a CSV file in that app, then go to Privacy & Data > Import from another app. Funga shows what it found first and skips fasts you already have.'],
+  ['Can the Sunday report go to TickTick?', 'Yes. Connect TickTick under Integrations, then turn on Also add it to TickTick under Notifications. The task is added the next time Funga opens after your report time.'],
   ['How do I change the theme?', 'Tap the round button beside the bell at the top. Each tap moves to the next theme. Accent colours are under Appearance.'],
 ];
 
@@ -315,7 +322,8 @@ function nudgesCard(s) {
     row('Meals by', h('div', { class: 'inline' }, mealTime,
       s.mealNudgeTime && h('button', { class: 'icon-btn', 'aria-label': 'Turn off meal nudge', onclick: () => db.setSetting('mealNudgeTime', '') }, '✕'))),
     row('Weigh-in', h('div', { class: 'inline' }, weighDay, Number(s.weighInDay) >= 0 && weighTime)),
-    row('Sunday report', h('div', { class: 'inline' }, s.weeklyReport !== false && reportTime, toggle('weeklyReport', s.weeklyReport !== false))));
+    row('Sunday report', h('div', { class: 'inline' }, s.weeklyReport !== false && reportTime, toggle('weeklyReport', s.weeklyReport !== false))),
+    s.weeklyReport !== false && ticktick.isOn() ? row('Also add it to TickTick', toggle('weeklyReportTickTick', s.weeklyReportTickTick !== false)) : null);
 }
 
 function siriCard() {

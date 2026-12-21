@@ -35,7 +35,7 @@ export const SYNCED_SETTINGS = [
   'heightCm', 'waistCm', 'birthYear', 'sex', 'activityLevel', 'weightPace', 'bmiAdjusted',
   'macroPreset', 'macroGoals', 'microGoals', 'savedMeals', 'foodPrefs', 'groceryList', 'mealIdeaCard',
   'fastSchedule', 'goalPickedOn', 'waterNudges', 'mealNudgeTime', 'weighInDay', 'weighInTime',
-  'weeklyReport', 'weeklyReportTime',
+  'weeklyReport', 'weeklyReportTime', 'weeklyReportTickTick',
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -58,6 +58,7 @@ export const DEFAULT_SETTINGS = {
   weighInTime: '07:30',
   weeklyReport: true, // Sunday evening summary notification, see js/lib/review.js
   weeklyReportTime: '18:00',
+  weeklyReportTickTick: true, // also add the Sunday report to TickTick when it's connected (js/ticktick.js)
   challenge: null, // { id, startedAt } of the Explore challenge in progress
   profilePhoto: '', // small square JPEG data URL, or '' to show initials
   moodPrompt: true, // ask for a mood and energy check-in when a fast starts or ends

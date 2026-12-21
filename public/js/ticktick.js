@@ -4,6 +4,7 @@
 import * as db from './db.js';
 import { api } from './server.js';
 import { account } from './sync.js';
+import { dueWeekReport, weeklyReport, weekReportTask } from './lib/review.js';
 
 const ON_KEY = 'ticktickOn';
 export const isOn = () => localStorage.getItem(ON_KEY) === '1';
@@ -33,14 +34,33 @@ export async function syncNow() {
     .slice(0, 10)
     .map(({ id, start, end, goalHours }) => ({ id, start, end: end ?? null, goalHours }));
   try {
-    return await api('ticktick/fasts', {
+    const out = await api('ticktick/fasts', {
       method: 'POST',
       body: { fasts, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
     });
+    await sendWeekReport().catch((err) => console.warn('TickTick weekly report failed:', err));
+    return out;
   } catch (err) {
     if (err.status === 409) setOn(false);
     throw err;
   }
+}
+
+const WEEK_KEY = 'ticktickWeekSent';
+/** The Sunday report as a TickTick task, once a week (the server skips a week it already has). */
+export async function sendWeekReport(now = Date.now()) {
+  if (!isOn() || !account()) return null;
+  const settings = await db.getSettings();
+  const due = dueWeekReport(now, settings, localStorage.getItem(WEEK_KEY));
+  if (!due) return null;
+  const [fasts, weights, water] = await Promise.all([db.all('fasts'), db.all('weights'), db.all('water')]);
+  const task = weekReportTask(weeklyReport({ fasts, weights, water }, settings, due.at), due.at);
+  const res = await api('ticktick/weekly', {
+    method: 'POST',
+    body: { weekKey: due.key, ...task, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+  });
+  localStorage.setItem(WEEK_KEY, due.key);
+  return res;
 }
 
 let timer;

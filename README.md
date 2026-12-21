@@ -1,52 +1,70 @@
 # Funga
 
-A personal fasting tracker that runs as a web app on iPhone. You add it to your Home Screen and it
-opens full screen like a normal app, works offline, and keeps all data on the phone.
+Funga (Swahili for "to fast") is a personal fasting and wellness tracker. It runs as a web app you
+add to your iPhone Home Screen, and as a native iPhone app with widgets, a Live Activity and Apple
+Health sync. It works offline and keeps your data on the phone, with optional backup to an account.
 
 ## What it does
 
-Five tabs at the bottom (**Fast**, **Activity**, **Log**, **Explore**, **Analytics**) and the gear at the top right
-for your account, backup and settings.
+The dock at the bottom has five tabs: **Today**, **Activity**, **Log**, **Explore** and **Analytics**.
+At the top right are the theme button, the bell and your photo or initials, which open the **You** pages.
 
-- **Fasting timer** with 13/16/18/20/24/36 hour goals picked from one goal sheet, a progress ring with
-  12/16/18 hour marks, **Started** and **Goal** cards showing the date and time the fast began and when
-  it reaches the goal, one Start / End button that always sits above the tab bar, "I started earlier",
-  quick water buttons during a fast, history, a streak that allows a rest day, and longest fast.
-  Between fasts the ring shows the eating window in amber. Goals of 24 hours or more show a note to
-  check with a doctor first.
-- **Log** tab with three parts, switched at the top: food, water and weight.
-- **Weight log** in kg or lb, with total change, last 7 days, an optional goal weight, a 90-day chart and
-  editable history.
-- **Water log** with one-tap glasses, custom amounts, a daily goal ring and a 7-day chart.
-- **Food log**: snap a photo of a meal and get an item-by-item calorie and macro estimate from AI (free Cloudflare Workers AI, or Claude if you add a key),
-  edit it, and save. Or add by hand, or re-log a recent meal in one tap. Daily calorie goal ring and
-  a 7-day chart. Logging a meal during a fast offers to end the fast.
-- **AI insights** in Analytics: a plain-words summary card for the week, month, quarter or year, and
-  "Explain this" under each chart, written by AI from rounded totals. Without AI on the server it
-  shows quick takeaways worked out on the phone.
-- **Reminders** (push notifications): when your fast reaches its goal, a heads-up before that, and a
-  daily "start your fast" nudge at a time you pick.
-- **Analytics**: pick a week, month, quarter or year (and step back in time) to see fasts, hours,
-  average length, goal hit rate, longest fast and days fasted compared with the same stretch of the
-  previous period; a fasting-hours chart against your goal; a fasting calendar heatmap; weight
-  against fasting; and all-time streaks and records.
-- **Activity**: today's steps, distance, active calories and exercise minutes from Apple Health
-  against daily targets you set on the You page, shown as four rings and tiles, the week at a
-  glance, and the day's workouts. Step back day by day. Analytics has an **Activity** part with
-  daily averages, a chart per target, how often each target was reached, and workouts by type.
-  The Week/Month/Quarter/Year switcher can be pressed and slid across, like the dock.
-- **Explore**: challenges to join, such as a 5-day fasting challenge (one 16-hour fast a day) or a
-  7-day water goal, with day-by-day progress from what you already log. Every challenge is a run of
-  daily fasts with eating windows, never one long fast.
-- **Backup and restore** to a JSON file from Settings (the gear at the top right).
+### Today
+- **Fasting timer** with goals from 13 to 36 hours, a progress ring that keeps going in extra laps
+  past the goal, the fasting zone you're in (Fed, Settle, Burn, Ketosis, Autophagy) with a zones bar,
+  "I started earlier", and a streak that allows a rest day.
+- **Weekly fasting schedule**: a different plan per day (for example 16:8 on weekdays, 20:4 on Sunday).
+- **Daily overview** of water, meals, mood and activity, a personal greeting, and a meal idea for
+  breaking your fast.
 
-Also: accounts with automatic backup, TickTick sync, and a native iPhone app with a Lock Screen
-timer, Dynamic Island and Home Screen widgets (see `ios/` and docs/IOS.md).
+### Log
+- **Food**: search first (built-in list with 46 Tanzanian dishes and Swahili names such as wali
+  maharage or chipsi mayai, your saved meals, Open Food Facts), barcode scan, one Photo menu
+  (camera or library) for an AI estimate, or say what you ate. Calories, macros, fiber, sugar and
+  sodium against your targets, with local servings like sahani 1 or kikombe 1.
+- **Water** with one-tap glasses, an Undo button, and fasting extras (coffee, tea, electrolytes)
+  shown apart from water.
+- **Weight** in kg or lb with goal, BMI and waist-to-height, and a trend chart.
+- **Mood and energy** check-ins, also asked when a fast starts or ends.
+
+### Activity and Explore
+- **Activity**: steps, distance, active calories and exercise minutes from Apple Health against
+  your targets, plus the day's workouts.
+- **Explore**: challenges built from what you already log, and a grocery list you can send to TickTick.
+
+### Analytics
+- Week, month, quarter, year or a custom range, each compared with the period before.
+- Fasting hours, calendar heatmaps, weight against fasting, mood against fasting, activity and
+  nutrition charts, with tap tips, marks for days with no data and a data completeness card.
+- An AI summary card and "Explain this" under each chart, a Year in review, badges, and
+  **Share your day** as a picture.
+
+### Reminders and reports
+- Push or native notifications when a fast nears and reaches its goal, a daily start nudge, and
+  gentle nudges for water, weigh-ins and meals, collected under the bell.
+- A **Sunday weekly report**, also added as a task to TickTick if you connect it.
+
+### You pages
+Account, Personal (body and goals, nutrition targets, food preferences, schedule), Appearance
+(accent colours; Dark, Dim, Light or system from the top button), Notifications, Integrations
+(Apple Health, Siri and Shortcuts, TickTick), Privacy & Data, Help & Support, and About.
+
+**Privacy & Data** has the app lock (PIN or Face ID), backup to a file and restore, an export for
+your doctor (PDF), and **Import from another app**: pick a CSV export from Zero, Fastic, BodyFast or
+a spreadsheet, see how many fasts were found, and add them. Fasts you already have are left out.
+The importer reads start and end times, or a start and a length, in most date formats.
+
+### iPhone app
+A SwiftUI shell around the web app (`ios/`) adds Home Screen and Lock Screen widgets (fast ring,
+zones, water, today, journey, streak, meal idea, and the Funga logo whose ring fills as your fast
+goes on), a Live Activity with Dynamic Island, Control Center controls, Siri and Shortcuts, Apple
+Health sync, Face ID and native notifications. It is built in GitHub Actions and sent to TestFlight,
+so no Mac is needed. See [docs/IOS.md](docs/IOS.md).
 
 ## Try it
 
-See [docs/IPHONE.md](docs/IPHONE.md). For reminders and photo estimates, set up the small server
-in [docs/SERVER.md](docs/SERVER.md).
+See [docs/IPHONE.md](docs/IPHONE.md). The server (reminders, AI estimates, accounts, TickTick) is
+set up in [docs/SERVER.md](docs/SERVER.md) and [docs/TICKTICK.md](docs/TICKTICK.md).
 
 ## Development
 
@@ -54,29 +72,38 @@ The app is plain HTML, CSS and JavaScript modules with no build step. The server
 Worker (`worker/`) that serves those files and adds a small API.
 
 ```sh
-npm install
+npm ci
 npm run dev    # app + API on http://localhost:8787 (needs a .dev.vars file, see docs/SERVER.md)
 npm start      # just the static app on http://localhost:8080
 npm test       # unit tests (Node 20+)
 ```
 
-Layout:
+### Automatic checks
+
+Every pull request (and every push to `main`) runs **Web tests** (`.github/workflows/web.yml`):
+`npm ci` and `npm test`. On pull requests it also runs `scripts/check-sw-version.mjs`, which fails
+if files in `public/` changed but `VERSION` in `public/sw.js` didn't, because phones only pick up
+an update when that number changes. Changes under `ios/` also run the iPhone build
+(`.github/workflows/ios.yml`).
+
+### Layout
 
 | Path | What it is |
 | --- | --- |
-| `public/` | Everything the phone loads. `index.html`, `manifest.webmanifest`, `sw.js`: app shell, Home Screen install info, offline cache |
-| `public/js/app.js` | Tab bar and screen switching |
-| `public/js/db.js` | On-device storage (IndexedDB), backup export and import |
-| `public/js/server.js` | Calls to the app's server: photo estimates, push subscription, reminder schedule |
-| `worker/` | Cloudflare Worker: API, AI photo estimates and insights (Workers AI or Claude), Web Push sender, minute cron |
-| `wrangler.jsonc` | Worker config (serves `public/`, KV storage, minute cron) |
-| `public/js/lib/` | Pure helpers (time, units, stats, analytics, reminders, food, challenges), unit tested |
-| `public/js/icons.js` | The app's one stroke icon set (tabs, buttons) |
-| `public/js/views/` | One file per screen |
-| `scripts/make-icons.py` | Regenerates the app icons (web and iPhone) |
+| `public/` | Everything the phone loads. `index.html`, `manifest.webmanifest`, `sw.js` (app shell and offline cache) |
+| `public/js/app.js` | Dock, top buttons and screen switching |
+| `public/js/db.js` | On-device storage (IndexedDB), settings, backup export and import |
+| `public/js/sync.js` | Account backup (last write wins, deletions kept as tombstones) |
+| `public/js/native.js` | Bridge to the iPhone app (widgets, Live Activity, Health, Face ID, sharing) |
+| `public/js/lib/` | Pure helpers (time, stats, analytics, zones, foods, nudges, review, importer...), unit tested |
+| `public/js/views/` | One file per screen or sheet |
+| `worker/` | Cloudflare Worker: API, accounts on D1, AI (Workers AI or Claude), Web Push, TickTick, minute cron |
+| `ios/` | iPhone app (XcodeGen project, widgets, Live Activity, intents) |
+| `scripts/` | Icon generation, VAPID keys, the service worker version check |
+| `docs/brand/` | Funga logo and icon files |
 
 Adding a screen: write `public/js/views/<name>.js` exporting `title` and `render(root)`, register it in
-`ROUTES` (and `TABS` for the bottom bar) in `public/js/app.js`, and add the file to `SHELL` in `public/sw.js`. When you change any file, bump
-`VERSION` in `public/sw.js` so installed copies update.
+`ROUTES` (and `TABS` for the dock) in `public/js/app.js`, and add the file to `SHELL` in `public/sw.js`.
+When you change any file in `public/`, bump `VERSION` in `public/sw.js`.
 
 All values are stored in metric (kg, ml) and converted only for display.

@@ -6,6 +6,7 @@
 //   GET    /api/ticktick/callback     TickTick sends the browser back here after sign-in
 //   POST   /api/ticktick/fasts        { timeZone, fasts: [{ id, start, end, goalHours }] } -> { created, updated, completed }
 //   POST   /api/ticktick/groceries    { items: ["Rice · 2 kg"], title?, timeZone? } -> { taskId, count } (one checklist task)
+//   POST   /api/ticktick/weekly       { weekKey: '2026-12-20', title, content, timeZone? } -> { taskId } or { skipped }
 //   DELETE /api/ticktick              disconnect
 //
 // Needs an app registered at developer.ticktick.com (secrets TICKTICK_CLIENT_ID and
@@ -25,6 +26,9 @@ const SCHEMA = [
      user_id TEXT NOT NULL, fast_id TEXT NOT NULL, task_id TEXT NOT NULL, project_id TEXT NOT NULL,
      start INTEGER NOT NULL, goal_hours REAL NOT NULL, done INTEGER NOT NULL DEFAULT 0,
      PRIMARY KEY (user_id, fast_id))`,
+  `CREATE TABLE IF NOT EXISTS ticktick_weeks (
+     user_id TEXT NOT NULL, week_key TEXT NOT NULL, task_id TEXT, sent_at INTEGER NOT NULL,
+     PRIMARY KEY (user_id, week_key))`,
 ];
 
 let schemaReady;
@@ -254,6 +258,43 @@ export async function sendGroceries(env, user, body) {
       return [409, { error: 'TickTick signed you out. Connect it again on the You page.', disconnected: true }];
     }
     console.error('TickTick groceries failed', err);
+    return [502, { error: err.message || 'Could not reach TickTick.' }];
+  }
+}
+
+// ---------- Sunday weekly report ----------
+
+/** The TickTick task for a weekly report. Pure, for tests. */
+export function weekTask({ title, content, timeZone } = {}) {
+  return {
+    title: String(title ?? '').trim().slice(0, 80) || 'Funga week',
+    content: String(content ?? '').slice(0, 1500),
+    timeZone: typeof timeZone === 'string' && /^[\w+\-/]{1,64}$/.test(timeZone) ? timeZone : 'UTC',
+  };
+}
+
+/** POST /api/ticktick/weekly: one task per week; a week already sent is skipped. */
+export async function sendWeekly(env, user, body) {
+  if (!configured(env)) return [503, { error: 'TickTick is not set up on the server yet.' }];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(body.weekKey ?? ''))) return [400, { error: 'Bad week.' }];
+  await ensureSchema(env.DB);
+  const conn = await env.DB.prepare('SELECT access_token FROM ticktick WHERE user_id = ? AND access_token IS NOT NULL')
+    .bind(user.id).first();
+  if (!conn) return [409, { error: 'Connect TickTick on the You page first.', disconnected: true }];
+  const seen = await env.DB.prepare('SELECT task_id FROM ticktick_weeks WHERE user_id = ? AND week_key = ?')
+    .bind(user.id, body.weekKey).first();
+  if (seen) return [200, { skipped: true, taskId: seen.task_id }];
+  try {
+    const made = await call(conn.access_token, 'POST', '/task', weekTask(body));
+    await env.DB.prepare('INSERT OR IGNORE INTO ticktick_weeks (user_id, week_key, task_id, sent_at) VALUES (?, ?, ?, ?)')
+      .bind(user.id, body.weekKey, made?.id ?? null, Date.now()).run();
+    return [200, { taskId: made?.id ?? null }];
+  } catch (err) {
+    if (err instanceof TickTickError && err.status === 401) {
+      await env.DB.prepare('UPDATE ticktick SET access_token = NULL WHERE user_id = ?').bind(user.id).run();
+      return [409, { error: 'TickTick signed you out. Connect it again on the You page.', disconnected: true }];
+    }
+    console.error('TickTick weekly report failed', err);
     return [502, { error: err.message || 'Could not reach TickTick.' }];
   }
 }

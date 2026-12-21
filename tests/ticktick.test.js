@@ -92,3 +92,10 @@ test('connect, callback and sync against a fake TickTick', async () => {
     globalThis.fetch = realFetch;
   }
 });
+
+test('weekTask trims and defaults', async () => {
+  const { weekTask } = await import('../worker/ticktick.js');
+  assert.equal(weekTask({}).title, 'Funga week');
+  assert.equal(weekTask({ timeZone: 'bad zone!' }).timeZone, 'UTC');
+  assert.equal(weekTask({ title: 'x'.repeat(200) }).title.length, 80);
+});

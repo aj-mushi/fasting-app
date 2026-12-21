@@ -80,3 +80,17 @@ test('doctor export: one CSV row per day, and a summary page', () => {
   assert.match(html, /A &lt;b&gt;/);
   assert.match(html, /-0\.4 kg/);
 });
+
+test('dueWeekReport picks the last Sunday report once, and weekReportTask titles it', async () => {
+  const { dueWeekReport, weekReportTask, weeklyReport } = await import('../public/js/lib/review.js');
+  const sunEvening = new Date(2026, 11, 20, 19, 0).getTime(); // Sun Dec 20, after 18:00
+  const due = dueWeekReport(sunEvening, {});
+  assert.equal(due.key, '2026-12-20');
+  assert.equal(dueWeekReport(sunEvening, {}, '2026-12-20'), null);
+  const wed = new Date(2026, 11, 23, 9).getTime(); // still the Dec 20 report until next Sunday
+  assert.equal(dueWeekReport(wed, {}).key, '2026-12-20');
+  assert.equal(dueWeekReport(wed, { weeklyReportTickTick: false }), null);
+  const t = weekReportTask(weeklyReport({}, {}, due.at), due.at);
+  assert.match(t.title, /^Funga week: 14 Dec – 20 Dec$/);
+  assert.match(t.content, /No fasts finished/);
+});
