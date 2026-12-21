@@ -84,7 +84,8 @@ export function sheet(title, body, actions = []) {
   const close = () => { dlg.close(); dlg.remove(); };
   dlg.append(
     h('form', { method: 'dialog', onsubmit: (e) => e.preventDefault() },
-      h('header', {}, h('h2', {}, title), h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Close', onclick: close }, '✕')),
+      h('span', { class: 'sheet-grabber', 'aria-hidden': 'true', tabindex: '-1', autofocus: '' }),
+      h('header', {}, h('h2', {}, title)),
       h('div', { class: 'sheet-body' }, body),
       h('footer', {}, actions.map((a) =>
         h('button', {
@@ -100,9 +101,65 @@ export function sheet(title, body, actions = []) {
   );
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+  swipeToClose(dlg, close);
   document.body.append(dlg);
   dlg.showModal();
   return { close };
+}
+
+/**
+ * Swipe a sheet down to close it, like iOS: drag the handle or title anywhere, or the content once it
+ * is scrolled to the top. Past about a third of the sheet, or a quick flick, it slides away;
+ * otherwise it springs back. Tapping outside and the Escape key still close it too.
+ */
+export function swipeToClose(dlg, close) {
+  let y0 = 0, t0 = 0, dy = 0, dragging = false, tracking = false, scroller = null;
+  const skip = (el) => el.closest('input, textarea, select, [contenteditable], .no-swipe');
+  const start = (y, target) => {
+    if (skip(target)) return;
+    tracking = true; dragging = false; y0 = y; t0 = performance.now(); dy = 0;
+    scroller = target.closest('.sheet-body');
+  };
+  const move = (y, e) => {
+    if (!tracking) return;
+    dy = y - y0;
+    if (!dragging) {
+      if (dy < 8) { if (dy < -8) tracking = false; return; }
+      if (scroller && scroller.scrollTop > 0) { tracking = false; return; }
+      dragging = true; dlg.classList.add('dragging');
+    }
+    e.preventDefault();
+    dlg.style.transform = `translateY(${Math.max(0, dy - 8)}px)`;
+  };
+  const end = () => {
+    if (!tracking) return;
+    tracking = false;
+    if (!dragging) return;
+    dlg.classList.remove('dragging');
+    const speed = dy / Math.max(1, performance.now() - t0);
+    if (dy > Math.min(140, dlg.offsetHeight / 3) || speed > 0.7) {
+      dlg.style.transform = 'translateY(110%)';
+      setTimeout(close, 200);
+    } else {
+      dlg.style.transform = '';
+    }
+    // The drag shouldn't also count as a tap on whatever it started on.
+    const block = (e) => { e.stopPropagation(); e.preventDefault(); };
+    dlg.addEventListener('click', block, { capture: true, once: true });
+    setTimeout(() => dlg.removeEventListener('click', block, { capture: true }), 50);
+  };
+  dlg.addEventListener('touchstart', (e) => start(e.touches[0].clientY, e.target), { passive: true });
+  dlg.addEventListener('touchmove', (e) => move(e.touches[0].clientY, e), { passive: false });
+  dlg.addEventListener('touchend', end);
+  dlg.addEventListener('touchcancel', end);
+  // Mouse, for the browser on a computer.
+  dlg.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.target !== dlg) start(e.clientY, e.target); });
+  dlg.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    move(e.clientY, e);
+    if (dragging && !dlg.hasPointerCapture(e.pointerId)) dlg.setPointerCapture(e.pointerId);
+  });
+  dlg.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(); });
 }
 
 export function toast(message, { action, onAction, ms = 3500 } = {}) {

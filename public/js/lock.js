@@ -5,7 +5,7 @@
 //   appLockLeft  when the app was last sent to the background (ms)
 //   appLockTries { failures, until }                              wrong PINs and the wait
 // The lock screen is a modal <dialog>, so it sits above everything, sheets included.
-import { h, toast, confirmSheet } from './ui.js';
+import { h, toast, confirmSheet, swipeToClose } from './ui.js';
 import * as native from './native.js';
 import * as db from './db.js';
 import * as cloud from './sync.js';
@@ -187,9 +187,11 @@ function forgotPin(unlock) {
   const body = h('div', { class: 'stack' });
   const dlg = h('dialog', { class: 'sheet lock-sheet' },
     h('form', { method: 'dialog', onsubmit: (e) => e.preventDefault() },
-      h('header', {}, h('h2', {}, 'Forgot your PIN?'), h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Close', onclick: () => close() }, '✕')),
+      h('span', { class: 'sheet-grabber', 'aria-hidden': 'true', tabindex: '-1', autofocus: '' }),
+      h('header', {}, h('h2', {}, 'Forgot your PIN?')),
       h('div', { class: 'sheet-body' }, body)));
   const close = () => { dlg.close(); dlg.remove(); };
+  swipeToClose(dlg, close);
   if (user) {
     const pw = h('input', { class: 'text-input', type: 'password', autocomplete: 'current-password', placeholder: 'Account password' });
     const go = h('button', { class: 'btn primary', type: 'submit' }, 'Unlock and turn off lock');
